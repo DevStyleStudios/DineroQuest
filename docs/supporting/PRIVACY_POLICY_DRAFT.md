@@ -1,0 +1,3 @@
+# Privacy Policy Draft
+
+**DRAFT — LEGAL REVIEW REQUIRED.** DineroQuest provides financial education, not banking or personalized financial advice. It collects only approved account, learning, consent, support, operational, and DQ-DEC-003 analytics data; does not collect bank credentials, balances, transactions, SSN, contacts, precise location, DOB, address, or phone number. Analytics are first-party, not used for tracking/advertising, and retained 13 months. A transient IANA time-zone identifier may be used only to compute local activity date and is not stored. Final retention, deletion, support contact, jurisdiction, and published URL require legal/owner completion.

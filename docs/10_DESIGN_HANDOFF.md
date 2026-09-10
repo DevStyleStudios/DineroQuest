@@ -1,0 +1,55 @@
+# DineroQuest Design Handoff
+
+**Version:** 0.2 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-09-10  
+**Editable design source:** [Canva Design Source Index](https://www.canva.com/d/KIpwg-6RfaG5YRz) in `DineroQuest — Product Design`.
+
+## 1. Shared implementation treatment
+
+All active screens use `09_DESIGN_SYSTEM.md`, `COPY_DECK.md`, and `04_SCREEN_STATE_MATRIX.md`. Light/dark tokens, 48pt targets, screen reader labels, scalable text, reduced motion, safe-area ownership, and non-color status treatment are mandatory. Every screen owns one vertical scroll area at most; forms use keyboard-aware scrolling; no CTA sits beneath keyboard/system insets.
+
+| Shared treatment | State IDs | Requirement |
+| --- | --- | --- |
+| Loading | `DQ-STATE-003`–`005` | Skeleton/progress only where structure is known; announce pending state; prevent duplicate submit. |
+| Error / unavailable | `DQ-STATE-071`, `090`–`094`, `140`–`142` | Explain scope and safe next action; no raw technical text. |
+| Offline / stale | `DQ-STATE-107`, `115` | Read-only last-known presentation is labeled; protected write is blocked. |
+| Uncertain outcome | `DQ-STATE-072`–`073` | Reconciliation replaces blind retry. |
+| Session / destructive | `DQ-STATE-126`, `130`–`131` | Remove private data before sign-in; focus modal warning; explicit consequence. |
+| Lesson feedback | `DQ-STATE-155`–`163`, `166`–`167` | Result text + icon + color; server result only; one wrong answer ends attempt; retry is immediate. |
+| Streak | `DQ-STATE-164`–`165` | Neutral/no-loss presentation; server-derived local day; no time-zone setting. |
+
+## 2. Screen coverage
+
+For every row, the frame group name is the Screen ID and the source reference is the Canva Design Source Index page group to be created/maintained. Fixed/scroll, safe area, keyboard, focus, accessibility, state, copy, and assets use the shared treatment above unless an exception is stated.
+
+| Screen ID / name | Capability / flow | Layout and interaction notes | State / Copy / asset refs |
+| --- | --- | --- | --- |
+| `DQ-SCR-001` Startup | 001,005,032,039 / 001 | Non-scroll; centered status; no protected content before session resolves. | 003,090,126 / startup / icon placeholder |
+| `DQ-SCR-002` Language | 001–003 / 002 | Scroll only at large text; language cards and continue CTA. | validation / language / none |
+| `DQ-SCR-003` Onboarding | 001–003,010,033 / 003 | Scrollable content, fixed CTA; policies legible and reachable. | loading, policy unavailable / onboarding / `DQ-ONB-DEV-001` |
+| `DQ-SCR-004` Account entry | 004,005,010 / 001,004,005 | Non-scroll normally; auth choices and policy links. | unavailable / account entry / none |
+| `DQ-SCR-005` Register | 004,010,011,032,033 / 004 | Keyboard-aware form; CTA moves above keyboard; validation focus to first error. | validation, pending, error / registration / none |
+| `DQ-SCR-006` Sign-in | 005,032,039 / 005 | Keyboard-aware form; password recovery visible. | validation, 071,090,126 / sign-in / none |
+| `DQ-SCR-007` Recovery request | 007 / 006 | Keyboard-aware email form; non-enumerating confirmation copy. | validation, pending, error / recovery / none |
+| `DQ-SCR-008` Reset password | 007 / 006 | Keyboard-aware secure form; expired-link state is distinct. | validation, unavailable / reset / none |
+| `DQ-SCR-009` Learning path | 012–015,022,024,028 / 008,015 | Single virtualized path; sticky context permitted; refresh action. | loading, empty, 107,115,140,164–165 / path / unit art required |
+| `DQ-SCR-010` Lesson start | 013,014,016,023,039 / 009 | Scrollable lesson intro, fixed start CTA; disclose perfect-score/retry rule before start. | loading, unavailable, offline / lesson start / unit art optional |
+| `DQ-SCR-011` Question | 016,017,026,034 / 010 | Question body scrolls; fixed progress/submit; one selected answer only. | 005,107,141,166–167 / question / none |
+| `DQ-SCR-012` Feedback | 018,026,037,038 / 011 | Fixed result/continue action; explanation scrolls at large text. | 155–158 / feedback / correct/incorrect icons required |
+| `DQ-SCR-013` Exit confirm | 019 / 012 | Modal; focus title; destructive-ish leave action secondary to continue. | pending / exit confirmation / none |
+| `DQ-SCR-014` Completion | 020–022,024,030,034 / 013 | Scrollable result; fixed next-step CTA; restrained celebration. | 160,162–163,072–073 / completion / success icon required |
+| `DQ-SCR-015` Restart attempt | 026 / 009–011 | Independent neutral retry surface; no heart/refill economy. | 156–158,161,107 / retry / incorrect icon |
+| `DQ-SCR-016` Reconciliation | 021,022,034,039 / 014 | Modal or independent interruption; non-dismissive while checking. | 072–073,090 / reconciliation / none |
+| `DQ-SCR-017` Profile | 001,002,008,015 / 016 | Scrollable summary; private stats grouped semantically. | loading, stale, 164–165 / profile / none |
+| `DQ-SCR-018` Edit profile | 001,008 / 016 | Keyboard-aware sheet/form; no time-zone control. | validation, pending / edit profile / none |
+| `DQ-SCR-019` Settings | 009,010,043 / 017,018 | Scrollable settings list; destructive account action visually separated. | offline/stale / settings / none |
+| `DQ-SCR-020` Policies/support | 010,043 / 017 | Scrollable resource list; external links announced. | resource unavailable / policies / none |
+| `DQ-SCR-021` Delete account | 009,032,033 / 018 | Destructive, reauth first; confirmation names permanent consequences. | 130–131,072 / deletion / none |
+| `DQ-SCR-022` Sign-out | 006,032 / 007 | Action/transition; no destructive confirmation required. | pending/error / sign out / none |
+| `DQ-SCR-023` Feedback/support | 040,042 / 019 | Keyboard-aware text form; sensitive-information warning before input. | validation, pending, uncertain / support / none |
+| `DQ-SCR-024` Offline/reconnect | 039 / 001,008,015 | Global embedded banner/sheet; no false success. | 107,115 / offline / offline icon required |
+| `DQ-SCR-025` Session expired | 005,032 / 001,005,015 | Global interruption; remove data and send to sign-in. | 126 / session / none |
+| `DQ-SCR-026` Error boundary | 039,040 / 001 | Global interruption; recovery/support routes; no diagnostics. | 090–094 / error / none |
+
+## 3. Deliberate deviations and exclusions
+
+`DQ-SCR-027` is blocked; `DQ-SCR-028`–`030` are deferred and must not be designed as active MVP frames. DQ-CAP-027 refill and DQ-CAP-045 time-zone preference are deferred. Each Canva frame must record screen ID, relevant state coverage, Copy Deck keys, asset IDs, and any deviation record before engineering handoff.

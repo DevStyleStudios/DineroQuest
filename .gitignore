@@ -1,0 +1,49 @@
+# DineroQuest — ignored paths
+# Rule sources: 06_ARCHITECTURE.md sections 5.6 and 13.4-13.5; 12_RELEASE_AND_OPERATIONS.md section 2.
+
+# Dependencies
+node_modules/
+.npm/
+
+# Environment files. `.env.example` is committed; a populated `.env` never is.
+.env
+.env.*
+!.env.example
+
+# Expo / React Native build output
+.expo/
+.expo-shared/
+dist/
+web-build/
+android/
+ios/
+*.jsbundle
+
+# Native credentials and store artifacts. Never committed.
+*.keystore
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.cer
+google-services.json
+GoogleService-Info.plist
+
+# Supabase local runtime state (migrations themselves ARE committed)
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Test and tooling output
+coverage/
+.jest-cache/
+*.tsbuildinfo
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+npm-debug.log*

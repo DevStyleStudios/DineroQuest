@@ -1,0 +1,77 @@
+# DineroQuest continuous integration — controlled Slice 01 baseline.
+#
+# Authority: 06_ARCHITECTURE.md section 15; 11_TEST_STRATEGY.md section 4.4;
+# 12_RELEASE_AND_OPERATIONS.md section 2.
+#
+# CHECKS REQUIRED BY 06 SECTION 15 THAT ARE DELIBERATELY ABSENT HERE, because
+# the code they would check does not exist yet:
+#   4. Database migration validation from a clean state  -> arrives with Step 2
+#   5. RLS negative tests (07 section 6.3, all twenty)   -> arrives with Step 2
+#   6. A build that compiles                             -> arrives once routes exist
+# This workflow must be extended in the step that introduces each of them. A
+# green run here proves only that typecheck, lint, and the Jest suite passed.
+#
+# This workflow never prints a secret (06 section 15 rule 5) and requires no
+# repository secret to run.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - 'slice-01/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies from the lockfile
+        run: npm ci
+
+      # 06 section 5 rule 6 and section 13.4-13.5: no populated .env may be
+      # committed, and the service-role key must not reach a repository file.
+      # The excluded paths reference the variable NAME in prose on purpose.
+      - name: Guard against committed environment secrets
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "FAIL: a .env file is tracked in git. It must never be committed."
+            exit 1
+          fi
+          if git grep -nI --quiet -E 'SUPABASE_SERVICE_ROLE_KEY' -- . ':(exclude)docs/*' ':(exclude).github/workflows/ci.yml' ':(exclude).env.example' ':(exclude)tests/unit/repository-boundaries.test.ts'; then
+            echo "FAIL: the service-role key name appears in a repository file."
+            echo "06_ARCHITECTURE.md section 13.4 forbids it in any repository file."
+            exit 1
+          fi
+          echo "OK: no tracked .env; no service-role key reference in source."
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Jest
+        run: npm test
