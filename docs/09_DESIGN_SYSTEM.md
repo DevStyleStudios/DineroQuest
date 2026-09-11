@@ -1,17 +1,17 @@
 # DineroQuest Design System
 
 **Document:** `docs/09_DESIGN_SYSTEM.md`  
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** ACTIVE — CANONICAL  
-**Last updated:** 2026-09-10  
+**Last updated:** 2026-09-11  
 **Governs:** Visual language, components, interaction design, accessibility, asset governance, and design versioning.  
 **Does not govern:** Product scope, data authority, screen/state behavior, or final copy; those remain in documents 02–08 and the Copy Deck.
 
 ## 1. Product expression
 
-DineroQuest is a practical, respectful, Spanish-first guide to the U.S. financial system—not a bank, lecturer, disciplinarian, or “get rich” product. Interfaces should feel warm, composed, specific, and energetic without becoming childish. Favor clarity, breathing room, and meaningful progress over ornamental gamification.
+DineroQuest is a practical, respectful guide to the U.S. financial system, bilingual by design and built for English and Spanish—not a bank, lecturer, disciplinarian, or “get rich” product. Interfaces should feel warm, composed, specific, and energetic without becoming childish. Favor clarity, breathing room, and meaningful progress over ornamental gamification.
 
-Use natural, neutral Spanish first. English is a complete peer language, not a literal translation. Explain unfamiliar U.S. financial terms in plain language and retain an English term only when it improves practical recognition.
+Design and write for Spanish and English together from inception; neither language is positioned as secondary, and Spanish is never a later translation layer (`DQ-DEC-007`). Use natural, neutral Spanish and natural, plain English. Each is a complete peer language, not a literal translation of the other. Explain unfamiliar U.S. financial terms in plain language, and in Spanish copy retain an English term only when it improves practical recognition.
 
 ## 2. Tokens
 

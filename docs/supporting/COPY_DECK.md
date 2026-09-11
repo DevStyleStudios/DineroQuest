@@ -1,7 +1,7 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.1 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-01  
-Spanish is the source language. English conveys the same learner meaning, not a literal phrase-by-phrase translation. Bracketed values are runtime variables.
+**Version:** 0.2 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-11  
+DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
 

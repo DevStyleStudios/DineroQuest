@@ -2,6 +2,25 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-007 — Bilingual-by-design public positioning
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-007` |
+| Date | 2026-09-11 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `01_PRODUCT_CHARTER.md` §3–§5; `09_DESIGN_SYSTEM.md` §1; `COPY_DECK.md` header |
+| Scope | Public product positioning and language parity of product, content, and design work. Documentation only; no capability, flow, screen, state, schema, or code change. |
+| Decision | “DineroQuest is bilingual by design. Public-facing product and marketing language must describe the product as available in English and Spanish, without positioning either language as secondary. Product, content, and design work must support both languages from inception; Spanish may not be treated as a later translation layer.” |
+| Alternatives considered | Retain the prior “Spanish-first” public positioning in the Charter and Design System. |
+| Rationale | As stated in the decision text. No further rationale was supplied with the approval. |
+| Consequences | Public-positioning wording in the governing documents changes from “Spanish-first” to “bilingual by design” / “built for English and Spanish.” The requirement that Spanish and English are complete, peer-quality experiences is unchanged, as are the localization, accessibility, bilingual-review, and content-review requirements (`DQ-CAP-002`, `DQ-CAP-003`, `DQ-CAP-038`, `09_DESIGN_SYSTEM.md` §5, `11_TEST_STRATEGY.md`). The Charter's primary-user definition (§3) and the Spanish default language selection in `DQ-CAP-001` are not changed by this decision. No capability status changes. |
+| Documents changed | `01_PRODUCT_CHARTER.md` (v0.3), `09_DESIGN_SYSTEM.md` (v0.3), `COPY_DECK.md` (v0.2), this log, and `AI_EXECUTION_LOG.md`. |
+| Follow-up requirements | “Spanish-first” product-position wording remains in `00_PROJECT_INDEX.md` §2, `02_MVP_SCOPE.md` §2–§3 and the `DQ-CAP-001` rationale, `03_USER_FLOWS.md` §9 closing statement and §10.1 assumption 1, `README.md`, and `CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md`. Reconciling those requires a separately authorized documentation change. |
+| Supersedes / superseded by | Supersedes the “Spanish-first” public positioning previously stated in `01_PRODUCT_CHARTER.md` v0.2 and `09_DESIGN_SYSTEM.md` v0.2; not superseded. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-09-11. |
+
 ## DQ-DEC-006 — Controlled Slice 01 implementation boundary and AI governance
 
 | Field | Record |
