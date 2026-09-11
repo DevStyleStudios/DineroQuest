@@ -6,6 +6,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | --- | --- | --- | --- | --- | --- | --- |
 | `DQ-AI-001` | 2026-09-10 | ChatGPT Codex | `main` | Establish the approved canonical workspace and governance adapters; no application code. | Completed. Canonical headers reconciled; `DQ-DEC-006` recorded; `CLAUDE.md` and this log created. | Pending initial governance commit. |
 | `DQ-AI-002` | 2026-09-10 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 1 only: establish the repository and development-environment record. Explicitly not authorized: migrations, schema, RLS, RPCs, seed data, screens, navigation, authentication, feature logic, analytics, builds, EAS, or any production/beta configuration. | Completed within scope. Git initialised on the named branch; `.gitignore`, `.env.example` (names only, no values), `package.json` + `package-lock.json`, `tsconfig.json`, `babel.config.js`, `eslint.config.mjs`, `jest.config.js`, `app.config.ts`, `README.md`, `.github/workflows/ci.yml`, one repository-boundary test, and empty structure placeholders created. Step 2 not begun. | Single commit on `slice-01/step-1-environment` carrying `Assisted-by: Claude Code`; hash reported in the session report. Checks run locally: `tsc --noEmit` pass, `eslint .` pass, `jest` 9/9 pass. |
+| `DQ-AI-003` | 2026-09-10 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 2 only: local Supabase configuration, migrations, development seed, schema tests, controlled-operation tests, and applicable RLS negative tests. Explicitly not authorized: any Expo screen, route, navigation, UI component, auth hook, client Supabase service, or feature logic; any remote project contact. | Artifacts authored. **Nothing executed**: no Supabase CLI, Docker, or local Postgres on the machine, so no migration ran and no pgTAP suite ran. Step 3 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Checks that ran: `tsc --noEmit` pass; `eslint .` pass; `jest` 13/13 pass; all 9 SQL files parsed cleanly by libpg-query. Checks that did NOT run: `supabase db reset`, `supabase test db`, every RLS negative test, every controlled-operation test. |
 
 ## Session notes
 
@@ -38,3 +39,41 @@ capability status in `05_FEATURE_LEDGER.md` was changed.
 sections. The 2026-09-10 update in `00` section 3 states that it supersedes that text, so the
 open-gate reading was followed. Correcting those sections is a documentation change outside this
 step's authorized scope.
+
+### `DQ-AI-003` — Slice 01 Step 2
+
+**What was built.** Four migrations creating eight tables, every one with RLS enabled and forced
+in the same migration that creates it, and six SECURITY DEFINER controlled operations with pinned
+search paths. A development-only seed with exactly one bilingual Budgeting lesson. Three pgTAP
+suites: 50 schema and boundary assertions, 19 RLS negative assertions, 29 controlled-operation
+assertions.
+
+**Verification boundary — read this before citing anything.** No Supabase CLI, Docker, or Postgres
+existed on the machine. **No migration was applied and no pgTAP assertion was executed.** The 98
+assertions in `supabase/tests/` have never produced a result. `DQ-CAP-032` and `DQ-CAP-034` remain
+unverified, as does every other capability. What did run: the repository static checks, and a
+grammar parse of all nine SQL files against libpg-query, which proves syntax and nothing else.
+
+**Documented deviations from `07_DATABASE_AND_PRIVACY.md` section 8**, each required by
+`DQ-DEC-006` and recorded in `MIGRATION_LEDGER.md` rather than applied silently: section 8.2
+rule 2 and section 8.3 rule 7 (account-level allowance) are not implemented; section 8.4 rules 6
+and 8 (XP award, `activity_days` write) are not implemented.
+
+**Change made outside the enumerated Step 2 file list, flagged for approval.**
+`tests/unit/repository-boundaries.test.ts` was refined. The Step 1 guard banned the mere
+appearance of excluded identifiers, which the Step 2 migrations trip when they document why a
+column is absent, and which the schema tests trip when they assert the column does not exist. The
+guard now strips SQL comments and string literals before scanning, so it targets executable code.
+It was probed with a deliberate violation (an `xp` column, an `xp` update, an `activity_days`
+table) and correctly failed three assertions, then passed once the probe was removed. Four new
+Supabase-specific guards were added covering migration naming, RLS in the creating migration,
+SECURITY DEFINER with a pinned search path, and the single-unit seed rule.
+
+**Content review.** The Budgeting fixture was authored by Claude Code and has **not** been
+reviewed. `DQ-DEC-006` names Hector Davila as the internal development-only financial-content and
+bilingual reviewer; that review has not happened. The fixture must not reach any tester, beta, or
+release build until it is recorded.
+
+**Remote systems.** No Supabase project was created, linked, reset, or contacted. No key,
+password, token, or populated `.env` was requested, read, printed, or committed. `supabase link`
+was never run and `supabase/config.toml` contains no project reference or credential.

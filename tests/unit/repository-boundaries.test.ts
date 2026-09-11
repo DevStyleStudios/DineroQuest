@@ -55,6 +55,38 @@ describe('environment files declare names without values', () => {
   });
 });
 
+/**
+ * Strip everything that is prose rather than executable code, so the scan below
+ * catches an IMPLEMENTATION of an excluded concept and not a comment recording
+ * its deliberate absence, nor a test asserting the object does not exist.
+ *
+ * Documenting the boundary in the migration that omits a column is how the
+ * boundary stays auditable. Banning the words outright would push that
+ * documentation out of the repository, which is the opposite of the intent.
+ *
+ * Limitation: this is a lexical strip, not a parser. A SQL string literal
+ * containing a double hyphen would be truncated. No scanned file has one.
+ */
+function stripNonExecutable(source: string, file: string): string {
+  let out = source.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  if (/\.sql$/.test(file)) {
+    out = out.replace(/--.*/g, ' ');
+    // A real implementation names a column as a bare identifier. A pgTAP
+    // assertion or an error message names it inside a quoted string. Stripping
+    // SQL string literals keeps the scan pointed at code.
+    // Limitation: dynamic SQL built inside a string literal is not scanned.
+    out = out.replace(/'(?:[^']|'')*'/g, ' ');
+  } else {
+    out = out.replace(/(^|[^:])\/\/.*/g, '$1 ');
+  }
+  // A pgTAP assertion that an object does NOT exist is the opposite of an
+  // implementation, so it is allowed to name the object.
+  return out
+    .split(/\r?\n/)
+    .filter((line) => !/\bhasnt_(table|column|function|view|index)\b/.test(line))
+    .join('\n');
+}
+
 describe('Slice 01 scope boundary in source trees', () => {
   // DQ-DEC-006: no refill, XP, stored timezone, or streak belongs in Slice 01.
   const forbidden: Array<[string, RegExp]> = [
@@ -68,7 +100,9 @@ describe('Slice 01 scope boundary in source trees', () => {
   const files = SOURCE_DIRS.flatMap(collectFiles);
 
   it.each(forbidden)('contains no %s', (_label, pattern) => {
-    const offenders = files.filter((file) => pattern.test(readFileSync(file, 'utf8')));
+    const offenders = files.filter((file) =>
+      pattern.test(stripNonExecutable(readFileSync(file, 'utf8'), file)),
+    );
     expect(offenders).toEqual([]);
   });
 });
@@ -77,5 +111,50 @@ describe('release artifacts are absent in Slice 01', () => {
   it('has no EAS configuration', () => {
     // Release configuration is outside the Slice 01 boundary.
     expect(existsSync(join(ROOT, 'eas.json'))).toBe(false);
+  });
+});
+
+describe('the local Supabase artifacts stay inside the Slice 01 boundary', () => {
+  const migrationDir = join(ROOT, 'supabase', 'migrations');
+  const migrations = existsSync(migrationDir)
+    ? readdirSync(migrationDir).filter((f) => f.endsWith('.sql'))
+    : [];
+
+  it('names every migration YYYYMMDDNNNN_description.sql', () => {
+    // 07_DATABASE_AND_PRIVACY.md section 12.2.
+    const misnamed = migrations.filter((f) => !/^\d{12}_[a-z0-9_]+\.sql$/.test(f));
+    expect(misnamed).toEqual([]);
+  });
+
+  it('enables and forces RLS in the same migration that creates a table', () => {
+    // 07_DATABASE_AND_PRIVACY.md section 12.12.
+    const offenders: string[] = [];
+    for (const file of migrations) {
+      const sql = readFileSync(join(migrationDir, file), 'utf8');
+      const created = [...sql.matchAll(/create table public\.(\w+)/g)].map((m) => m[1]);
+      for (const table of created) {
+        const enabled = sql.includes(`alter table public.${table} enable row level security`);
+        const forced = sql.includes(`alter table public.${table} force row level security`);
+        if (!enabled || !forced) offenders.push(`${file}:${table}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('declares every controlled operation SECURITY DEFINER with a pinned search_path', () => {
+    // 07_DATABASE_AND_PRIVACY.md section 8 preamble.
+    const sql = migrations
+      .map((f) => readFileSync(join(migrationDir, f), 'utf8'))
+      .join('\n');
+    const definers = (sql.match(/security definer/g) ?? []).length;
+    const pinned = (sql.match(/set search_path = ''/g) ?? []).length;
+    expect(definers).toBeGreaterThan(0);
+    expect(pinned).toBeGreaterThanOrEqual(definers);
+  });
+
+  it('seeds exactly one unit and one lesson (DQ-DEC-006: no empty or fake units)', () => {
+    const seed = readFileSync(join(ROOT, 'supabase', 'seed.sql'), 'utf8');
+    expect((seed.match(/insert into public\.units/g) ?? []).length).toBe(1);
+    expect((seed.match(/insert into public\.lessons/g) ?? []).length).toBe(1);
   });
 });
