@@ -6,15 +6,30 @@
 -- answer key never leaving the database.
 -- Covers 11_TEST_STRATEGY.md section 4.3 item 6 and the DQ-DEC-006 boundary.
 --
--- STATUS: NEVER EXECUTED. See supabase/tests/00_helpers.sql.
+-- ROLE DISCIPLINE — read before editing. Everything below the act_as() call
+-- runs as the real `authenticated` role, which is the whole point: these RPCs
+-- are SECURITY DEFINER and key every decision off auth.uid(), so calling them
+-- as the owning role would prove nothing. `authenticated` has no USAGE on the
+-- dq_test schema and must not be granted it, so the learner identifier is
+-- resolved from dq_test ONCE, as the owning role, into a psql variable that is
+-- a plain literal by the time the role changes. Do not add a dq_test call after
+-- the switch, and do not weaken the switch to make one work.
+--
+-- STATUS: EXECUTED 2026-09-19 against a local Supabase stack rebuilt from zero
+-- by `supabase db reset`; all 30 assertions passed. That run is local only.
+-- See DQ-AI-005 in docs/supporting/AI_EXECUTION_LOG.md for what it does and
+-- does not prove. No capability status was changed by it.
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
+
+-- Resolve the fixed learner identifier while still the owning role.
+select dq_test.learner_a() as learner_a \gset
 
 -- --- Arrange curriculum, as the owning role ---------------------------------
 select dq_test.act_as_owner();
-select dq_test.create_user(dq_test.learner_a(), 'learner-a@dineroquest.invalid');
+select dq_test.create_user(:'learner_a', 'learner-a@dineroquest.invalid');
 
 insert into public.units (id, slug, order_index, title_es, title_en,
                           description_es, description_en, is_published)
@@ -34,7 +49,17 @@ values ('aaaaaaaa-0000-0000-0000-000000000001', 'l1', 0, 'p1-es', 'p1-en',
        ('aaaaaaaa-0000-0000-0000-000000000002', 'l1', 1, 'p2-es', 'p2-en',
         '["si","no"]'::jsonb, '["yes","no"]'::jsonb, 1, 'exp2-es', 'exp2-en');
 
-select dq_test.act_as(dq_test.learner_a());
+-- Everything from here runs as the real authenticated role. No dq_test.
+select dq_test.act_as(:'learner_a');
+
+-- Role control. If this fails, every assertion below is meaningless, because a
+-- SECURITY DEFINER RPC called by a privileged role proves nothing about a
+-- client.
+select is(
+  current_user::text,
+  'authenticated',
+  'CONTROL: the controlled operations below are called as the real authenticated role'
+);
 
 -- --- create_own_profile -----------------------------------------------------
 select is(
@@ -50,7 +75,7 @@ select is(
 );
 
 select is(
-  (select count(*)::integer from public.profiles where id = dq_test.learner_a()),
+  (select count(*)::integer from public.profiles where id = :'learner_a'),
   1,
   'exactly one profile row exists for the learner after the retry'
 );
@@ -117,7 +142,7 @@ select is(
 );
 
 select is(
-  (select count(*)::integer from public.lesson_attempts where user_id = dq_test.learner_a()),
+  (select count(*)::integer from public.lesson_attempts where user_id = :'learner_a'),
   1,
   'exactly one attempt row exists after the resume'
 );
@@ -186,7 +211,7 @@ select isnt(
 create temporary table t_ids2 (attempt_id uuid);
 insert into t_ids2
 select id from public.lesson_attempts
- where user_id = dq_test.learner_a() and completed_at is null;
+ where user_id = :'learner_a' and completed_at is null;
 
 select is(
   public.submit_answer((select attempt_id from t_ids2),
@@ -234,14 +259,14 @@ select is(
 
 select is(
   (select is_completed from public.lesson_progress
-    where user_id = dq_test.learner_a() and lesson_id = 'l1'),
+    where user_id = :'learner_a' and lesson_id = 'l1'),
   true,
   'lesson_progress records the completion'
 );
 
 select is(
   (select attempt_count from public.lesson_progress
-    where user_id = dq_test.learner_a() and lesson_id = 'l1'),
+    where user_id = :'learner_a' and lesson_id = 'l1'),
   2,
   'attempt_count counts the ended attempt and the completed attempt exactly once each'
 );

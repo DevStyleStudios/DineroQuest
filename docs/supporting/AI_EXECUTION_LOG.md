@@ -8,6 +8,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-002` | 2026-09-10 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 1 only: establish the repository and development-environment record. Explicitly not authorized: migrations, schema, RLS, RPCs, seed data, screens, navigation, authentication, feature logic, analytics, builds, EAS, or any production/beta configuration. | Completed within scope. Git initialised on the named branch; `.gitignore`, `.env.example` (names only, no values), `package.json` + `package-lock.json`, `tsconfig.json`, `babel.config.js`, `eslint.config.mjs`, `jest.config.js`, `app.config.ts`, `README.md`, `.github/workflows/ci.yml`, one repository-boundary test, and empty structure placeholders created. Step 2 not begun. | Single commit on `slice-01/step-1-environment` carrying `Assisted-by: Claude Code`; hash reported in the session report. Checks run locally: `tsc --noEmit` pass, `eslint .` pass, `jest` 9/9 pass. |
 | `DQ-AI-003` | 2026-09-10 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 2 only: local Supabase configuration, migrations, development seed, schema tests, controlled-operation tests, and applicable RLS negative tests. Explicitly not authorized: any Expo screen, route, navigation, UI component, auth hook, client Supabase service, or feature logic; any remote project contact. | Artifacts authored. **Nothing executed**: no Supabase CLI, Docker, or local Postgres on the machine, so no migration ran and no pgTAP suite ran. Step 3 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Checks that ran: `tsc --noEmit` pass; `eslint .` pass; `jest` 13/13 pass; all 9 SQL files parsed cleanly by libpg-query. Checks that did NOT run: `supabase db reset`, `supabase test db`, every RLS negative test, every controlled-operation test. |
 | `DQ-AI-004` | 2026-09-11 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Documentation only: record approved positioning decision `DQ-DEC-007` and update public-positioning language in `01_PRODUCT_CHARTER.md`, `09_DESIGN_SYSTEM.md`, and `COPY_DECK.md`. Explicitly not authorized: any application, database, migration, test, or deployment change. | Completed within scope. `DQ-DEC-007` recorded; Charter v0.3, Design System v0.3, and Copy Deck v0.2 updated and linked to it. No code, migration, test, or configuration file touched. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. No checks run beyond a diff review; the change is Markdown only. |
+| `DQ-AI-005` | 2026-09-19 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Repair the existing Slice 01 Step 2 pgTAP harness only. Explicitly not authorized: application code, schema, migrations, seed data, RLS policies, RPC behaviour, scope, capability statuses, or any remote service. Step 3 not authorized. | Completed within scope. The two suites that aborted before their assertions now run. Only `supabase/tests/00_helpers.sql`, `02_rls_negative.test.sql`, and `03_controlled_operations.test.sql` changed; no migration, seed, policy, RPC, or application file was touched. Step 3 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt from zero by `supabase db reset`: all four migrations and `seed.sql` applied; `supabase test db` **PASS, exit 0, 107/107 assertions** (`00` 6, `01` 50, `02` 21, `03` 30). Also `tsc --noEmit` pass, `eslint .` pass, `jest` 13/13 pass. Local only: no remote project was contacted, and no capability status was changed. |
 
 ## Session notes
 
@@ -102,3 +103,74 @@ for copy; if one is needed, that is a separate decision.
 **Documentation defects reported, not corrected.** "Spanish-first" product-position wording
 remains in `00`, `02`, `03`, `README.md`, and `CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md`, as listed
 in the `DQ-DEC-007` follow-up requirements. Those files were outside this session's authorized list.
+
+### `DQ-AI-005` — Slice 01 Step 2 test-harness repair
+
+**The defect.** `02_rls_negative.test.sql` and `03_controlled_operations.test.sql` both aborted at
+their first assertion with `permission denied for schema dq_test`. The cause was not a missing
+grant; it was the tests calling their own helpers after impersonating a client. Both files switched
+to the `authenticated` role with `dq_test.act_as()` and then kept calling `dq_test.learner_a()`,
+`dq_test.learner_b()`, and `dq_test.act_as_owner()`. `authenticated` has no `USAGE` on `dq_test`,
+so PostgreSQL was right to refuse. Because the refusal landed before `plan()` had produced any
+result, pg_prove reported 19/19 and 27/29 subtests as failed when in fact nothing had been
+evaluated.
+
+**How it was repaired, and what was explicitly not done.** No grant was added. `authenticated` and
+`anon` still have no access to `dq_test`, because a client able to call the test helpers would not
+be a realistic client and the suites exist to prove what a real client cannot do. Instead:
+
+1. Each suite resolves the fixed learner identifiers from `dq_test` **once, while still the owning
+   role**, into psql variables via `\gset`. After the role switch those are plain literals, so no
+   helper lookup happens inside an impersonated block. `dq_test.learner_a()` and `learner_b()`
+   remain the single definition of those identifiers; nothing was duplicated by hand.
+2. Where `02` returns to the owning role mid-file to confirm Learner B's rows were untouched, it now
+   uses `reset role` plus a `request.jwt.claims` reset directly, instead of the unreachable
+   `dq_test.act_as_owner()`. `reset role` was confirmed to restore `postgres` after the `SET ROLE`
+   that `act_as()` performs.
+3. Every `dq_test` call that remains in either file executes as the owning role: the `\gset`
+   preamble, the arrange block, and the `act_as()` / `act_as_anon()` switches themselves.
+
+**Proof that the repair did not weaken the tests.** Two things were added rather than assumed. Each
+impersonated block now opens with a role control asserting `current_user` is literally
+`authenticated` or `anon`, so a future "fix" that quietly drops the role switch fails loudly instead
+of passing vacuously. And the suites were probed: with the `act_as()` line commented out in both
+files, `02` failed 13 assertions including the role control (`have: postgres`, `want: authenticated`)
+— Learner B's profile, attempts, answers and acceptances became readable, the direct writes stopped
+raising `42501`, and the two RPCs returned `not_authenticated` instead of `attempt_not_found`. The
+probe was then reverted and the suite re-run green from a fresh `supabase db reset`. The denials are
+therefore produced by real RLS and real grants against real client roles, not by the test setup.
+
+**A second, separate defect found and repaired.** `supabase test db` reported `Result: FAIL` and
+exited 1 even with all three suites passing, because pg_prove treats `00_helpers.sql` as a test file
+and it emitted no TAP plan (`Parse errors: No plan found in TAP output`). The loader now ends with
+`plan(6)` and six `has_function` assertions that the helpers it just defined exist, and deliberately
+does not open a transaction, since `01`–`03` depend on those definitions persisting. This was
+outside the literal repair request and is flagged here for approval; it is a three-line addition to
+a test helper and is independently revertible. Without it the harness cannot be used as a CI gate
+and a passing run still looks like a failure. `.github/workflows/ci.yml` was **not** changed; wiring
+`supabase test db` into CI is a separate decision.
+
+**Verification boundary — read this before citing anything.** What ran: `supabase db reset` against
+the local Docker stack, applying all four migrations and `supabase/seed.sql`; then `supabase test
+db`, `Result: PASS`, exit 0, 107 of 107 assertions. What that proves: the schema, the RLS policies,
+and the six controlled operations behave as asserted **on a local stack at this commit on this
+machine**. What it does not prove: nothing here is device, accessibility, localization, two-account,
+privacy-review, content-review, beta, or release verification, and no remote Supabase project was
+created, linked, or contacted. **No capability status in `05_FEATURE_LEDGER.md` was changed**, and
+promoting `DQ-CAP-032`, `DQ-CAP-034`, or any other capability on the strength of this run is the
+owner's decision under `11_TEST_STRATEGY.md`, not this session's.
+
+**Documentation defect reported, not corrected.** `MIGRATION_LEDGER.md` still records
+"**None — never executed**" in the verification-evidence columns for all four migrations, and
+"**None — tests written, never run**" for `202609100001`; its section-14 checklist item 2
+(`supabase db reset` then `supabase test db`) and item 3 (the twenty applicable `07` section 6.3
+negative tests) are now satisfiable from the run above. Those are canonical verification-status
+fields and the approval column reads "Not approved; awaiting review", so they were left untouched
+for the owner. The stale "NEVER EXECUTED" banners **inside** `supabase/tests/*.sql` were corrected,
+because those files are this session's authorized scope and leaving them would have made the harness
+itself state something false.
+
+**Assertion counts changed, for the record.** `02` went from 19 to 21 (two role controls), `03` from
+29 to 30 (one role control), and `00` from 0 to 6 (the loader self-check). Total 98 to 107. The
+count of `07` section 6.3 negative tests implemented is unchanged at fifteen; no negative assertion
+was removed, weakened, or retargeted.

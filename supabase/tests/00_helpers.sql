@@ -3,10 +3,21 @@
 --
 -- Run with: supabase test db
 --
--- STATUS: WRITTEN BUT NEVER EXECUTED. No Supabase CLI, Docker, or local
--- Postgres was available on the authoring machine. Nothing in supabase/tests/
--- has produced a result, and no assertion below may be cited as evidence.
--- See docs/supporting/MIGRATION_LEDGER.md.
+-- OWNER-ONLY BY DESIGN. This schema is reachable only by the owning role.
+-- `authenticated` and `anon` have no USAGE on dq_test and must never be granted
+-- it: a client able to call these helpers would not be a realistic client, and
+-- the RLS and controlled-operation suites exist to prove what a real client
+-- cannot do. The consequence for test authors is that a test may not touch
+-- dq_test after act_as() or act_as_anon(). Resolve every helper value before
+-- the switch (the suites use a psql `\gset` preamble) and return to the owning
+-- role with a direct `reset role` plus a claims reset, not act_as_owner().
+--
+-- STATUS: EXECUTED 2026-09-19 against a local Supabase stack rebuilt from zero
+-- by `supabase db reset`. These helpers load and the three suites run; see
+-- DQ-AI-005 in docs/supporting/AI_EXECUTION_LOG.md for exactly what that local
+-- run does and does not prove. It changed no capability status, and the
+-- verification-evidence columns in docs/supporting/MIGRATION_LEDGER.md are the
+-- owner's to update, not this file's.
 -- =============================================================================
 
 create schema if not exists dq_test;
@@ -79,3 +90,26 @@ create or replace function dq_test.learner_a() returns uuid
 
 create or replace function dq_test.learner_b() returns uuid
   language sql immutable as $$ select '22222222-2222-2222-2222-222222222222'::uuid $$;
+
+-- =============================================================================
+-- Loader self-check.
+--
+-- pg_prove treats every file under supabase/tests/ as a test file and fails the
+-- whole run when one produces no TAP plan, so before this block `supabase test
+-- db` reported "Result: FAIL" and exited 1 even when all three suites passed.
+-- This block gives the loader an honest plan: it asserts that the six helpers
+-- it just defined are present, which is the one thing this file is responsible
+-- for. It deliberately does NOT open a transaction -- 01 to 03 depend on these
+-- definitions persisting into their sessions.
+-- =============================================================================
+create extension if not exists pgtap with schema extensions;
+select plan(6);
+
+select has_function('dq_test', 'create_user',  'dq_test.create_user is installed');
+select has_function('dq_test', 'act_as',       'dq_test.act_as is installed');
+select has_function('dq_test', 'act_as_anon',  'dq_test.act_as_anon is installed');
+select has_function('dq_test', 'act_as_owner', 'dq_test.act_as_owner is installed');
+select has_function('dq_test', 'learner_a',    'dq_test.learner_a is installed');
+select has_function('dq_test', 'learner_b',    'dq_test.learner_b is installed');
+
+select * from finish();

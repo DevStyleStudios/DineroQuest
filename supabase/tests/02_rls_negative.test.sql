@@ -7,25 +7,44 @@
 -- non-existence is asserted in 01_schema.test.sql, which is a stronger
 -- guarantee than a denial. They must be added when the objects are.
 --
--- STATUS: NEVER EXECUTED. No Supabase CLI, Docker, or Postgres was available
--- on the authoring machine. No assertion here may be cited as evidence, and
--- DQ-CAP-032 and DQ-CAP-034 remain unverified.
+-- ROLE DISCIPLINE — read before editing. Everything between the "Act as
+-- Learner A" banner and the `reset role` below runs as the real `authenticated`
+-- role, and everything after `act_as_anon()` runs as the real `anon` role.
+-- Neither role has USAGE on the dq_test schema, and neither may be granted it:
+-- a client that could reach the test helpers would not be a realistic client,
+-- and these tests exist to prove what a real client cannot do. So the two
+-- learner identifiers are resolved from dq_test ONCE, as the owning role, into
+-- psql variables that are plain literals by the time the role changes; and the
+-- owning role is restored with a direct `reset role`, not with
+-- dq_test.act_as_owner(). Do not add a dq_test call inside an impersonated
+-- block, and do not weaken the role switch to make one work.
+--
+-- STATUS: EXECUTED 2026-09-19 against a local Supabase stack rebuilt from zero
+-- by `supabase db reset`; all 21 assertions passed. That run is local only.
+-- See DQ-AI-005 in docs/supporting/AI_EXECUTION_LOG.md for what it does and
+-- does not prove. No capability status was changed by it: DQ-CAP-032 and
+-- DQ-CAP-034 remain owner-review items.
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(21);
+
+-- Resolve the fixed learner identifiers while still the owning role. After the
+-- role switch these are plain literals, so no dq_test lookup happens again.
+select dq_test.learner_a() as learner_a,
+       dq_test.learner_b() as learner_b \gset
 
 -- --- Arrange, as the owning role (bypasses RLS) -----------------------------
 select dq_test.act_as_owner();
-select dq_test.create_user(dq_test.learner_a(), 'learner-a@dineroquest.invalid');
-select dq_test.create_user(dq_test.learner_b(), 'learner-b@dineroquest.invalid');
+select dq_test.create_user(:'learner_a', 'learner-a@dineroquest.invalid');
+select dq_test.create_user(:'learner_b', 'learner-b@dineroquest.invalid');
 
 insert into public.profiles (id, display_name, language)
-values (dq_test.learner_a(), 'Learner A', 'es'),
-       (dq_test.learner_b(), 'Learner B', 'en');
+values (:'learner_a', 'Learner A', 'es'),
+       (:'learner_b', 'Learner B', 'en');
 
 insert into public.policy_acceptances (user_id, policy_type, policy_version)
-values (dq_test.learner_b(), 'privacy', 'DRAFT v0.1 - INTERNAL DEVELOPMENT ONLY');
+values (:'learner_b', 'privacy', 'DRAFT v0.1 - INTERNAL DEVELOPMENT ONLY');
 
 insert into public.units (id, slug, order_index, title_es, title_en,
                           description_es, description_en, is_published)
@@ -45,38 +64,47 @@ values ('33333333-3333-3333-3333-333333333333', 'l-pub', 0, 'p', 'p',
 
 insert into public.lesson_attempts (id, user_id, lesson_id, content_version,
                                     language, total_questions)
-values ('44444444-4444-4444-4444-444444444444', dq_test.learner_b(), 'l-pub', 1, 'en', 1);
+values ('44444444-4444-4444-4444-444444444444', :'learner_b', 'l-pub', 1, 'en', 1);
 
 insert into public.attempt_answers (attempt_id, question_id, selected_option_index, is_correct)
 values ('44444444-4444-4444-4444-444444444444',
         '33333333-3333-3333-3333-333333333333', 1, true);
 
 insert into public.lesson_progress (user_id, lesson_id, best_correct_answers, attempt_count)
-values (dq_test.learner_b(), 'l-pub', 1, 1);
+values (:'learner_b', 'l-pub', 1, 1);
 
 -- =============================================================================
 -- Act as Learner A. Every assertion below must show a denial.
+-- No dq_test reference may appear until the `reset role` further down.
 -- =============================================================================
-select dq_test.act_as(dq_test.learner_a());
+select dq_test.act_as(:'learner_a');
 
 -- Positive control. If this fails, the denials below prove nothing, because a
 -- broken grant would deny everything.
 select is(
-  (select count(*)::integer from public.profiles where id = dq_test.learner_a()),
+  (select count(*)::integer from public.profiles where id = :'learner_a'),
   1,
   'CONTROL: Learner A can read their own profile'
 );
 
+-- Role control. If this fails, every denial below is meaningless, because it
+-- would have been produced by a privileged role rather than a real client.
+select is(
+  current_user::text,
+  'authenticated',
+  'CONTROL: the denials below are produced as the real authenticated role'
+);
+
 -- 07 section 6.3 test 1
 select is(
-  (select count(*)::integer from public.profiles where id = dq_test.learner_b()),
+  (select count(*)::integer from public.profiles where id = :'learner_b'),
   0,
   'NEG 1: Learner A cannot select Learner B profiles row'
 );
 
 -- 07 section 6.3 test 2 — no UPDATE privilege exists on lesson_progress at all
 select throws_ok(
-  format('update public.lesson_progress set attempt_count = 99 where user_id = %L', dq_test.learner_b()),
+  format('update public.lesson_progress set attempt_count = 99 where user_id = %L', :'learner_b'),
   '42501',
   null,
   'NEG 2: Learner A cannot update Learner B lesson_progress'
@@ -84,7 +112,7 @@ select throws_ok(
 
 -- 07 section 6.3 test 3
 select is(
-  (select count(*)::integer from public.lesson_attempts where user_id = dq_test.learner_b()),
+  (select count(*)::integer from public.lesson_attempts where user_id = :'learner_b'),
   0,
   'NEG 3: Learner A cannot select Learner B lesson_attempts'
 );
@@ -116,7 +144,7 @@ select throws_ok(
 -- 07 section 6.3 test 10
 select throws_ok(
   format('insert into public.lesson_progress (user_id, lesson_id) values (%L, %L)',
-         dq_test.learner_a(), 'l-pub'),
+         :'learner_a', 'l-pub'),
   '42501',
   null,
   'NEG 10: Learner A cannot insert lesson_progress directly'
@@ -162,7 +190,7 @@ select is(
 
 -- 07 section 6.3 test 20
 select is(
-  (select count(*)::integer from public.policy_acceptances where user_id = dq_test.learner_b()),
+  (select count(*)::integer from public.policy_acceptances where user_id = :'learner_b'),
   0,
   'NEG 20: Learner A cannot select Learner B policy_acceptances'
 );
@@ -174,11 +202,17 @@ select is(
   'NEG 18: an authenticated client cannot select an unpublished lesson'
 );
 
+-- Return to the owning role to inspect Learner B's rows. This is done with
+-- direct statements because dq_test.act_as_owner() is unreachable from
+-- `authenticated` and must stay unreachable. `reset role` undoes the role
+-- switch act_as() made; clearing request.jwt.claims undoes the identity it set.
+reset role;
+select set_config('request.jwt.claims', '', true);
+
 -- Neither of Learner B's rows was altered by anything above.
-select dq_test.act_as_owner();
 select is(
   (select attempt_count from public.lesson_progress
-    where user_id = dq_test.learner_b() and lesson_id = 'l-pub'),
+    where user_id = :'learner_b' and lesson_id = 'l-pub'),
   1,
   'Learner B lesson_progress is unchanged after every attack above'
 );
@@ -190,9 +224,17 @@ select is(
 );
 
 -- =============================================================================
--- Anonymous caller.
+-- Anonymous caller. Switched from the owning role; no dq_test reference may
+-- appear after this line.
 -- =============================================================================
 select dq_test.act_as_anon();
+
+-- Role control, for the same reason as the authenticated one above.
+select is(
+  current_user::text,
+  'anon',
+  'CONTROL: the denials below are produced as the real anon role'
+);
 
 -- 07 section 6.3 test 16
 select throws_ok(
