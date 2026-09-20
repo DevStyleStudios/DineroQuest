@@ -9,6 +9,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-003` | 2026-09-10 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 2 only: local Supabase configuration, migrations, development seed, schema tests, controlled-operation tests, and applicable RLS negative tests. Explicitly not authorized: any Expo screen, route, navigation, UI component, auth hook, client Supabase service, or feature logic; any remote project contact. | Artifacts authored. **Nothing executed**: no Supabase CLI, Docker, or local Postgres on the machine, so no migration ran and no pgTAP suite ran. Step 3 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Checks that ran: `tsc --noEmit` pass; `eslint .` pass; `jest` 13/13 pass; all 9 SQL files parsed cleanly by libpg-query. Checks that did NOT run: `supabase db reset`, `supabase test db`, every RLS negative test, every controlled-operation test. |
 | `DQ-AI-004` | 2026-09-11 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Documentation only: record approved positioning decision `DQ-DEC-007` and update public-positioning language in `01_PRODUCT_CHARTER.md`, `09_DESIGN_SYSTEM.md`, and `COPY_DECK.md`. Explicitly not authorized: any application, database, migration, test, or deployment change. | Completed within scope. `DQ-DEC-007` recorded; Charter v0.3, Design System v0.3, and Copy Deck v0.2 updated and linked to it. No code, migration, test, or configuration file touched. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. No checks run beyond a diff review; the change is Markdown only. |
 | `DQ-AI-005` | 2026-09-19 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Repair the existing Slice 01 Step 2 pgTAP harness only. Explicitly not authorized: application code, schema, migrations, seed data, RLS policies, RPC behaviour, scope, capability statuses, or any remote service. Step 3 not authorized. | Completed within scope. The two suites that aborted before their assertions now run. Only `supabase/tests/00_helpers.sql`, `02_rls_negative.test.sql`, and `03_controlled_operations.test.sql` changed; no migration, seed, policy, RPC, or application file was touched. Step 3 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt from zero by `supabase db reset`: all four migrations and `seed.sql` applied; `supabase test db` **PASS, exit 0, 107/107 assertions** (`00` 6, `01` 50, `02` 21, `03` 30). Also `tsc --noEmit` pass, `eslint .` pass, `jest` 13/13 pass. Local only: no remote project was contacted, and no capability status was changed. |
+| `DQ-AI-006` | 2026-09-19 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 3 only: language selection and persistence; onboarding and account registration through the approved `create_own_profile` RPC; sign-in and session-resolution behaviour; privacy-safe protected-route clearing. Explicitly not authorized: Step 4 or later; any schema, migration, seed, RLS, RPC, or test-harness change; scope; capability statuses; the public website; any remote Supabase service; analytics; EAS; release configuration. | Completed within scope. Nine routes, a typed service layer, the section 10.1 error taxonomy, a bilingual copy resource, design tokens, six shared components, and five new automated suites. The learning path and the lesson loop were not built. Step 4 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **89/89**); `npm run bundle:check` pass (Android bundle); `supabase db reset` + `supabase test db` still **107/107**; a local script against the running local stack passed **24/24**. No remote service contacted. **No capability status changed.** |
 
 ## Session notes
 
@@ -174,3 +175,143 @@ itself state something false.
 29 to 30 (one role control), and `00` from 0 to 6 (the loader self-check). Total 98 to 107. The
 count of `07` section 6.3 negative tests implemented is unchanged at fifteen; no negative assertion
 was removed, weakened, or retargeted.
+
+### `DQ-AI-006` — Slice 01 Step 3
+
+**What was built.** Nine routes: `app/_layout.tsx` (providers, navigation tree, and the
+`DQ-SCR-026` root error boundary), `app/index.tsx` (`DQ-SCR-001`), `app/language.tsx`
+(`DQ-SCR-002`), `app/onboarding.tsx` (`DQ-SCR-003`), `app/(auth)/{_layout,welcome,register,sign-in}`
+(`DQ-SCR-004`, `005`, `006`), and `app/(tabs)/{_layout,learn}` (the protected group). Behind them: a
+typed service layer (`auth`, `session`, `profile`, `mapErrors`, `supabaseClient`), the
+`06_ARCHITECTURE.md` section 10.1 error taxonomy, `AuthSessionProvider`, `LanguageProvider`, the
+registration and sign-in orchestrators, the route guards, a bilingual copy resource, design tokens
+transcribed from `09_DESIGN_SYSTEM.md`, and six shared components.
+
+**Registration uses the approved mechanism.** `create_own_profile` creates the profile; the display
+name is never written to Auth user metadata, which was confirmed against the running local stack by
+reading `user_metadata` back after `signUp` (keys: `email`, `email_verified`, `phone_verified`,
+`sub`). Consent is recorded as two rows, one per required policy type, against the internal
+placeholder version. The three writes cannot be made atomic from a client, so they are three
+idempotent steps, and the orchestration resolves the session BEFORE calling `signUp` — which is what
+makes an ordinary retry resume instead of creating a second account.
+
+**The privacy guarantee this step owns.** `AuthSessionProvider` exposes `accountStateReady` as a
+field separate from `status`, and both route guards require it. Being authenticated is not sufficient
+to mount a protected surface, because a session can resolve while a previous account's cache entries
+are still in memory — which is exactly what `DQ-STATE-128` prohibits ("even briefly"). The ordering
+is asserted, not assumed: an integration test records a timeline of every render and every
+query-cache clear and fails if any render reported the account ready before the clear. The guard
+decisions were extracted into pure functions so they could be tested exhaustively over the cross
+product of six session kinds and both gate values.
+
+**Verification boundary — read this before citing anything.** What ran, at this commit, on this
+machine: `tsc --noEmit`, `eslint .`, `jest` 89/89, `expo export` for Android, `supabase db reset`
+plus `supabase test db` 107/107, and a 24-check script against the local Supabase stack covering
+registration, `create_own_profile` idempotency, both consent inserts, duplicate-consent rejection,
+duplicate email, wrong and right password, language read-back, and cross-account and anonymous
+denial. What that proves: the named checks passed. What it does **not** prove: **no capability is
+verified.** There is no device, two-account, accessibility, localization, content-review, or
+privacy-review evidence, every one of which requires a named human under `11_TEST_STRATEGY.md`
+section 3. The application has never been run on a phone or a simulator, and no screen has been seen
+by anyone. `DQ-CAP-032` and `DQ-CAP-034` remain owner-review items, and **no status in
+`05_FEATURE_LEDGER.md` was changed.**
+
+**The local verification script is not committed.** It needs a running Supabase stack, which CI does
+not have, and `11_TEST_STRATEGY.md` section 2 expects `Integration` to run on every commit in CI.
+Committing a suite that cannot run in CI would produce a check that silently never runs. Its results
+above are reported as a local manual run. The accounts it created were removed by a subsequent
+`supabase db reset`; `auth.users` and `public.profiles` are both empty.
+
+**Changes outside the enumerated Step 3 surface list, each flagged for approval.**
+
+1. `src/lib/supabase.ts` was moved to `src/services/supabaseClient.ts`. `06_ARCHITECTURE.md`
+   section 5 annotates `src/lib/` with "supabase client", but section 4 rule 3 and section 5 rule 2
+   both name `src/services/` as the only directory permitted to import it, and the Step 1 lint rule
+   enforces that literally — it rejected the import from `src/lib/`. The alternative was relaxing the
+   lint rule, which `13_AI_OPERATING_GUIDE.md` section 8.2 rule 9 forbids. Section 5 labels its tree
+   "Intended structure. Not verified as existing", so the enforceable rule was followed and the
+   annotation is reported as a documentation defect below.
+2. `eslint.config.mjs` gained `jest: 'readonly'` to the globals of the file group that already named
+   `jest.setup.js`. That file is plain JavaScript, so `no-undef` applies to it. Declaring a global
+   that genuinely exists is not suppressing a rule.
+3. `jest.config.js` gained `setupFiles`, and `jest.setup.js` was created. It mocks only two native
+   modules, each with the mock its own maintainers publish. It mocks no DineroQuest code.
+4. `.github/workflows/ci.yml` gained the compiling-bundle check. The file's own header said that
+   check "arrives once routes exist" and that the workflow "must be extended in the step that
+   introduces each of them". The header was also corrected: it claimed checks 4 and 5 arrive with
+   Step 2, which has shipped without them. They remain absent, and the header now says why, and says
+   plainly that a green run does not cover the database or RLS.
+5. `package.json` gained `db:types` and `bundle:check`, and its `description` was updated from
+   "Spanish-first bilingual" to the `DQ-DEC-007` positioning.
+6. `README.md` was updated. It described the repository as "a repository baseline only" with "no
+   application feature, screen, database schema, migration, or build", which was false after Step 2
+   and is false after Step 3. Its "Spanish-first" tagline was one of the `DQ-DEC-007` follow-up
+   items.
+7. `COPY_DECK.md` gained a section headed "Proposed additions — Slice 01 Step 3 · PENDING OWNER
+   APPROVAL" with 15 entries plus 2 development-only strings, because the Step 3 surfaces require
+   states the deck did not cover. See the content-review note below.
+8. `src/types/database.ts` was generated by `supabase gen types typescript --local`, because
+   `06_ARCHITECTURE.md` section 5 rule 4 requires generated types to be committed. It is generated
+   output and was not hand-edited; `npm run db:types` regenerates it.
+
+**Content review has not happened.** The 17 Copy Deck entries added for this step were written by
+Claude Code and have had **no bilingual or content review**. `DQ-DEC-006` names Hector Davila as the
+internal development-only financial-content and bilingual reviewer. `DQ-CAP-003` (natural bilingual
+financial terminology) and `DQ-CAP-038` cannot be assessed from this session. The whole deck remains
+`DRAFT — NOT YET AUTHORITATIVE`, so every string in the build is unapproved copy, including the ones
+that predate this step. One of the new entries, `DQ-SCR-003.boundary`, carries the `DQ-STATE-143`
+educational-boundary qualification and therefore has legal weight; it needs review before any build
+reaches a tester.
+
+**Specification gap found, reported rather than guessed at.** If an environment has email
+confirmation enabled, `signUp` returns no session, registration cannot reach `create_own_profile`,
+and the learner ends up with an Auth account and no profile row. `DQ-FLOW-004` says to route to
+sign-in, which is implemented — but `04_SCREEN_STATE_MATRIX.md` has no state for "signed in, profile
+incomplete", and the only ways to resolve it would be to invent a surface or to fabricate a display
+name. Neither was done: `runSignIn` returns `profileSetupIncomplete`, the learner does not enter a
+protected surface, and the generic recovery message is shown. This is unreachable in the local
+environment, where `supabase/config.toml` disables email confirmation, and it must be decided before
+any environment enables it.
+
+**Deliberate omissions inside the Step 3 surfaces.** No password-recovery link on `DQ-SCR-004` or
+`DQ-SCR-006`, and no `DQ-SCR-007`/`008` route: the handoff section 3 excludes password recovery, and
+an inert link to an unbuilt surface is worse than its absence. The Copy Deck's `DQ-SCR-006.forgot`
+entry is therefore unused. `DQ-STATE-168` (time-zone confirmation) is not implemented, because
+`DQ-CAP-045` is deferred and that state's own prohibition is collecting a time zone when no retained
+rule requires it. There is no sign-out surface, which `DQ-DEC-006` does not require in this slice; a
+`signOut` service function exists because `DQ-STATE-127` requires a corrupted session to be
+discardable. `DQ-STATE-072` is not reachable on `DQ-SCR-002`: the only write there is device-local
+and cannot have an unknown outcome — that case belongs to the account-level language save on
+`DQ-SCR-018`, which is outside the slice.
+
+**`app/(tabs)/learn.tsx` is a placeholder, and is labelled as one in the file.** It is not
+`DQ-SCR-009`. It exists because the protected-route guard needs a protected route and because
+registration and sign-in need a destination. It renders the learner's own display name and nothing
+else, deliberately: that is the one account-bound value in Step 3, so it is what would visibly break
+if the `DQ-STATE-128` gate failed. It uses two development-only Copy Deck strings that are to be
+removed, not translated, when Step 5 replaces the file.
+
+**Interpretive choices flagged for review.** (1) The registration surface presents one consent
+control covering both the Privacy Policy and the Terms, matching the single approved
+`DQ-SCR-005.consent` entry, and records two rows so that each policy type stays independently
+attributable. (2) `policy_version` is spelled with an ASCII hyphen, taken from `supabase/seed.sql`;
+`DECISION_LOG.md` spells the same version with an em dash. Those are different strings and therefore
+different consent records, which matters for `DQ-CAP-011` acceptance criterion 5. (3) Registration is
+not blocked when the policy URLs are unpublished: `DQ-FLOW-004` blocks only if policy access is
+legally required before consent, that is an open decision in the flow itself, and `DQ-DEC-006`
+approves placeholder consent versions for development. `DQ-STATE-145` is surfaced and no policy text
+is fabricated. (4) AsyncStorage holds the language preference, the onboarding marker, one
+account-owner marker, and the Supabase auth client's session material, which is exactly the list
+`06_ARCHITECTURE.md` section 19 rule 8 permits.
+
+**Documentation defects reported, not corrected.** `06_ARCHITECTURE.md` section 5 annotates
+`src/lib/` with "supabase client" while section 4 rule 3 and section 5 rule 2 restrict that import to
+`src/services/`; both cannot be satisfied. `MIGRATION_LEDGER.md` still records
+"**None — never executed**" in its verification-evidence columns, which `DQ-AI-005` left for the
+owner and this session also left alone. "Spanish-first" product-position wording remains in `00`,
+`02`, `03`, and `CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md`.
+
+**Remote systems.** No Supabase project was created, linked, or contacted; every database call went
+to `127.0.0.1:54321`. No key, password, token, or populated `.env` was committed, and no `.env`
+exists in the repository. `supabase/config.toml` still contains no project reference or credential.
+No EAS, analytics, store, or release configuration was created or changed.

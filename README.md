@@ -1,10 +1,14 @@
 # DineroQuest
 
-Spanish-first, bilingual mobile learning for everyday U.S. financial concepts.
+Bilingual mobile learning for everyday U.S. financial concepts, built for
+English and Spanish as peer languages (`DQ-DEC-007`).
 
-This repository is in **controlled Slice 01 implementation**. It contains the
-canonical document package and, as of this commit, a repository baseline only.
-**No application feature, screen, database schema, migration, or build exists.**
+This repository is in **controlled Slice 01 implementation**. As of this commit
+it contains the canonical document package, the local database and controlled
+operations (Step 2), and the language, onboarding, registration, sign-in and
+session-resolution surfaces (Step 3). **The learning path and the lesson loop do
+not exist yet.** Nothing has been verified: no capability in
+`docs/05_FEATURE_LEDGER.md` has moved beyond `SPECIFIED`.
 
 ---
 
@@ -34,15 +38,25 @@ The current implementation boundary is `DQ-DEC-006`.
 
 - The canonical document package under `docs/`.
 - Tooling configuration: TypeScript, Expo, Babel, ESLint, Jest, and CI.
-- Empty directory placeholders establishing the structure in
-  `docs/06_ARCHITECTURE.md` section 5.
+- **Step 2** — four migrations, eight tables with RLS enabled and forced, six
+  SECURITY DEFINER controlled operations, a development seed with one bilingual
+  Budgeting lesson, and three pgTAP suites under `supabase/`.
+- **Step 3** — `DQ-SCR-001` session resolution, `DQ-SCR-002` language selection,
+  `DQ-SCR-003` onboarding, `DQ-SCR-004` account access, `DQ-SCR-005`
+  registration through the `create_own_profile` RPC, `DQ-SCR-006` sign-in, and
+  the protected route group whose guard enforces `DQ-STATE-128`.
 
 ## What does not exist yet
 
-No screens, navigation, authentication, services, lesson content, Supabase
-project, migrations, RLS policies, RPCs, seed data, analytics, EAS
-configuration, or build. No capability in `docs/05_FEATURE_LEDGER.md` has moved
-beyond `SPECIFIED`, and nothing in this repository has been verified.
+No learning path (`DQ-SCR-009`), lesson loop, attempt surfaces, profile or
+settings surfaces, password recovery, account deletion, support surface,
+analytics, remote Supabase project, EAS configuration, or store build. Those are
+outside the Step 3 boundary or outside Slice 01 entirely.
+
+**Nothing in this repository has been verified.** The automated checks below
+prove only what each test name states. Device, two-account, accessibility,
+localization, content-review, and privacy-review evidence all require a named
+human (`docs/11_TEST_STRATEGY.md` section 3) and none exists.
 
 ---
 
@@ -56,12 +70,22 @@ npm test
 npm run check    # all three
 ```
 
+The database suites need the local Supabase stack, which CI does not have:
+
+```bash
+npx supabase start
+npx supabase db reset      # apply every migration and the seed from zero
+npx supabase test db       # the three pgTAP suites
+npm run db:types           # regenerate src/types/database.ts after a migration
+```
+
 `npm run lint` enforces the Supabase client boundary: only `src/services/` may
 import the Supabase client (`docs/06_ARCHITECTURE.md` section 5 rule 2).
 
-CI runs the same three checks. Migration validation, RLS negative tests, and a
-compiling build are required by `docs/06_ARCHITECTURE.md` section 15 and are
-deliberately absent until the code they check exists.
+CI runs the three static checks and a bundle that must compile. Migration
+validation and RLS negative tests are required by `docs/06_ARCHITECTURE.md`
+section 15 and are still absent from CI, because wiring a Supabase service into
+the workflow is a separate decision; they run locally with the commands above.
 
 ---
 
@@ -71,8 +95,20 @@ Copy `.env.example` to `.env` and fill values locally. `.env` is git-ignored and
 is never committed. The Supabase service-role key is never stored in this
 repository in any form.
 
-No Supabase project, Expo/EAS account, or store account has been established.
-See `docs/supporting/OWNER_ACTIONS.md`.
+To run the Step 3 surfaces against the local stack, set
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env` to the
+values `npx supabase status` prints, then `npx expo start`. Without them the
+product presents the approved `DQ-STATE-090` treatment rather than crashing, and
+logs the missing variable names outside production.
+
+`EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_TERMS_URL` may be left empty:
+no public policy page is published yet, so registration surfaces
+`DQ-STATE-145` (resource unavailable) instead of fabricating policy text. The
+consent records use the internal placeholder version approved by `DQ-DEC-006`,
+which no external tester, beta, or release may rely on.
+
+No remote Supabase project, Expo/EAS account, or store account has been
+established. See `docs/supporting/OWNER_ACTIONS.md`.
 
 ---
 

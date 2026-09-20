@@ -1,0 +1,55 @@
+/**
+ * The protected route group.
+ *
+ * Authority: `06_ARCHITECTURE.md` section 6.1 ("Protected tabs — Authenticated
+ * only"), section 6.2 rules 1 and 10, section 7.2 step 7; `DQ-DEC-006` ("Navigation
+ * is one Learn experience with the tab bar hidden"); `DQ-CAP-032`; `DQ-STATE-128`.
+ *
+ * THIS FILE IS THE PRIVACY-SAFE PROTECTED-ROUTE CLEARING GUARANTEE. Two rules meet
+ * here, and both are satisfied by returning a redirect or a neutral surface INSTEAD
+ * of the navigator, never by rendering the navigator and correcting afterwards:
+ *
+ *   Section 6.2 rule 1: "An unauthenticated learner cannot reach a protected route
+ *   by deep link, back navigation, or state restoration. The redirect happens before
+ *   the protected surface mounts, not after."
+ *
+ *   Section 7.2 step 7 and `DQ-STATE-128`: a previous account's state is cleared
+ *   "before any protected surface mounts", and the prior account's data must not
+ *   render "even briefly".
+ *
+ * The decision itself is in `resolveProtectedAccess`, because section 6.2 rule 10
+ * requires a redirect to route rather than compute, and because the `DQ-STATE-128`
+ * gate is worth testing exhaustively. See `tests/unit/route-guards.test.ts`.
+ *
+ * Because this layout wraps the whole group, the guard covers deep links, the Android
+ * hardware back control, and state restoration without any per-screen code.
+ *
+ * WHY A `Tabs` NAVIGATOR WITH NO VISIBLE BAR. `06` section 5 names this group
+ * `(tabs)` and section 6.1 gives the MVP two tabs, Learn and Profile. `DQ-DEC-006`
+ * narrows Slice 01 to one Learn experience with the bar hidden and excludes any
+ * profile surface. `09_DESIGN_SYSTEM.md` section 3 forbids a deferred feature
+ * appearing as an empty tab, so the bar is hidden rather than rendered with one item,
+ * and no `profile.tsx` exists.
+ */
+
+import { Redirect, Tabs } from 'expo-router';
+import type { ReactNode } from 'react';
+
+import { LoadingSurface } from '@/components/LoadingSurface';
+import { useAuthSession } from '@/features/auth/AuthSessionProvider';
+import { resolveProtectedAccess } from '@/features/auth/routeGuards';
+
+export default function ProtectedLayout(): ReactNode {
+  const { status, accountStateReady } = useAuthSession();
+
+  switch (resolveProtectedAccess(status, accountStateReady)) {
+    case 'hold':
+      return <LoadingSurface />;
+    case 'toResolution':
+      return <Redirect href="/" />;
+    case 'toAccountAccess':
+      return <Redirect href="/(auth)/welcome" />;
+    case 'render':
+      return <Tabs screenOptions={{ headerShown: false, tabBarStyle: { display: 'none' } }} />;
+  }
+}

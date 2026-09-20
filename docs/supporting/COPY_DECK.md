@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.2 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-11  
+**Version:** 0.3 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-19  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -99,6 +99,45 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | Incorrect result announcement | Respuesta no correcta. [explanation] | Not correct. [explanation] |
 | Completion announcement | Lección completada. | Lesson complete. |
 | Destructive confirmation warning | Esta acción no se puede deshacer. | This action can’t be undone. |
+
+## Proposed additions — Slice 01 Step 3 · PENDING OWNER APPROVAL
+
+These entries were written by Claude Code during Slice 01 Step 3 because the
+surfaces that step implements (`DQ-SCR-001`–`DQ-SCR-006`) require states this
+deck did not yet cover. **They have had no bilingual or content review by a
+named human** (`DQ-CAP-038`; `DQ-DEC-006` names Hector Davila as the reviewer).
+They are written as peer-language pairs rather than translations of one another,
+per `DQ-DEC-007`, but that intent is not a substitute for review. The whole deck
+remains `DRAFT — NOT YET AUTHORITATIVE`; nothing here is approved copy.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `DQ-STATE-005` submitting | Enviando… | Sending… |
+| `DQ-STATE-056` duplicate email | Si ya tienes una cuenta con este correo, inicia sesión. | If you already have an account with this email, sign in. |
+| `DQ-STATE-057` consent missing | Debes aceptar la Política de privacidad y los Términos para continuar. | You need to accept the Privacy Policy and Terms to continue. |
+| `DQ-STATE-059` submission unavailable | Completa los campos obligatorios para continuar. | Complete the required fields to continue. |
+| `DQ-STATE-071` invalid credentials | No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez. | We couldn’t sign you in with those details. Check them and try again. |
+| `DQ-STATE-074` account created, session unavailable | Tu cuenta quedó creada, pero no pudimos iniciar tu sesión. Inicia sesión para continuar. | Your account was created, but we couldn’t start your session. Sign in to continue. |
+| `DQ-STATE-091` rate limited | Hubo demasiados intentos. Espera un momento antes de volver a intentarlo. | There have been too many attempts. Wait a moment before trying again. |
+| `DQ-STATE-105` offline unauthenticated | Necesitas conexión para crear una cuenta o iniciar sesión. | You need a connection to create an account or sign in. |
+| `DQ-STATE-127` corrupted session | No pudimos usar tu sesión guardada. Tu cuenta y tu progreso siguen intactos. Vuelve a iniciar sesión. | We couldn’t use your saved session. Your account and progress are untouched. Sign in again. |
+| `DQ-STATE-132` private state cleared (announcement) | Se quitó la información de la cuenta anterior. | The previous account’s information was removed. |
+| `DQ-STATE-145` policy resource unavailable | Todavía no podemos abrir este documento. Aún no está publicado. | We can’t open this document yet. It isn’t published yet. |
+| Password too short | Usa al menos 8 caracteres. | Use at least 8 characters. |
+| Name too long | Usa 50 caracteres o menos. | Use 50 characters or fewer. |
+| `DQ-SCR-003.boundary` | DineroQuest explica cómo funciona el dinero en Estados Unidos. No damos consejos financieros personalizados. | DineroQuest explains how money works in the U.S. We don’t give individualized financial advice. |
+| `DQ-SCR-003.bilingual` | Puedes aprender en español o en inglés. | You can learn in Spanish or in English. |
+
+### Development-only strings
+
+Not learner-facing copy. These label a placeholder that exists only because
+Slice 01 Step 3 ships before Step 5 builds the learning path. They must be
+removed, not translated, when `DQ-SCR-009` is implemented.
+
+| Key | Español | English |
+| --- | --- | --- |
+| `dev.pathPlaceholder.title` | Tu cuenta está lista | Your account is ready |
+| `dev.pathPlaceholder.body` | El camino de aprendizaje llega en el siguiente paso de desarrollo. | The learning path arrives in the next development step. |
 
 ## Copy governance
 

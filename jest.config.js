@@ -11,6 +11,7 @@
 module.exports = {
   preset: 'jest-expo',
   roots: ['<rootDir>/tests', '<rootDir>/src'],
+  setupFiles: ['<rootDir>/jest.setup.js'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

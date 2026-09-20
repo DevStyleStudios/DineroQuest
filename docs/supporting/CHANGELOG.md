@@ -26,7 +26,29 @@
   permits at most one wrong answer per attempt. There is no account-level allowance, no refill
   operation, no XP column or logic, no stored time zone, no streak table or column, no analytics,
   and no support table.
-- **Nothing in Step 2 has been executed or verified.** No Supabase CLI, Docker, or local Postgres
-  was available, so no migration ran, no test ran, and no database exists. The SQL was parsed
-  against the PostgreSQL grammar and the repository static checks pass; neither proves behaviour.
-  No remote Supabase project was created, linked, or touched. No capability status changed.
+- Step 2 was authored without execution — no Supabase CLI, Docker, or local Postgres was
+  available at the time — and was **subsequently executed locally on 2026-09-19** (`DQ-AI-005`):
+  `supabase db reset` applied all four migrations and the seed from zero, and `supabase test db`
+  ran the three suites. That run also repaired the two suites that had aborted at their first
+  assertion because they called `dq_test` helpers after switching to the `authenticated` role.
+  Suite totals are now 107 assertions (`00` 6, `01` 50, `02` 21, `03` 30). The run is local only:
+  no remote Supabase project has been created, linked, or touched, and no capability status changed.
+- Slice 01 Step 3 — language, onboarding, registration, sign-in, session resolution, and
+  privacy-safe protected-route clearing:
+  `DQ-SCR-001` session resolution, `DQ-SCR-002` language selection, `DQ-SCR-003` onboarding,
+  `DQ-SCR-004` account access, `DQ-SCR-005` registration, `DQ-SCR-006` sign-in, the root error
+  surface `DQ-SCR-026`, and the protected route group.
+  Registration goes through the approved `create_own_profile` RPC and records both required
+  policy-version acceptances; the display name is never written to Auth metadata (`DQ-DEC-006`).
+  `AuthSessionProvider` exposes the six-state session status from `06_ARCHITECTURE.md` section 7.1
+  and holds the protected route group closed until account-bound state is confirmed to belong to
+  the resolved account (`DQ-STATE-128`).
+  A typed service layer, the section 10.1 error taxonomy, a bilingual copy resource whose
+  completeness is a type error to break, design tokens from `09_DESIGN_SYSTEM.md`, and shared
+  form, button, choice, status, and screen-scaffold components.
+  CI gained the compiling-bundle check that `06_ARCHITECTURE.md` section 15 requires.
+- **Nothing in Step 3 is verified.** 89 automated tests pass at this commit and a 24-check local
+  script exercised registration, sign-in, consent, and cross-account denial against the local
+  stack. None of that is device, two-account, accessibility, localization, content-review, or
+  privacy-review evidence, all of which require a named human. No capability status changed. The
+  Copy Deck strings added for this step have had no bilingual or content review.
