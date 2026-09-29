@@ -97,6 +97,51 @@ export function mapPostgrestError(error: PostgrestError, operation: string): App
   return errorFor('SERVER_UNAVAILABLE', { detail: `db:${operation}:${error.code}` });
 }
 
+/**
+ * True when a PostgREST "error" is really a transport failure.
+ *
+ * postgrest-js does not throw when `fetch` rejects. It catches the rejection and
+ * returns `{ error: { code: '', message: 'FetchError: …' }, status: 0 }`, so a lost
+ * response arrives through the same channel as a server refusal. Every real
+ * PostgREST or Postgres error carries a code (`PGRST…` or a SQLSTATE); only the
+ * transport path leaves it empty. An aborted request (the timeout below) takes the
+ * same path.
+ */
+export function isTransportFailure(error: PostgrestError): boolean {
+  return typeof error.code !== 'string' || error.code.length === 0;
+}
+
+/**
+ * Map a failure from a READ. A transport failure means the read did not happen;
+ * nothing can have changed, so the outcome is known.
+ */
+export function mapReadError(error: PostgrestError, operation: string): AppError {
+  if (isTransportFailure(error)) {
+    return errorFor('NETWORK_UNAVAILABLE', { detail: `read:${operation}:transport` });
+  }
+  return mapPostgrestError(error, operation);
+}
+
+/**
+ * Map a failure from a WRITE.
+ *
+ * A transport failure after the request was sent leaves the outcome unknown, so it
+ * becomes `TIMEOUT_OUTCOME_UNKNOWN` (`DQ-STATE-072`) and must be reconciled by an
+ * authoritative read, never repeated blindly (`08` section 8.1 rule 1). A request
+ * that never left the device is indistinguishable here, which is why the lesson
+ * surfaces check observed connectivity BEFORE sending (`DQ-STATE-107`) and why an
+ * unknown outcome that proves to be "not accepted" costs one extra read, nothing more.
+ */
+export function mapWriteError(error: PostgrestError, operation: string): AppError {
+  if (isTransportFailure(error)) {
+    return errorFor('TIMEOUT_OUTCOME_UNKNOWN', {
+      detail: `write:${operation}:transport`,
+      outcomeKnown: false,
+    });
+  }
+  return mapPostgrestError(error, operation);
+}
+
 /** True when a PostgREST error means "the row is already there". */
 export function isUniqueViolation(error: PostgrestError): boolean {
   return error.code === '23505';

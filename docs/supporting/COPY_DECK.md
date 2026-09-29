@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.3 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-19  
+**Version:** 0.4 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-29  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -128,16 +128,53 @@ remains `DRAFT — NOT YET AUTHORITATIVE`; nothing here is approved copy.
 | `DQ-SCR-003.boundary` | DineroQuest explica cómo funciona el dinero en Estados Unidos. No damos consejos financieros personalizados. | DineroQuest explains how money works in the U.S. We don’t give individualized financial advice. |
 | `DQ-SCR-003.bilingual` | Puedes aprender en español o en inglés. | You can learn in Spanish or in English. |
 
-### Development-only strings
+### Development-only strings — REMOVED in Slice 01 Step 5
 
-Not learner-facing copy. These label a placeholder that exists only because
-Slice 01 Step 3 ships before Step 5 builds the learning path. They must be
-removed, not translated, when `DQ-SCR-009` is implemented.
+`dev.pathPlaceholder.title` and `dev.pathPlaceholder.body` labelled the Step 3
+placeholder for the learning path. `DQ-SCR-009` was implemented in Step 5 and
+both strings were removed from the build, as this section required. They were
+never translated for learners and are not to be reused.
 
-| Key | Español | English |
+## Proposed additions — Slice 01 Step 5 · PENDING OWNER APPROVAL
+
+These entries were written by Claude Code during Slice 01 Step 5 because the
+path and lesson surfaces (`DQ-SCR-009`–`DQ-SCR-016`) require states the main
+tables above do not cover. The main-table entries for `DQ-SCR-009`–`016`, the
+lesson accessibility labels, and `DQ-STATE-115`/`140`/`142` are used verbatim.
+**The entries below have had no bilingual or content review by a named human**
+(`DQ-CAP-038`; `DQ-DEC-006` names Hector Davila as the reviewer). They are
+written as peer-language pairs, per `DQ-DEC-007`. Bracketed values are runtime
+variables.
+
+| Key / state | Español | English |
 | --- | --- | --- |
-| `dev.pathPlaceholder.title` | Tu cuenta está lista | Your account is ready |
-| `dev.pathPlaceholder.body` | El camino de aprendizaje llega en el siguiente paso de desarrollo. | The learning path arrives in the next development step. |
+| Cancel | Cancelar | Cancel |
+| `DQ-STATE-004` refreshing | Actualizando… | Updating… |
+| `DQ-STATE-025` all available content complete | Completaste todas las lecciones disponibles. Publicaremos nuevas lecciones más adelante. | You’ve completed every available lesson. New lessons will be published later. |
+| `DQ-STATE-040` first-time learner | Tu camino empieza aquí. Comienza con la primera lección. | Your path starts here. Begin with the first lesson. |
+| `DQ-STATE-043` no selection (reason on the disabled submit control) | Elige una respuesta para revisarla. | Choose an answer to check it. |
+| `DQ-STATE-071` answer not recorded | Tu respuesta no se registró. Puedes enviarla de nuevo. | Your answer wasn’t recorded. You can send it again. |
+| `DQ-STATE-071` completion not recorded | No pudimos registrar tu lección. Nada cambió. Inténtalo de nuevo. | We couldn’t record your lesson. Nothing changed. Try again. |
+| `DQ-STATE-072` still unresolved | Todavía no podemos confirmar tu resultado. Lo revisaremos otra vez cuando vuelvas a abrir la app o recuperes la conexión. | We still can’t confirm your result. We’ll check again when you reopen the app or your connection returns. |
+| `DQ-STATE-073` answer already recorded | Esta respuesta ya estaba registrada. Te mostramos el resultado guardado. | This answer was already recorded. Here is the saved result. |
+| `DQ-STATE-074` result confirmed | Confirmamos tu resultado. No necesitas hacer nada más. | We confirmed your result. There’s nothing else you need to do. |
+| `DQ-STATE-093` lesson not found | No encontramos esta lección. Vuelve a tu camino de aprendizaje. | We couldn’t find this lesson. Go back to your learning path. |
+| `DQ-STATE-106` offline read-only | Sin conexión. Estás viendo tu progreso guardado más reciente. | You’re offline. You’re seeing your most recently saved progress. |
+| `DQ-STATE-108` offline lesson prohibited | Necesitas conexión para empezar o terminar una lección. | You need a connection to start or finish a lesson. |
+| `DQ-STATE-141` content version changed | Esta lección cambió desde que la empezaste. Vuelve a tu camino de aprendizaje. | This lesson changed since you started it. Go back to your learning path. |
+| `DQ-STATE-167` resumed attempt | Continúas donde te quedaste. Tus respuestas enviadas se guardaron. | You’re picking up where you left off. Your submitted answers were saved. |
+| `DQ-SCR-009.refresh` | Actualizar | Refresh |
+| `DQ-SCR-009.openHint` (accessibility hint) | Abre la lección | Opens the lesson |
+| `DQ-SCR-009.status.completed` | Completada | Completed |
+| `DQ-SCR-009.status.recommended` | Siguiente paso | Next step |
+| `DQ-SCR-009.status.available` | Disponible | Available |
+| `DQ-SCR-009.status.unavailable` | No disponible en este idioma | Not available in this language |
+| `DQ-SCR-010.minutes` | Unos [minutes] minutos | About [minutes] minutes |
+| `DQ-SCR-010.questions` | [total] preguntas | [total] questions |
+| `DQ-SCR-013.stay` | Seguir en la lección | Stay in the lesson |
+| `DQ-SCR-015.score` (`DQ-FLOW-013`: say what the learner got right) | Respondiste bien [correct] de [total] preguntas. | You answered [correct] of [total] questions correctly. |
+| `DQ-SCR-015.backToPath` | Volver a mi camino | Back to my path |
+| `DQ-SCR-016.check` | Comprobar de nuevo | Check again |
 
 ## Copy governance
 

@@ -15,9 +15,15 @@
  *    content at 640pt and center it."
  *
  * `variant` selects the scroll ownership `04` section 8.2 assigns to the screen:
- * `content` for onboarding and language (content scroll, action fixed outside),
- * `form` for the auth screens (keyboard-aware scroll), `static` for the
- * non-interactive resolution surface, which section 8.2 gives no scroll owner.
+ * `content` for onboarding, language, and the lesson surfaces (content scroll,
+ * action fixed outside), `form` for the auth screens (keyboard-aware scroll),
+ * `static` for the non-interactive resolution surface, which section 8.2 gives no
+ * scroll owner, and `list` for the learning path, where "a single virtualized list
+ * owns vertical scrolling" — the child list is the scroll owner and this component
+ * adds none, so scrolling is never nested.
+ *
+ * `header` is rendered above the scroll region and does not scroll: `09` section 3
+ * requires the lesson UI's progress context to stay fixed.
  *
  * No component here sets a fixed height, and none passes `numberOfLines`, so at a
  * large system font scale content grows and the screen scrolls instead of
@@ -35,7 +41,9 @@ type ScreenProps = {
   children: ReactNode;
   /** Rendered outside the scroll region, pinned above the bottom inset. */
   footer?: ReactNode;
-  variant?: 'content' | 'form' | 'static';
+  /** Rendered outside the scroll region, pinned below the top inset. */
+  header?: ReactNode;
+  variant?: 'content' | 'form' | 'static' | 'list';
   /** Announced region label for the surface as a whole. */
   accessibilityLabel?: string;
 };
@@ -43,6 +51,7 @@ type ScreenProps = {
 export function Screen({
   children,
   footer,
+  header,
   variant = 'content',
   accessibilityLabel,
 }: ScreenProps): ReactNode {
@@ -70,8 +79,23 @@ export function Screen({
         // error, and the primary action to stay in view (`DQ-STATE-060`).
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        {header === undefined ? null : (
+          <View
+            style={[
+              styles.header,
+              { backgroundColor: colors.surfaceCanvas, borderBottomColor: colors.borderDefault },
+            ]}
+          >
+            <View style={styles.centeringRow}>
+              <View style={styles.contentColumn}>{header}</View>
+            </View>
+          </View>
+        )}
+
         {variant === 'static' ? (
           <View style={[styles.flex, styles.staticBody]}>{body}</View>
+        ) : variant === 'list' ? (
+          <View style={styles.flex}>{children}</View>
         ) : (
           <ScrollView
             style={styles.flex}
@@ -122,5 +146,9 @@ const styles = StyleSheet.create({
     paddingTop: space.lg,
     paddingHorizontal: 0,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  header: {
+    paddingVertical: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
 });

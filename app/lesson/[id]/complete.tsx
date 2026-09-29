@@ -1,0 +1,149 @@
+/**
+ * `DQ-SCR-014` — lesson completion.
+ *
+ * Authority: `DQ-FLOW-013`; `DQ-CAP-020`, `DQ-CAP-021`, `DQ-CAP-022`, `DQ-CAP-030`;
+ * `08_DATA_FRESHNESS_CONTRACT.md` section 7.3 (the completion sequence);
+ * `09_DESIGN_SYSTEM.md` section 3 ("Restrained celebration, semantic confirmation, and
+ * immediate next-step clarity. Motion never gates navigation"); `DQ-STATE-005`, `006`,
+ * `070`, `071`, `073`, `074`, `108`, `160`, `185`–`193`.
+ *
+ * Section 7.3 step 4: this surface renders from the completion reply itself and does
+ * not refetch first — the reply IS the authoritative record — while the path is
+ * invalidated and refetched in the background. It only ever says "complete" after the
+ * server said so. Before that it shows the pending write (`DQ-STATE-005`), a definite
+ * failure with a deliberate retry (`DQ-STATE-071`), or it has already moved to
+ * `DQ-SCR-016` because the outcome is unknown.
+ *
+ * No XP, level, or reward is shown: none exists in Slice 01 (`DQ-DEC-006`).
+ */
+
+import { router, Redirect } from 'expo-router';
+import { useEffect, type ReactNode } from 'react';
+import { BackHandler, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { StatusMessage } from '@/components/StatusMessage';
+import { AppText } from '@/components/Text';
+import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
+import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useConnectivity } from '@/hooks/useConnectivity';
+import { announce } from '@/lib/a11y';
+import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
+import { useCopy } from '@/i18n/LanguageProvider';
+import { useAppTheme } from '@/theme/useAppTheme';
+import { space } from '@/theme/tokens';
+
+export default function LessonCompleteScreen(): ReactNode {
+  const { t } = useCopy();
+  const { colors } = useAppTheme();
+  const { isOffline } = useConnectivity();
+  const { lessonId, state, actions } = useLessonSession();
+
+  const confirmed = state.completion === 'confirmed' && state.completionResult?.thresholdMet === true;
+
+  // `DQ-FLOW-013`: "Completion must be announced accessibly without relying on animation."
+  useEffect(() => {
+    if (confirmed) announce(t('a11y.lessonComplete'));
+  }, [confirmed, t]);
+
+  // Once confirmed, back leaves to the path; it can never resubmit (`06` 6.2 rule 3).
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.dismissTo(PATH_HREF);
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  if (state.attempt === null) return <Redirect href={lessonHref(lessonId, 'start')} />;
+
+  const onComplete = async (): Promise<void> => {
+    const route = await actions.complete();
+    if (route !== null && route !== 'complete') router.replace(lessonHref(lessonId, route));
+  };
+
+  if (confirmed) {
+    return (
+      <Screen
+        variant="content"
+        accessibilityLabel={t('scr014.title')}
+        footer={
+          <Button label={t('scr014.next')} onPress={() => router.dismissTo(PATH_HREF)} testID="complete-next" />
+        }
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: space.md }}>
+          {/* A static mark, not an animation: meaning survives reduced motion. */}
+          <AppText
+            variant="display"
+            style={{ color: colors.feedbackSuccess, width: space.xxxl }}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            ✓
+          </AppText>
+          <AppText variant="h1" accessibilityRole="header" style={{ flex: 1 }} testID="complete-title">
+            {t('scr014.title')}
+          </AppText>
+        </View>
+        <AppText variant="body" style={{ marginBottom: space.lg }}>
+          {t('scr014.body')}
+        </AppText>
+        {state.completionReconciled || state.completionResult?.repeat === true ? (
+          <StatusMessage message={t('state.074.resultConfirmed')} tone="info" testID="complete-reconciled" />
+        ) : null}
+      </Screen>
+    );
+  }
+
+  // An unknown outcome is resolved on `DQ-SCR-016`, never retried from here.
+  if (state.completion === 'unknown') return <Redirect href={lessonHref(lessonId, 'reconcile')} />;
+
+  const submitting = state.completion === 'submitting' || state.completion === 'reconciling';
+  const failed = state.completion === 'failed' || state.completionNotRecorded;
+  const label = failed ? t('shared.retry') : t('shared.continue');
+
+  const footer = submitting ? (
+    <Button label={label} loadingLabel={t('state.005.submitting')} loading onPress={() => {}} testID="complete-pending" />
+  ) : isOffline ? (
+    <Button label={label} onPress={() => {}} disabled disabledReason={t('state.108.offlineLesson')} testID="complete-retry" />
+  ) : (
+    // A deliberate send. After a definite failure nothing changed; after a proven
+    // "not recorded" the controller uses a fresh idempotency key (`08` 8.1 rule 5).
+    <Button label={label} onPress={() => void onComplete()} testID="complete-retry" />
+  );
+
+  return (
+    <Screen variant="content" footer={footer} accessibilityLabel={t('scr016.title')}>
+      <AppText variant="h1" accessibilityRole="header" style={{ marginBottom: space.lg }}>
+        {t('scr016.title')}
+      </AppText>
+
+      {submitting ? (
+        <AppText variant="body" tone="secondary" testID="complete-submitting">
+          {t('state.005.submitting')}
+        </AppText>
+      ) : null}
+
+      {isOffline ? (
+        <StatusMessage message={t('state.108.offlineLesson')} tone="offline" testID="complete-offline" />
+      ) : null}
+
+      {state.completionNotRecorded ? (
+        <StatusMessage message={t('state.071.completionNotRecorded')} tone="info" testID="complete-not-recorded" />
+      ) : null}
+
+      {state.completion === 'failed' && state.completionError !== null && state.completionError.code !== 'OFFLINE' ? (
+        <StatusMessage
+          message={t(
+            state.completionError.code === 'SERVER_UNAVAILABLE' || state.completionError.code === 'NETWORK_UNAVAILABLE'
+              ? 'state.071.completionNotRecorded'
+              : lessonCopyKeyForErrorCode(state.completionError.code, 'lesson'),
+          )}
+          tone={statusToneForErrorCode(state.completionError.code)}
+          testID="complete-failed"
+        />
+      ) : null}
+    </Screen>
+  );
+}

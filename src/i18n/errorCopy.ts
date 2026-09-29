@@ -12,10 +12,14 @@
  * `CopyKey` return type is what makes that a compile-time property: a code with
  * no copy would not type-check.
  *
- * The codes for surfaces outside Slice 01 Step 3 are still mapped, because an
- * exhaustive `Record` is what guarantees no code can fall through to a blank
- * screen. Lesson-specific codes map to their approved lesson copy where the Copy
- * Deck has it and to the generic recovery state where it does not.
+ * Every code is mapped, because an exhaustive `Record` is what guarantees no code can
+ * fall through to a blank screen. Lesson-specific codes map to their approved lesson
+ * copy where the Copy Deck has it and to the generic recovery state where it does not.
+ *
+ * `OFFLINE` maps to the unauthenticated wording because that is the only surface
+ * with no better context. The lesson surfaces do not use this mapping for offline:
+ * they name the blocked action instead (`DQ-STATE-107` for an answer,
+ * `DQ-STATE-108` for starting or finishing a lesson) — see `lessonCopyKeyForErrorCode`.
  */
 
 import type { AppErrorCode } from '@/lib/errors';
@@ -40,18 +44,34 @@ const CODE_TO_COPY: Record<AppErrorCode, CopyKey> = {
   SERVER_UNAVAILABLE: 'state.090.serverUnavailable',
   UNKNOWN: 'state.094.genericError',
 
-  // Not reachable from the Step 3 surfaces. Mapped so the record stays
-  // exhaustive and no code can reach a learner without copy.
-  LESSON_NOT_FOUND: 'state.094.genericError',
-  LESSON_UNAVAILABLE: 'state.094.genericError',
-  CONTENT_VERSION_MISMATCH: 'state.094.genericError',
-  TRANSLATION_MISSING: 'state.094.genericError',
-  ALLOWANCE_EXHAUSTED: 'state.094.genericError',
+  // Lesson codes, per `06` section 10.2 (Step 5).
+  LESSON_NOT_FOUND: 'state.093.lessonNotFound',
+  ATTEMPT_NOT_FOUND: 'state.093.lessonNotFound',
+  LESSON_UNAVAILABLE: 'state.140.contentUnavailable',
+  CONTENT_VERSION_MISMATCH: 'state.141.versionChanged',
+  TRANSLATION_MISSING: 'state.142.missingTranslation',
+  // Reconciled by the lesson controller and never shown as a failure (`06` section
+  // 10.3 rule 5); mapped so the record stays exhaustive.
   ATTEMPT_ALREADY_COMPLETED: 'state.094.genericError',
-  ATTEMPT_NOT_FOUND: 'state.094.genericError',
+  // Unreachable in Slice 01: there is no allowance (`DQ-DEC-006`).
+  ALLOWANCE_EXHAUSTED: 'state.094.genericError',
 };
 
 export function copyKeyForErrorCode(code: AppErrorCode): CopyKey {
+  return CODE_TO_COPY[code];
+}
+
+/**
+ * Copy for an error on a lesson surface, where an offline block is described by the
+ * action it blocked rather than by the sign-in wording.
+ */
+export function lessonCopyKeyForErrorCode(
+  code: AppErrorCode,
+  blockedAction: 'lesson' | 'answer',
+): CopyKey {
+  if (code === 'OFFLINE') {
+    return blockedAction === 'lesson' ? 'state.108.offlineLesson' : 'state.107.offlineWriteBlocked';
+  }
   return CODE_TO_COPY[code];
 }
 

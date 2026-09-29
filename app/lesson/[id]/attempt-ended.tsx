@@ -1,0 +1,125 @@
+/**
+ * `DQ-SCR-015` — the attempt ended on an incorrect answer; immediate retry.
+ *
+ * Authority: `DQ-DEC-001` (the first incorrect answer ends that attempt; a retry is a
+ * new attempt with a fresh allowance of one), `DQ-DEC-002` ("`DQ-SCR-015`
+ * communicates retry rather than refill"), `DQ-FLOW-013` "threshold not met"
+ * (steps 2, 3, 5–7); `DQ-STATE-108`, `161`, `185`–`193`.
+ *
+ * `DQ-FLOW-013` step 2: "The learner is told what they got right, not only what they
+ * got wrong" — the count comes from the server's reply. Step 7: "Neither choice is
+ * presented as the better one", so retrying now and returning to the path are two
+ * controls of equal weight. There is no waiting period, refill, payment, or penalty.
+ */
+
+import { router, Redirect } from 'expo-router';
+import { useEffect, type ReactNode } from 'react';
+import { BackHandler, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { StatusMessage } from '@/components/StatusMessage';
+import { AppText } from '@/components/Text';
+import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
+import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useConnectivity } from '@/hooks/useConnectivity';
+import { fillCopy } from '@/i18n/copy';
+import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
+import { useCopy } from '@/i18n/LanguageProvider';
+import { space } from '@/theme/tokens';
+
+export default function AttemptEndedScreen(): ReactNode {
+  const { t } = useCopy();
+  const { isOffline } = useConnectivity();
+  const { lessonId, state, actions } = useLessonSession();
+
+  const toPath = (): void => router.dismissTo(PATH_HREF);
+
+  // Back from here returns to the path; the ended attempt cannot be resumed.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.dismissTo(PATH_HREF);
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  if (state.ended === null) return <Redirect href={lessonHref(lessonId, 'start')} />;
+
+  const retrying = state.startStatus === 'submitting' || state.contentStatus === 'loading';
+
+  const onRetry = async (): Promise<void> => {
+    const route = await actions.retry();
+    if (route !== null && route !== 'attemptEnded') router.replace(lessonHref(lessonId, route));
+  };
+
+  const footer = (
+    <View>
+      {isOffline ? (
+        <Button
+          label={t('scr015.retry')}
+          onPress={() => {}}
+          variant="secondary"
+          disabled
+          disabledReason={t('state.108.offlineLesson')}
+          testID="ended-retry"
+        />
+      ) : (
+        <Button
+          label={t('scr015.retry')}
+          loadingLabel={t('state.005.submitting')}
+          loading={retrying}
+          onPress={() => void onRetry()}
+          variant="secondary"
+          testID="ended-retry"
+        />
+      )}
+      <View style={{ height: space.sm }} />
+      <Button label={t('scr015.backToPath')} onPress={toPath} variant="secondary" testID="ended-path" />
+    </View>
+  );
+
+  return (
+    <Screen variant="content" footer={footer} accessibilityLabel={t('scr015.title')}>
+      <AppText variant="h1" accessibilityRole="header" style={{ marginBottom: space.md }}>
+        {t('scr015.title')}
+      </AppText>
+      <AppText variant="body" style={{ marginBottom: space.md }} testID="ended-score">
+        {fillCopy(t('scr015.score'), {
+          correct: state.ended.correctAnswers,
+          total: state.ended.totalQuestions,
+        })}
+      </AppText>
+      <AppText variant="body" style={{ marginBottom: space.lg }}>
+        {t('scr015.body')}
+      </AppText>
+
+      {isOffline ? (
+        <StatusMessage message={t('state.108.offlineLesson')} tone="offline" testID="ended-offline" />
+      ) : null}
+
+      {state.startStatus === 'failed' && state.startError !== null ? (
+        <StatusMessage
+          message={t(lessonCopyKeyForErrorCode(state.startError.code, 'lesson'))}
+          tone={statusToneForErrorCode(state.startError.code)}
+          testID="ended-retry-failed"
+        />
+      ) : null}
+      {state.contentStatus === 'error' && state.contentError !== null ? (
+        <StatusMessage
+          message={t(lessonCopyKeyForErrorCode(state.contentError.code, 'lesson'))}
+          tone={statusToneForErrorCode(state.contentError.code)}
+          testID="ended-content-failed"
+        />
+      ) : null}
+      {state.startStatus === 'unknown' ? (
+        <StatusMessage
+          message={t('state.072.outcomeUnknown')}
+          tone="uncertain"
+          action={{ label: t('scr016.check'), onPress: () => void onRetry() }}
+          testID="ended-retry-unknown"
+        />
+      ) : null}
+    </Screen>
+  );
+}

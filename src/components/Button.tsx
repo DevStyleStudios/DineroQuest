@@ -33,7 +33,13 @@ import { AppText } from './Text';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { MIN_TOUCH_TARGET, radius, space } from '@/theme/tokens';
 
-type Variant = 'primary' | 'secondary' | 'tertiary';
+/**
+ * `destructive` is the section 3 destructive variant, first needed by `DQ-SCR-013`,
+ * whose `DQ-STATE-176` requires "an unambiguous destructive treatment". It is carried
+ * by the error-role border and text together, never by colour alone: the label itself
+ * names the consequence.
+ */
+type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 
 type ButtonProps =
   | {
@@ -95,7 +101,15 @@ export function Button(props: ButtonProps): ReactNode {
       <View style={styles.labelRow}>
         <AppText
           variant="bodyStrong"
-          tone={variant === 'primary' && !disabled ? 'onAction' : disabled ? 'muted' : 'primary'}
+          tone={
+            disabled
+              ? 'muted'
+              : variant === 'primary'
+                ? 'onAction'
+                : variant === 'destructive'
+                  ? 'error'
+                  : 'primary'
+          }
           style={styles.label}
         >
           {shownLabel}
@@ -123,6 +137,13 @@ function variantSurface(
       backgroundColor: state.pressed ? colors.actionPrimaryPressed : colors.actionPrimary,
       borderColor: state.pressed ? colors.actionPrimaryPressed : colors.actionPrimary,
       borderWidth: 1,
+    };
+  }
+  if (variant === 'destructive') {
+    return {
+      backgroundColor: state.pressed ? colors.surfaceSubtle : colors.surfaceRaised,
+      borderColor: colors.feedbackError,
+      borderWidth: 2,
     };
   }
   if (variant === 'secondary') {

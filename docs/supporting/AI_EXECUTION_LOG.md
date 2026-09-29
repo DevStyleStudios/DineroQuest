@@ -12,6 +12,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-006` | 2026-09-19 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 3 only: language selection and persistence; onboarding and account registration through the approved `create_own_profile` RPC; sign-in and session-resolution behaviour; privacy-safe protected-route clearing. Explicitly not authorized: Step 4 or later; any schema, migration, seed, RLS, RPC, or test-harness change; scope; capability statuses; the public website; any remote Supabase service; analytics; EAS; release configuration. | Completed within scope. Nine routes, a typed service layer, the section 10.1 error taxonomy, a bilingual copy resource, design tokens, six shared components, and five new automated suites. The learning path and the lesson loop were not built. Step 4 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **89/89**); `npm run bundle:check` pass (Android bundle); `supabase db reset` + `supabase test db` still **107/107**; a local script against the running local stack passed **24/24**. No remote service contacted. **No capability status changed.** |
 | `DQ-AI-007` | 2026-09-28 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Environment only: bring the local Supabase stack and a local `.env` to the state a physical iPhone in Expo Go needs to reach Step 3 registration. Explicitly not authorized: product, schema, RLS, copy, or scope changes; any commit or push; any firewall change. | Local stack started; `.env` created from `.env.example` (git-ignored, anon key only, LAN URL). One tracked file changed to make `npm run check` pass on a configured machine (see note). A Windows Firewall block rule on Docker's backend was reported to the owner, not changed. | **Not committed.** Local checks: `npm run check` pass (`jest` 89/89 after the fix); `bundle:check` pass; `supabase test db` 107/107. |
 | `DQ-AI-008` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 4 only: seed exactly one reviewed bilingual published lesson through the approved content path and record its source and review status truthfully. Explicitly not authorized: Step 5, the learning path or lesson UI, more curriculum, an authoring interface, schema/RLS/RPC changes, capability-status changes, push. | Completed within scope after owner review. Seed revised to `content_version` 2 with fixed identifiers; new pgTAP suite `04_seed_lesson.test.sql` (48 assertions). The session first stopped for review, because the handoff's Step 4 requires a *reviewed* lesson and `DQ-DEC-006` names Hector Davila as that reviewer; he approved `content_version` 2 on 2026-09-29 01:13 (local time). External review (`OA-004`) not performed. Step 5 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt by `supabase db reset`: `supabase test db` **155/155** (`00` 6, `01` 50, `02` 21, `03` 30, `04` 48); `npm run check` pass (`jest` 89/89); `bundle:check` pass; two consecutive resets produced the same content fingerprint. A deliberate-corruption probe made `04` fail 19/48 before the database was reset clean. |
+| `DQ-AI-009` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Resolve the two `DQ-AI-007` leftovers in a separate commit, then Slice 01 Step 5 only: path → lesson → select → deliberate submit → server feedback → terminal first-wrong with immediate retry, or perfect completion → reconciled path, with the loading, definite-error, uncertain-outcome, offline, unavailable-content, accessibility, large-text, dark-mode, and reduced-motion treatments those screens need. Explicitly not authorized: more lessons, XP, levels, badges, streak UI, refills, analytics, profile/settings, password recovery, production configuration, Step 6 as a work package, push. | Completed within scope. Leftovers committed as `29257ee`. Step 5: six screens and two route layouts, a lesson service layer, a server-mirroring lesson reducer and controller, account-scoped path reads, pending-reconciliation handling, three new shared components, 27 proposed Copy Deck entries, six new test suites. No migration, seed, RLS, or RPC change. Step 6 not begun. | Two commits on `slice-01/step-1-environment`, both with `Assisted-by: Claude Code`; hashes in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **151/151**); typecheck also passes without generated route types, as in CI; `npm run bundle:check` pass; `supabase db reset` + `supabase test db` **155/155**; a local 28-check script against the running stack **28/28**. Three deliberately planted defects were each caught by the new suites. |
 
 ## Session notes
 
@@ -385,3 +386,102 @@ They do not prove financial accuracy, natural Spanish or English, or terminology
 has executed, which has been false since `DQ-AI-005`; its status columns are the owner's.
 "Spanish-first" wording remains in the files listed under `DQ-DEC-007`, including section 5 of the
 handoff.
+
+
+### `DQ-AI-009` — Slice 01 Step 5
+
+**Leftovers first, separately.** The `DQ-AI-007` changes were reviewed and both kept: the
+Expo-generated `expo-env.d.ts` ignore (typecheck does not depend on the file; CI passed at
+`7ce8213` before it existed), and the `.env` guard asserting "not tracked" rather than "absent",
+which matches the test's name, `06_ARCHITECTURE.md` section 13.5, and the CI secret guard. A
+trailing newline was added to `.gitignore`. Committed as `29257ee`, apart from Step 5.
+
+**What was built.** `app/(tabs)/learn.tsx` (`DQ-SCR-009`) replaces the Step 3 placeholder, as that
+file required. `app/lesson/_layout.tsx` applies the same `resolveProtectedAccess` guard as the tabs,
+and `app/lesson/[id]/…` holds `index` (`DQ-SCR-010`), `question` (`DQ-SCR-011`, `012`, and the
+`DQ-SCR-013` dialog), `attempt-ended` (`DQ-SCR-015`), `complete` (`DQ-SCR-014`), and `reconcile`
+(`DQ-SCR-016`). Behind them: `src/services/lessons.ts`; `src/features/attempt/` (reducer, store,
+controller, provider, route addresses); `src/features/learning/` (path model, path query hook);
+`src/hooks/usePendingReconciliation.ts` and `useReducedMotion.ts`; `src/lib/idempotency.ts` and
+`queryKeys.ts`; and `AnswerResult`, `ConfirmDialog`, `PathLessonRow` components, with a `header`
+slot and `list` variant on `Screen` and a destructive variant on `Button`.
+
+**Who decides what.** The client never receives a correct option, and nothing in it evaluates an
+answer. `isCorrect`, `attemptEnded`, `isFinalQuestion`, and the completion's `thresholdMet` are
+copied from RPC replies; the reducer computes only which question comes next, from the question
+identifiers the server says were answered. "Completed" on the path is `lesson_progress
+.is_completed`, and the recommendation is the first published lesson the server has not recorded
+as complete (`DQ-CAP-014` criterion 2). Every RPC reply is schema-validated, and unknown fields —
+including any correct-option field, were one ever sent — are dropped, which a test asserts.
+
+**Unknown outcomes.** A defect class found while building this, not in Step 5 code alone:
+postgrest-js does not throw when `fetch` rejects; it returns `{ error: { code: '' }, status: 0 }`.
+Mapped like a server refusal, a lost write reply becomes a "definite failure" with a retry — the
+duplicate-write defect `06` principle 4 forbids. `mapWriteError` now maps that shape to
+`TIMEOUT_OUTCOME_UNKNOWN` and every Step 5 write uses it; reads use `mapReadError`. Each call also
+has a 15-second abort so a hung request ends in that same known-unknown state. **The Step 3
+registration writes (`createOwnProfile`, `recordPolicyAcceptances`) still use
+`mapPostgrestError` and would misreport a lost reply as `SERVER_UNAVAILABLE`.** They were not
+changed — Step 3 code is outside this step — and are reported here for the owner. Registration's
+own reconciliation reads limit the damage, but the classification is wrong.
+
+Unknown answers and completions are recorded as `{ ownerUserId, lessonId, attemptId,
+idempotencyKey }` only (`08` section 8.1 rule 7), cleared on any account change, and resolved by
+`get_attempt_status`: immediately, then on launch (before the path renders), foreground return,
+reconnection, and lesson open. A completion reference is written BEFORE the request is sent, so a
+process killed mid-request still leaves something to reconcile. Two interpretations, flagged:
+(1) a recorded answer's explanation is recovered by calling `submit_answer` again, which for an
+already-answered question records nothing and returns the stored result — the server contract's
+designed idempotent path, and the only source of the explanation; it runs only after the status
+read has proved the answer was recorded. (2) An unknown START is reconciled by starting again,
+because the server returns the one open attempt as `resumed` and cannot create a second. No bound
+on reconciliation attempts was invented: `08` section 12 decision 2 is open and `DQ-DEC-006`
+excludes support escalation.
+
+**Other interpretations, flagged for review.**
+1. `08` section 4 lists `['learning-path', userId, language, contentVersion]`. No single content
+   version exists before the path read, so the key omits it and each lesson carries its own
+   version (`src/lib/queryKeys.ts` header). Lesson content is not cached; `DQ-SCR-010` re-reads it
+   on every entry, as section 5.1 requires.
+2. Feedback (`DQ-SCR-012`) is a state of the question route, which `04` assumption 2 permits.
+3. `DQ-SCR-015`'s two actions (retry now, back to path) have equal visual weight, because
+   `DQ-FLOW-013` says "Neither choice is presented as the better one"; this departs from `09`
+   section 3's "one dominant primary action per screen" on that one surface.
+4. The exit dialog is opaque rather than a dimmed scrim, because `09` defines no scrim colour and
+   section 7 forbids a one-off token.
+5. Swipe-back is disabled inside a lesson so that exit after interaction passes through
+   `DQ-SCR-013`; the visible exit and the Android back control follow the same logic.
+
+**Specification gaps found, reported rather than guessed at.**
+1. `start_lesson_attempt` returns `content_version_mismatch` for an open attempt started under an
+   older version, and nothing closes that attempt, so the learner could never start the lesson
+   again. `DQ-STATE-141` requires "restart under the current version", which the server contract
+   cannot do. Unreachable today (no version has changed under a live attempt); it needs a server
+   change before any content revision reaches a device with an open attempt.
+2. `DQ-FLOW-011` asks focus to move to the next question after continuing; focus moves to the
+   result on feedback, but not yet to the new prompt. Listed for Step 6.
+
+**Verification boundary — read this before citing anything.** What ran, at this commit, on this
+machine: `tsc --noEmit` (with and without generated route types), `eslint .`, `jest` 151/151,
+`expo export` for Android, `supabase db reset` plus `supabase test db` 155/155, and an uncommitted
+28-check Jest script that drove the real service layer and the real controller against the
+running local stack — first-time path, both-language content without an answer key, selection
+recording nothing, a first-wrong terminal attempt refusing further answers, retry as a new
+attempt, a perfect run and completion, a duplicate completion returning the stored result,
+restoration after sign-out and sign-in, a resumable attempt, and a second account denied A's
+progress, attempt status, answers, and completion. Three defects were planted in turn (automatic
+resend of an unrecorded answer; "attempted" treated as "completed"; the account dropped from the
+path key) and each made the new suites fail before being reverted. The accounts the script created
+were removed by a final `supabase db reset`; `auth.users` is empty. What that proves: the named
+checks passed. **No capability is verified.** There is no device, two-account, accessibility,
+localization, content-review, or privacy-review evidence; the app has not been run on a phone in
+this session. **No status in `05_FEATURE_LEDGER.md` was changed.**
+
+**Remaining for Steps 6–7, not claimed here.** Handoff section 6 item 6 and section 7: the global
+offline/reconciliation carrier `DQ-SCR-024`, the mid-flow session-expired interruption
+`DQ-SCR-025`, focus order after continuing, and the device-evidence pass — Spanish and English on
+physical iOS and Android, VoiceOver/TalkBack, largest text, dark mode, reduced motion, keyboard,
+offline write block, error/retry, uncertain-outcome reconciliation — plus the two-account QA
+checklist and ledger evidence records, all of which need a named human. The Step 5 Copy Deck
+additions need owner review, and the Step 4 lesson stays out of any external tester, beta, or
+release build until `OA-004` is complete.

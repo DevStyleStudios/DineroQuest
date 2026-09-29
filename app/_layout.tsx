@@ -79,6 +79,9 @@ export default function RootLayout(): ReactNode {
               <Stack.Screen name="onboarding" />
               <Stack.Screen name="(auth)" />
               <Stack.Screen name="(tabs)" />
+              {/* Swipe-back would leave a lesson without `DQ-SCR-013`; the lesson
+                  surfaces own their exit (`06` section 6.2 rules 8 and 9). */}
+              <Stack.Screen name="lesson" options={{ gestureEnabled: false }} />
             </Stack>
           </AuthSessionProvider>
         </LanguageProvider>

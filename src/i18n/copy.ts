@@ -19,9 +19,14 @@
  * because a missing key does not compile.
  *
  * REVIEW STATUS. Every string below is taken verbatim from the Copy Deck, which
- * is `DRAFT — NOT YET AUTHORITATIVE`. The entries added for this step are in the
- * deck's "Proposed additions — Slice 01 Step 3" section and have had no
- * bilingual or content review by a named human (`DQ-CAP-038`).
+ * is `DRAFT — NOT YET AUTHORITATIVE`. Entries not in the deck's main tables are in
+ * its "Proposed additions — Slice 01 Step 3" and "Proposed additions — Slice 01
+ * Step 5" sections and have had no bilingual or content review by a named human
+ * (`DQ-CAP-038`).
+ *
+ * Bracketed tokens such as `[total]` are runtime variables, as in the deck. They
+ * are filled by `fillCopy`, never by string concatenation, so word order stays the
+ * translator's decision rather than the code's.
  */
 
 import type { Language } from '@/lib/language';
@@ -32,25 +37,43 @@ export type CopyKey =
   | 'shared.retry'
   | 'shared.back'
   | 'shared.continue'
+  | 'shared.cancel'
   | 'shared.a11y.loading'
   | 'shared.a11y.back'
   // --- Canonical state copy -------------------------------------------------
+  | 'state.004.refreshing'
   | 'state.005.submitting'
+  | 'state.025.allComplete'
+  | 'state.040.firstTime'
+  | 'state.043.noSelection'
   | 'state.056.duplicateEmail'
   | 'state.057.consentMissing'
   | 'state.059.submissionUnavailable'
   | 'state.071.invalidCredentials'
+  | 'state.071.answerNotRecorded'
+  | 'state.071.completionNotRecorded'
   | 'state.072.outcomeUnknown'
+  | 'state.072.stillChecking'
+  | 'state.073.alreadyRecorded'
   | 'state.074.accountCreatedSessionUnavailable'
+  | 'state.074.resultConfirmed'
   | 'state.090.serverUnavailable'
   | 'state.091.rateLimited'
+  | 'state.093.lessonNotFound'
   | 'state.094.genericError'
   | 'state.105.offlineUnauthenticated'
+  | 'state.106.offlineReadOnly'
   | 'state.107.offlineWriteBlocked'
+  | 'state.108.offlineLesson'
+  | 'state.115.stale'
   | 'state.126.sessionExpired'
   | 'state.127.sessionCorrupted'
   | 'state.132.privateStateCleared'
+  | 'state.140.contentUnavailable'
+  | 'state.141.versionChanged'
+  | 'state.142.missingTranslation'
   | 'state.145.policyResourceUnavailable'
+  | 'state.167.resumed'
   // --- Screens --------------------------------------------------------------
   | 'scr001.title'
   | 'scr002.title'
@@ -71,6 +94,39 @@ export type CopyKey =
   | 'scr005.password'
   | 'scr005.consent'
   | 'scr006.title'
+  | 'scr009.title'
+  | 'scr009.next'
+  | 'scr009.empty'
+  | 'scr009.refresh'
+  | 'scr009.openHint'
+  | 'scr009.status.completed'
+  | 'scr009.status.recommended'
+  | 'scr009.status.available'
+  | 'scr009.status.unavailable'
+  | 'scr010.start'
+  | 'scr010.rule'
+  | 'scr010.minutes'
+  | 'scr010.questions'
+  | 'scr011.submit'
+  | 'scr011.progress'
+  | 'scr012.correct'
+  | 'scr012.incorrect'
+  | 'scr012.continue'
+  | 'scr013.title'
+  | 'scr013.body'
+  | 'scr013.leave'
+  | 'scr013.stay'
+  | 'scr014.title'
+  | 'scr014.body'
+  | 'scr014.next'
+  | 'scr015.title'
+  | 'scr015.body'
+  | 'scr015.score'
+  | 'scr015.retry'
+  | 'scr015.backToPath'
+  | 'scr016.title'
+  | 'scr016.body'
+  | 'scr016.check'
   | 'scr026.title'
   // --- Validation and accessibility labels ----------------------------------
   | 'validation.required'
@@ -81,44 +137,70 @@ export type CopyKey =
   | 'a11y.passwordShow'
   | 'a11y.passwordHide'
   | 'a11y.languageControl'
-  // --- Development-only, removed when DQ-SCR-009 is implemented -------------
-  | 'dev.pathPlaceholder.title'
-  | 'dev.pathPlaceholder.body';
+  | 'a11y.lessonProgress'
+  | 'a11y.selectedAnswer'
+  | 'a11y.resultCorrect'
+  | 'a11y.resultIncorrect'
+  | 'a11y.lessonComplete';
 
 const es: Record<CopyKey, string> = {
   'shared.loading': 'Cargando…',
   'shared.retry': 'Intentar de nuevo',
   'shared.back': 'Volver',
   'shared.continue': 'Continuar',
+  'shared.cancel': 'Cancelar',
   'shared.a11y.loading': 'Cargando contenido',
   'shared.a11y.back': 'Volver',
 
+  'state.004.refreshing': 'Actualizando…',
   'state.005.submitting': 'Enviando…',
+  'state.025.allComplete':
+    'Completaste todas las lecciones disponibles. Publicaremos nuevas lecciones más adelante.',
+  'state.040.firstTime': 'Tu camino empieza aquí. Comienza con la primera lección.',
+  'state.043.noSelection': 'Elige una respuesta para revisarla.',
   'state.056.duplicateEmail': 'Si ya tienes una cuenta con este correo, inicia sesión.',
   'state.057.consentMissing':
     'Debes aceptar la Política de privacidad y los Términos para continuar.',
   'state.059.submissionUnavailable': 'Completa los campos obligatorios para continuar.',
   'state.071.invalidCredentials':
     'No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez.',
+  'state.071.answerNotRecorded': 'Tu respuesta no se registró. Puedes enviarla de nuevo.',
+  'state.071.completionNotRecorded':
+    'No pudimos registrar tu lección. Nada cambió. Inténtalo de nuevo.',
   'state.072.outcomeUnknown':
     'Estamos verificando lo que pasó. No intentes enviarlo de nuevo todavía.',
+  'state.072.stillChecking':
+    'Todavía no podemos confirmar tu resultado. Lo revisaremos otra vez cuando vuelvas a abrir la app o recuperes la conexión.',
+  'state.073.alreadyRecorded':
+    'Esta respuesta ya estaba registrada. Te mostramos el resultado guardado.',
   'state.074.accountCreatedSessionUnavailable':
     'Tu cuenta quedó creada, pero no pudimos iniciar tu sesión. Inicia sesión para continuar.',
+  'state.074.resultConfirmed': 'Confirmamos tu resultado. No necesitas hacer nada más.',
   'state.090.serverUnavailable': 'No podemos conectarnos en este momento. Inténtalo de nuevo.',
   'state.091.rateLimited':
     'Hubo demasiados intentos. Espera un momento antes de volver a intentarlo.',
+  'state.093.lessonNotFound': 'No encontramos esta lección. Vuelve a tu camino de aprendizaje.',
   'state.094.genericError': 'Algo no salió como esperábamos. Inténtalo de nuevo o busca ayuda.',
   'state.105.offlineUnauthenticated':
     'Necesitas conexión para crear una cuenta o iniciar sesión.',
+  'state.106.offlineReadOnly': 'Sin conexión. Estás viendo tu progreso guardado más reciente.',
   'state.107.offlineWriteBlocked':
     'Necesitas conexión para continuar. No se envió ningún cambio.',
+  'state.108.offlineLesson': 'Necesitas conexión para empezar o terminar una lección.',
+  'state.115.stale':
+    'Estás viendo información anterior. Actualizaremos cuando haya conexión.',
   'state.126.sessionExpired':
     'Tu sesión terminó para proteger tu información. Vuelve a iniciar sesión.',
   'state.127.sessionCorrupted':
     'No pudimos usar tu sesión guardada. Tu cuenta y tu progreso siguen intactos. Vuelve a iniciar sesión.',
   'state.132.privateStateCleared': 'Se quitó la información de la cuenta anterior.',
+  'state.140.contentUnavailable': 'Esta lección no está disponible por ahora.',
+  'state.141.versionChanged':
+    'Esta lección cambió desde que la empezaste. Vuelve a tu camino de aprendizaje.',
+  'state.142.missingTranslation': 'Esta lección aún no está disponible en este idioma.',
   'state.145.policyResourceUnavailable':
     'Todavía no podemos abrir este documento. Aún no está publicado.',
+  'state.167.resumed': 'Continúas donde te quedaste. Tus respuestas enviadas se guardaron.',
 
   'scr001.title': 'Bienvenido a DineroQuest',
   'scr002.title': 'Elige tu idioma',
@@ -142,6 +224,41 @@ const es: Record<CopyKey, string> = {
   'scr005.consent':
     'Al crear una cuenta, aceptas la Política de privacidad y los Términos.',
   'scr006.title': 'Inicia sesión',
+  'scr009.title': 'Tu camino de aprendizaje',
+  'scr009.next': 'Continúa con tu siguiente lección',
+  'scr009.empty': 'Aún no hay lecciones disponibles. Vuelve pronto.',
+  'scr009.refresh': 'Actualizar',
+  'scr009.openHint': 'Abre la lección',
+  'scr009.status.completed': 'Completada',
+  'scr009.status.recommended': 'Siguiente paso',
+  'scr009.status.available': 'Disponible',
+  'scr009.status.unavailable': 'No disponible en este idioma',
+  'scr010.start': 'Comenzar lección',
+  'scr010.rule':
+    'Para completar esta lección, responde correctamente todas las preguntas en el mismo intento. Si te equivocas, podrás volver a intentarlo de inmediato.',
+  'scr010.minutes': 'Unos [minutes] minutos',
+  'scr010.questions': '[total] preguntas',
+  'scr011.submit': 'Revisar respuesta',
+  'scr011.progress': 'Pregunta [current] de [total]',
+  'scr012.correct': '¡Correcto!',
+  'scr012.incorrect': 'Casi. Veamos la idea clave.',
+  'scr012.continue': 'Continuar',
+  'scr013.title': '¿Salir de la lección?',
+  'scr013.body':
+    'Tus respuestas enviadas se guardarán. Lo que no hayas enviado no se guardará.',
+  'scr013.leave': 'Salir de la lección',
+  'scr013.stay': 'Seguir en la lección',
+  'scr014.title': '¡Lección completada!',
+  'scr014.body': 'Respondiste correctamente todas las preguntas.',
+  'scr014.next': 'Ver mi siguiente lección',
+  'scr015.title': 'Terminemos este intento por ahora',
+  'scr015.body': 'Ya viste la explicación. Puedes empezar de nuevo cuando quieras.',
+  'scr015.score': 'Respondiste bien [correct] de [total] preguntas.',
+  'scr015.retry': 'Intentar de nuevo',
+  'scr015.backToPath': 'Volver a mi camino',
+  'scr016.title': 'Verificando tu resultado',
+  'scr016.body': 'Estamos confirmando si se registró tu lección.',
+  'scr016.check': 'Comprobar de nuevo',
   'scr026.title': 'Necesitamos volver a intentarlo',
 
   'validation.required': 'Este campo es obligatorio.',
@@ -152,10 +269,11 @@ const es: Record<CopyKey, string> = {
   'a11y.passwordShow': 'Mostrar contraseña',
   'a11y.passwordHide': 'Ocultar contraseña',
   'a11y.languageControl': 'Idioma de la aplicación',
-
-  'dev.pathPlaceholder.title': 'Tu cuenta está lista',
-  'dev.pathPlaceholder.body':
-    'El camino de aprendizaje llega en el siguiente paso de desarrollo.',
+  'a11y.lessonProgress': 'Progreso de la lección: [current] de [total]',
+  'a11y.selectedAnswer': 'Respuesta seleccionada: [answer]',
+  'a11y.resultCorrect': 'Correcto. [explanation]',
+  'a11y.resultIncorrect': 'Respuesta no correcta. [explanation]',
+  'a11y.lessonComplete': 'Lección completada.',
 };
 
 const en: Record<CopyKey, string> = {
@@ -163,28 +281,49 @@ const en: Record<CopyKey, string> = {
   'shared.retry': 'Try again',
   'shared.back': 'Back',
   'shared.continue': 'Continue',
+  'shared.cancel': 'Cancel',
   'shared.a11y.loading': 'Loading content',
   'shared.a11y.back': 'Go back',
 
+  'state.004.refreshing': 'Updating…',
   'state.005.submitting': 'Sending…',
+  'state.025.allComplete':
+    'You’ve completed every available lesson. New lessons will be published later.',
+  'state.040.firstTime': 'Your path starts here. Begin with the first lesson.',
+  'state.043.noSelection': 'Choose an answer to check it.',
   'state.056.duplicateEmail': 'If you already have an account with this email, sign in.',
   'state.057.consentMissing': 'You need to accept the Privacy Policy and Terms to continue.',
   'state.059.submissionUnavailable': 'Complete the required fields to continue.',
   'state.071.invalidCredentials':
     'We couldn’t sign you in with those details. Check them and try again.',
+  'state.071.answerNotRecorded': 'Your answer wasn’t recorded. You can send it again.',
+  'state.071.completionNotRecorded': 'We couldn’t record your lesson. Nothing changed. Try again.',
   'state.072.outcomeUnknown': 'We’re checking what happened. Don’t submit it again yet.',
+  'state.072.stillChecking':
+    'We still can’t confirm your result. We’ll check again when you reopen the app or your connection returns.',
+  'state.073.alreadyRecorded': 'This answer was already recorded. Here is the saved result.',
   'state.074.accountCreatedSessionUnavailable':
     'Your account was created, but we couldn’t start your session. Sign in to continue.',
+  'state.074.resultConfirmed': 'We confirmed your result. There’s nothing else you need to do.',
   'state.090.serverUnavailable': 'We can’t connect right now. Try again.',
   'state.091.rateLimited': 'There have been too many attempts. Wait a moment before trying again.',
+  'state.093.lessonNotFound': 'We couldn’t find this lesson. Go back to your learning path.',
   'state.094.genericError': 'Something didn’t go as expected. Try again or get help.',
   'state.105.offlineUnauthenticated': 'You need a connection to create an account or sign in.',
+  'state.106.offlineReadOnly': 'You’re offline. You’re seeing your most recently saved progress.',
   'state.107.offlineWriteBlocked': 'You need a connection to continue. No changes were sent.',
+  'state.108.offlineLesson': 'You need a connection to start or finish a lesson.',
+  'state.115.stale': 'You’re viewing earlier information. We’ll update when connected.',
   'state.126.sessionExpired': 'Your session ended to protect your information. Sign in again.',
   'state.127.sessionCorrupted':
     'We couldn’t use your saved session. Your account and progress are untouched. Sign in again.',
   'state.132.privateStateCleared': 'The previous account’s information was removed.',
+  'state.140.contentUnavailable': 'This lesson isn’t available right now.',
+  'state.141.versionChanged':
+    'This lesson changed since you started it. Go back to your learning path.',
+  'state.142.missingTranslation': 'This lesson isn’t available in this language yet.',
   'state.145.policyResourceUnavailable': 'We can’t open this document yet. It isn’t published yet.',
+  'state.167.resumed': 'You’re picking up where you left off. Your submitted answers were saved.',
 
   'scr001.title': 'Welcome to DineroQuest',
   'scr002.title': 'Choose your language',
@@ -206,6 +345,41 @@ const en: Record<CopyKey, string> = {
   'scr005.password': 'Password',
   'scr005.consent': 'By creating an account, you agree to the Privacy Policy and Terms.',
   'scr006.title': 'Sign in',
+  'scr009.title': 'Your learning path',
+  'scr009.next': 'Continue with your next lesson',
+  'scr009.empty': 'There are no lessons available yet. Check back soon.',
+  'scr009.refresh': 'Refresh',
+  'scr009.openHint': 'Opens the lesson',
+  'scr009.status.completed': 'Completed',
+  'scr009.status.recommended': 'Next step',
+  'scr009.status.available': 'Available',
+  'scr009.status.unavailable': 'Not available in this language',
+  'scr010.start': 'Start lesson',
+  'scr010.rule':
+    'To complete this lesson, answer every question correctly in the same attempt. If you miss one, you can try again right away.',
+  'scr010.minutes': 'About [minutes] minutes',
+  'scr010.questions': '[total] questions',
+  'scr011.submit': 'Check answer',
+  'scr011.progress': 'Question [current] of [total]',
+  'scr012.correct': 'That’s right!',
+  'scr012.incorrect': 'Close. Let’s look at the key idea.',
+  'scr012.continue': 'Continue',
+  'scr013.title': 'Leave the lesson?',
+  'scr013.body':
+    'Answers you submitted will be saved. Anything you haven’t submitted won’t be saved.',
+  'scr013.leave': 'Leave lesson',
+  'scr013.stay': 'Stay in the lesson',
+  'scr014.title': 'Lesson complete!',
+  'scr014.body': 'You answered every question correctly.',
+  'scr014.next': 'See my next lesson',
+  'scr015.title': 'Let’s pause this attempt here',
+  'scr015.body': 'You’ve seen the explanation. You can start again whenever you’re ready.',
+  'scr015.score': 'You answered [correct] of [total] questions correctly.',
+  'scr015.retry': 'Try again',
+  'scr015.backToPath': 'Back to my path',
+  'scr016.title': 'Checking your result',
+  'scr016.body': 'We’re confirming whether your lesson was recorded.',
+  'scr016.check': 'Check again',
   'scr026.title': 'We need to try that again',
 
   'validation.required': 'This field is required.',
@@ -216,9 +390,11 @@ const en: Record<CopyKey, string> = {
   'a11y.passwordShow': 'Show password',
   'a11y.passwordHide': 'Hide password',
   'a11y.languageControl': 'App language',
-
-  'dev.pathPlaceholder.title': 'Your account is ready',
-  'dev.pathPlaceholder.body': 'The learning path arrives in the next development step.',
+  'a11y.lessonProgress': 'Lesson progress: [current] of [total]',
+  'a11y.selectedAnswer': 'Selected answer: [answer]',
+  'a11y.resultCorrect': 'Correct. [explanation]',
+  'a11y.resultIncorrect': 'Not correct. [explanation]',
+  'a11y.lessonComplete': 'Lesson complete.',
 };
 
 export const copyBundles: Record<Language, Record<CopyKey, string>> = { es, en };
@@ -232,4 +408,16 @@ export const copyBundles: Record<Language, Record<CopyKey, string>> = { es, en }
  */
 export function resolveCopy(language: Language, key: CopyKey): string {
   return copyBundles[language][key];
+}
+
+/**
+ * Fill the bracketed runtime variables in a resolved string.
+ *
+ * A token with no supplied value is left as written rather than blanked, so a missing
+ * value is visible in QA instead of silently producing a sentence with a hole in it.
+ */
+export function fillCopy(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\[(\w+)\]/g, (whole: string, name: string) =>
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole,
+  );
 }

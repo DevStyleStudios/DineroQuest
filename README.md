@@ -5,10 +5,11 @@ English and Spanish as peer languages (`DQ-DEC-007`).
 
 This repository is in **controlled Slice 01 implementation**. As of this commit
 it contains the canonical document package, the local database and controlled
-operations (Step 2), and the language, onboarding, registration, sign-in and
-session-resolution surfaces (Step 3). **The learning path and the lesson loop do
-not exist yet.** Nothing has been verified: no capability in
-`docs/05_FEATURE_LEDGER.md` has moved beyond `SPECIFIED`.
+operations (Step 2), the language, onboarding, registration, sign-in and
+session-resolution surfaces (Step 3), the one reviewed development lesson
+(Step 4), and the learning path and lesson loop (Step 5). Nothing has been
+verified: no capability in `docs/05_FEATURE_LEDGER.md` has moved beyond
+`SPECIFIED`.
 
 ---
 
@@ -50,13 +51,22 @@ The current implementation boundary is `DQ-DEC-006`.
   seed actually ships. The Product Owner's internal development-only review is
   recorded in the `supabase/seed.sql` header; external financial-content and
   bilingual review (`OA-004`) has not happened.
+- **Step 5** — `DQ-SCR-009` learning path, `DQ-SCR-010` lesson start,
+  `DQ-SCR-011`/`012` question and server feedback, `DQ-SCR-013` exit
+  confirmation, `DQ-SCR-014` completion, `DQ-SCR-015` attempt ended with
+  immediate retry, and `DQ-SCR-016` completion reconciliation, all behind the
+  protected guard. Correctness, attempt end, and completion come only from the
+  server; unknown outcomes are reconciled by `get_attempt_status`.
+
+The Step 4 lesson is development-only. It must not reach an external tester, a
+beta, or a release build while `OA-004` specialist review is outstanding.
 
 ## What does not exist yet
 
-No learning path (`DQ-SCR-009`), lesson loop, attempt surfaces, profile or
-settings surfaces, password recovery, account deletion, support surface,
-analytics, remote Supabase project, EAS configuration, or store build. Those are
-outside the Step 3 boundary or outside Slice 01 entirely.
+No profile or settings surfaces, sign-out surface, password recovery, account
+deletion, support surface, global offline carrier (`DQ-SCR-024`), analytics,
+remote Supabase project, EAS configuration, or store build. Those belong to
+Slice 01 Steps 6–7 or are outside Slice 01 entirely.
 
 **Nothing in this repository has been verified.** The automated checks below
 prove only what each test name states. Device, two-account, accessibility,
@@ -100,9 +110,10 @@ Copy `.env.example` to `.env` and fill values locally. `.env` is git-ignored and
 is never committed. The Supabase service-role key is never stored in this
 repository in any form.
 
-To run the Step 3 surfaces against the local stack, set
-`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env` to the
-values `npx supabase status` prints, then `npx expo start`. Without them the
+To run the app against the local stack, set `EXPO_PUBLIC_SUPABASE_URL` and
+`EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env` to the values `npx supabase status`
+prints, then `npx expo start`. On a physical phone the URL must use the
+computer's LAN address rather than `127.0.0.1`. Without them the
 product presents the approved `DQ-STATE-090` treatment rather than crashing, and
 logs the missing variable names outside production.
 

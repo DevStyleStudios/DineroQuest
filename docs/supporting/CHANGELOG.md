@@ -72,3 +72,29 @@
   against content fingerprint `6b6f468e974f5e58a9b375113bb94d04`; the record is in the
   `supabase/seed.sql` header. External financial-content and bilingual review (`OA-004`) has not
   been performed and is required before any beta build. No capability status changed.
+- Housekeeping (`29257ee`) — the two changes left uncommitted by the `DQ-AI-007` environment
+  session: `.gitignore` now ignores the Expo-generated `expo-env.d.ts`, and the repository-boundary
+  test asserts that `.env` is not tracked by git rather than that it is absent from disk.
+- Slice 01 Step 5 — the learning path and the lesson loop. `DQ-SCR-009` replaces the Step 3
+  placeholder: published units and lessons with the learner's own server-recorded progress,
+  completed / next step / available / unavailable stated in text as well as shape, first-time,
+  all-complete, empty, stale, offline read-only, and refresh states, and a single virtualized list
+  as the scroll owner. The lesson routes (`app/lesson/[id]/…`, behind the same protected guard as
+  the tabs) implement `DQ-SCR-010` start with the perfect-score rule stated up front, `DQ-SCR-011`
+  selection with a separate deliberate "Check answer", `DQ-SCR-012` server feedback and
+  explanation, `DQ-SCR-013` exit confirmation after meaningful interaction, `DQ-SCR-014`
+  completion rendered from the server's reply, `DQ-SCR-015` attempt ended on the first incorrect
+  answer with an immediate retry that is a new attempt, and `DQ-SCR-016` completion
+  reconciliation. Every correctness, attempt-ended, final-question, and completion fact comes from
+  the server; the client never receives a correct option. Unknown write outcomes are recorded as an
+  attempt/idempotency reference only, resolved by `get_attempt_status` on the spot and again on
+  launch, foreground return, reconnection, and lesson open, and never re-sent blindly. A service
+  layer (`src/services/lessons.ts`) validates every RPC reply and maps a lost write reply to
+  `TIMEOUT_OUTCOME_UNKNOWN`, because postgrest-js reports a dead transport as a value, not a throw.
+  27 bilingual Copy Deck entries were proposed for states the deck did not cover, pending owner
+  approval, and the two development-only placeholder strings were removed. No migration, schema,
+  RLS policy, RPC, seed, or lesson content changed.
+- **Nothing in Step 5 is verified.** 151 automated tests pass (62 new), `supabase test db` still
+  passes 155/155, and a 28-check local script exercised the real service layer and controller
+  against the local stack with two accounts. None of that is device, two-account, accessibility,
+  localization, content-review, or privacy-review evidence. No capability status changed.
