@@ -37,7 +37,6 @@ export type CopyKey =
   | 'shared.retry'
   | 'shared.back'
   | 'shared.continue'
-  | 'shared.cancel'
   | 'shared.a11y.loading'
   | 'shared.a11y.back'
   // --- Canonical state copy -------------------------------------------------
@@ -52,6 +51,7 @@ export type CopyKey =
   | 'state.071.invalidCredentials'
   | 'state.071.answerNotRecorded'
   | 'state.071.completionNotRecorded'
+  | 'state.071.completionNotRecordedAnswersSaved'
   | 'state.071.registrationNotConfirmed'
   | 'state.072.outcomeUnknown'
   | 'state.072.stillChecking'
@@ -106,8 +106,10 @@ export type CopyKey =
   | 'scr009.status.unavailable'
   | 'scr010.start'
   | 'scr010.rule'
-  | 'scr010.minutes'
-  | 'scr010.questions'
+  | 'scr010.minutes.one'
+  | 'scr010.minutes.other'
+  | 'scr010.questions.one'
+  | 'scr010.questions.other'
   | 'scr011.submit'
   | 'scr011.progress'
   | 'scr012.correct'
@@ -123,6 +125,7 @@ export type CopyKey =
   | 'scr015.title'
   | 'scr015.body'
   | 'scr015.score'
+  | 'scr015.scoreZero'
   | 'scr015.retry'
   | 'scr015.backToPath'
   | 'scr016.title'
@@ -149,15 +152,13 @@ const es: Record<CopyKey, string> = {
   'shared.retry': 'Intentar de nuevo',
   'shared.back': 'Volver',
   'shared.continue': 'Continuar',
-  'shared.cancel': 'Cancelar',
   'shared.a11y.loading': 'Cargando contenido',
   'shared.a11y.back': 'Volver',
 
   'state.004.refreshing': 'Actualizando…',
   'state.005.submitting': 'Enviando…',
-  'state.025.allComplete':
-    'Completaste todas las lecciones disponibles. Publicaremos nuevas lecciones más adelante.',
-  'state.040.firstTime': 'Tu camino empieza aquí. Comienza con la primera lección.',
+  'state.025.allComplete': '¡Completaste todas las lecciones disponibles por ahora!',
+  'state.040.firstTime': 'Tu camino empieza aquí. Da el primer paso con esta lección.',
   'state.043.noSelection': 'Elige una respuesta para revisarla.',
   'state.056.duplicateEmail': 'Si ya tienes una cuenta con este correo, inicia sesión.',
   'state.057.consentMissing':
@@ -165,9 +166,10 @@ const es: Record<CopyKey, string> = {
   'state.059.submissionUnavailable': 'Completa los campos obligatorios para continuar.',
   'state.071.invalidCredentials':
     'No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez.',
-  'state.071.answerNotRecorded': 'Tu respuesta no se registró. Puedes enviarla de nuevo.',
-  'state.071.completionNotRecorded':
-    'No pudimos registrar tu lección. Nada cambió. Inténtalo de nuevo.',
+  'state.071.answerNotRecorded': 'No se registró tu respuesta. Vuelve a tocar «Revisar respuesta».',
+  'state.071.completionNotRecorded': 'No pudimos registrar tu lección completada. Inténtalo de nuevo.',
+  'state.071.completionNotRecordedAnswersSaved':
+    'No pudimos registrar tu lección completada. Tus respuestas siguen guardadas. Inténtalo de nuevo.',
   'state.071.registrationNotConfirmed':
     'No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo.',
   'state.072.outcomeUnknown':
@@ -186,7 +188,8 @@ const es: Record<CopyKey, string> = {
   'state.094.genericError': 'Algo no salió como esperábamos. Inténtalo de nuevo o busca ayuda.',
   'state.105.offlineUnauthenticated':
     'Necesitas conexión para crear una cuenta o iniciar sesión.',
-  'state.106.offlineReadOnly': 'Sin conexión. Estás viendo tu progreso guardado más reciente.',
+  'state.106.offlineReadOnly':
+    'Sin conexión. Estás viendo tu progreso guardado más reciente. Necesitas conexión para empezar una lección.',
   'state.107.offlineWriteBlocked':
     'Necesitas conexión para continuar. No se envió ningún cambio.',
   'state.108.offlineLesson': 'Necesitas conexión para empezar o terminar una lección.',
@@ -199,7 +202,7 @@ const es: Record<CopyKey, string> = {
   'state.132.privateStateCleared': 'Se quitó la información de la cuenta anterior.',
   'state.140.contentUnavailable': 'Esta lección no está disponible por ahora.',
   'state.141.versionChanged':
-    'Esta lección cambió desde que la empezaste. Vuelve a tu camino de aprendizaje.',
+    'Esta lección se actualizó desde que la empezaste, así que este intento no puede continuar.',
   'state.142.missingTranslation': 'Esta lección aún no está disponible en este idioma.',
   'state.145.policyResourceUnavailable':
     'Todavía no podemos abrir este documento. Aún no está publicado.',
@@ -239,12 +242,14 @@ const es: Record<CopyKey, string> = {
   'scr010.start': 'Comenzar lección',
   'scr010.rule':
     'Para completar esta lección, responde correctamente todas las preguntas en el mismo intento. Si te equivocas, podrás volver a intentarlo de inmediato.',
-  'scr010.minutes': 'Unos [minutes] minutos',
-  'scr010.questions': '[total] preguntas',
+  'scr010.minutes.one': 'Alrededor de [minutes] minuto',
+  'scr010.minutes.other': 'Unos [minutes] minutos',
+  'scr010.questions.one': '[total] pregunta',
+  'scr010.questions.other': '[total] preguntas',
   'scr011.submit': 'Revisar respuesta',
   'scr011.progress': 'Pregunta [current] de [total]',
   'scr012.correct': '¡Correcto!',
-  'scr012.incorrect': 'Casi. Veamos la idea clave.',
+  'scr012.incorrect': 'No es la respuesta correcta. Veamos la idea clave.',
   'scr012.continue': 'Continuar',
   'scr013.title': '¿Salir de la lección?',
   'scr013.body':
@@ -254,9 +259,10 @@ const es: Record<CopyKey, string> = {
   'scr014.title': '¡Lección completada!',
   'scr014.body': 'Respondiste correctamente todas las preguntas.',
   'scr014.next': 'Ver mi siguiente lección',
-  'scr015.title': 'Terminemos este intento por ahora',
+  'scr015.title': 'Este intento terminó',
   'scr015.body': 'Ya viste la explicación. Puedes empezar de nuevo cuando quieras.',
   'scr015.score': 'Respondiste bien [correct] de [total] preguntas.',
+  'scr015.scoreZero': 'Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.',
   'scr015.retry': 'Intentar de nuevo',
   'scr015.backToPath': 'Volver a mi camino',
   'scr016.title': 'Verificando tu resultado',
@@ -284,23 +290,23 @@ const en: Record<CopyKey, string> = {
   'shared.retry': 'Try again',
   'shared.back': 'Back',
   'shared.continue': 'Continue',
-  'shared.cancel': 'Cancel',
   'shared.a11y.loading': 'Loading content',
   'shared.a11y.back': 'Go back',
 
   'state.004.refreshing': 'Updating…',
   'state.005.submitting': 'Sending…',
-  'state.025.allComplete':
-    'You’ve completed every available lesson. New lessons will be published later.',
-  'state.040.firstTime': 'Your path starts here. Begin with the first lesson.',
+  'state.025.allComplete': 'You’ve finished every lesson available for now!',
+  'state.040.firstTime': 'Your path starts here. Take your first step with this lesson.',
   'state.043.noSelection': 'Choose an answer to check it.',
   'state.056.duplicateEmail': 'If you already have an account with this email, sign in.',
   'state.057.consentMissing': 'You need to accept the Privacy Policy and Terms to continue.',
   'state.059.submissionUnavailable': 'Complete the required fields to continue.',
   'state.071.invalidCredentials':
     'We couldn’t sign you in with those details. Check them and try again.',
-  'state.071.answerNotRecorded': 'Your answer wasn’t recorded. You can send it again.',
-  'state.071.completionNotRecorded': 'We couldn’t record your lesson. Nothing changed. Try again.',
+  'state.071.answerNotRecorded': 'Your answer wasn’t recorded. Tap “Check answer” again.',
+  'state.071.completionNotRecorded': 'We couldn’t record your completed lesson. Try again.',
+  'state.071.completionNotRecordedAnswersSaved':
+    'We couldn’t record your completed lesson. Your answers are still saved. Try again.',
   'state.071.registrationNotConfirmed':
     'We couldn’t confirm an account with these details. You can try creating it again.',
   'state.072.outcomeUnknown': 'We’re checking what happened. Don’t submit it again yet.',
@@ -315,7 +321,8 @@ const en: Record<CopyKey, string> = {
   'state.093.lessonNotFound': 'We couldn’t find this lesson. Go back to your learning path.',
   'state.094.genericError': 'Something didn’t go as expected. Try again or get help.',
   'state.105.offlineUnauthenticated': 'You need a connection to create an account or sign in.',
-  'state.106.offlineReadOnly': 'You’re offline. You’re seeing your most recently saved progress.',
+  'state.106.offlineReadOnly':
+    'You’re offline. You’re seeing your most recently saved progress. You need a connection to start a lesson.',
   'state.107.offlineWriteBlocked': 'You need a connection to continue. No changes were sent.',
   'state.108.offlineLesson': 'You need a connection to start or finish a lesson.',
   'state.115.stale': 'You’re viewing earlier information. We’ll update when connected.',
@@ -325,7 +332,7 @@ const en: Record<CopyKey, string> = {
   'state.132.privateStateCleared': 'The previous account’s information was removed.',
   'state.140.contentUnavailable': 'This lesson isn’t available right now.',
   'state.141.versionChanged':
-    'This lesson changed since you started it. Go back to your learning path.',
+    'This lesson was updated since you started it, so this attempt can’t continue.',
   'state.142.missingTranslation': 'This lesson isn’t available in this language yet.',
   'state.145.policyResourceUnavailable': 'We can’t open this document yet. It isn’t published yet.',
   'state.167.resumed': 'You’re picking up where you left off. Your submitted answers were saved.',
@@ -362,12 +369,14 @@ const en: Record<CopyKey, string> = {
   'scr010.start': 'Start lesson',
   'scr010.rule':
     'To complete this lesson, answer every question correctly in the same attempt. If you miss one, you can try again right away.',
-  'scr010.minutes': 'About [minutes] minutes',
-  'scr010.questions': '[total] questions',
+  'scr010.minutes.one': 'About [minutes] minute',
+  'scr010.minutes.other': 'About [minutes] minutes',
+  'scr010.questions.one': '[total] question',
+  'scr010.questions.other': '[total] questions',
   'scr011.submit': 'Check answer',
   'scr011.progress': 'Question [current] of [total]',
   'scr012.correct': 'That’s right!',
-  'scr012.incorrect': 'Close. Let’s look at the key idea.',
+  'scr012.incorrect': 'That’s not the right answer. Let’s look at the key idea.',
   'scr012.continue': 'Continue',
   'scr013.title': 'Leave the lesson?',
   'scr013.body':
@@ -377,9 +386,10 @@ const en: Record<CopyKey, string> = {
   'scr014.title': 'Lesson complete!',
   'scr014.body': 'You answered every question correctly.',
   'scr014.next': 'See my next lesson',
-  'scr015.title': 'Let’s pause this attempt here',
+  'scr015.title': 'This attempt has ended',
   'scr015.body': 'You’ve seen the explanation. You can start again whenever you’re ready.',
   'scr015.score': 'You answered [correct] of [total] questions correctly.',
+  'scr015.scoreZero': 'This attempt ended on the first question. You can try again.',
   'scr015.retry': 'Try again',
   'scr015.backToPath': 'Back to my path',
   'scr016.title': 'Checking your result',

@@ -29,6 +29,7 @@ import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { announce } from '@/lib/a11y';
+import { completionNotRecordedCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -129,15 +130,23 @@ export default function LessonCompleteScreen(): ReactNode {
         <StatusMessage message={t('state.108.offlineLesson')} tone="offline" testID="complete-offline" />
       ) : null}
 
+      {/* Set only by reconciliation after `get_attempt_status` read every answer as
+          recorded and no completion — so "your answers are still saved" is the
+          server's statement, not the client's assumption. */}
       {state.completionNotRecorded ? (
-        <StatusMessage message={t('state.071.completionNotRecorded')} tone="info" testID="complete-not-recorded" />
+        <StatusMessage
+          message={t(completionNotRecordedCopyKey(true))}
+          tone="info"
+          testID="complete-not-recorded"
+        />
       ) : null}
 
+      {/* A definite failure the client observed: nothing is claimed about the answers. */}
       {state.completion === 'failed' && state.completionError !== null && state.completionError.code !== 'OFFLINE' ? (
         <StatusMessage
           message={t(
             state.completionError.code === 'SERVER_UNAVAILABLE' || state.completionError.code === 'NETWORK_UNAVAILABLE'
-              ? 'state.071.completionNotRecorded'
+              ? completionNotRecordedCopyKey(false)
               : lessonCopyKeyForErrorCode(state.completionError.code, 'lesson'),
           )}
           tone={statusToneForErrorCode(state.completionError.code)}

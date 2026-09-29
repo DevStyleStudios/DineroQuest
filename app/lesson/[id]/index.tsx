@@ -26,12 +26,13 @@ import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { fillCopy } from '@/i18n/copy';
+import { minutesCopyKey, questionsCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { space } from '@/theme/tokens';
 
 export default function LessonStartScreen(): ReactNode {
-  const { t } = useCopy();
+  const { t, language } = useCopy();
   const { isOffline } = useConnectivity();
   const { lessonId, state, actions } = useLessonSession();
 
@@ -57,11 +58,15 @@ export default function LessonStartScreen(): ReactNode {
       loadError.code === 'NETWORK_UNAVAILABLE' ||
       loadError.code === 'UNKNOWN');
 
-  const startBlockedReason = isOffline
-    ? t('state.108.offlineLesson')
-    : state.pendingUnresolved
-      ? t('state.072.stillChecking')
-      : null;
+  // After `CONTENT_VERSION_MISMATCH` the server keeps refusing this lesson while the
+  // old attempt is open (reported in `DQ-AI-009`). Starting again would only fail
+  // again, and an enabled control would imply the attempt had been resolved.
+  const versionBlocked = state.startStatus === 'failed' && state.startError?.code === 'CONTENT_VERSION_MISMATCH';
+
+  let startBlockedReason: string | null = null;
+  if (isOffline) startBlockedReason = t('state.108.offlineLesson');
+  else if (versionBlocked) startBlockedReason = t('state.141.versionChanged');
+  else if (state.pendingUnresolved) startBlockedReason = t('state.072.stillChecking');
 
   const footer =
     content === null ? (
@@ -126,10 +131,11 @@ export default function LessonStartScreen(): ReactNode {
             {content.description}
           </AppText>
           <AppText variant="label" tone="secondary" style={{ marginBottom: space.lg }}>
-            {`${fillCopy(t('scr010.minutes'), { minutes: content.estimatedMinutes })} · ${fillCopy(
-              t('scr010.questions'),
-              { total: content.totalQuestions },
-            )}`}
+            {`${fillCopy(t(minutesCopyKey(language, content.estimatedMinutes)), {
+              minutes: content.estimatedMinutes,
+            })} · ${fillCopy(t(questionsCopyKey(language, content.totalQuestions)), {
+              total: content.totalQuestions,
+            })}`}
           </AppText>
 
           {/* The perfect-score rule, before it matters (`DQ-CAP-030`). */}

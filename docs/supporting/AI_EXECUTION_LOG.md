@@ -602,3 +602,44 @@ rows; details that were never registered give `accountNotConfirmed` and create n
 session or account; and an existing address with different details gives the same
 neutral outcome. The script's accounts were then deleted by email pattern; the owner's
 local account was left in place.
+
+**Copy decisions applied (second commit).** The Product Owner's 2026-09-29 decisions,
+applied to the Copy Deck and the UI together:
+- **Owner's exact wording:** all lessons complete, first lesson, and zero correct.
+- **Owner's rules, carried out in Claude Code wording (still needs the owner's
+  confirmation):** answer not recorded, both completion-not-recorded forms, the offline
+  path, the changed lesson, the singular count forms, and the new `DQ-SCR-012.incorrect`
+  and `DQ-SCR-015.title`.
+
+The Copy Deck marks each entry with which of the two applies.
+
+Behaviour that carries the rules:
+- "Your answers are still saved" appears only on the reconciliation path, where
+  `get_attempt_status` read every answer as recorded. A definite failure uses the plain
+  form, and a test asserts it never reaches the confirmed state.
+- The "answer not recorded" invitation still appears only after an authoritative read.
+  A test asserts it stays hidden while that read fails.
+- Singular and plural come from `src/i18n/copyForms.ts`, using a rule written for
+  Spanish and English. A future language with other plural categories adds its own
+  rule there.
+- The lesson-start control is disabled, with the `DQ-STATE-141` reason, after a
+  content-version mismatch, so it no longer implies the stuck attempt was resolved.
+
+Two consistency changes the new copy required:
+- With nothing cached, the offline path now shows `DQ-STATE-107` instead of
+  `DQ-STATE-106`, which says "you're seeing your saved progress" when nothing is shown.
+- The unused `shared.cancel` was removed; no caller existed.
+
+The retry body on `DQ-SCR-015` still says "you can start again", so with zero correct
+the screen says it twice. That is left for the owner. No bilingual or specialist review
+is recorded; `OA-004` remains outstanding.
+
+**Verification at the copy commit.**
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | pass, `jest` **185/185** (15 new: 14 in `copy-decisions.test.ts`, 1 in `lesson-loop.test.ts`) |
+| `npm run bundle:check` | pass |
+| `supabase test db` | **155/155**; no reset, the owner's local account kept |
+
+No capability status changed, no lesson content changed, and Step 6 was not begun.

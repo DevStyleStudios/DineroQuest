@@ -67,7 +67,7 @@ class FakeServer {
   seq = 0;
   /** One-shot failure injections. */
   nextSubmit: 'lost-after-record' | 'lost-before-record' | null = null;
-  nextComplete: 'lost-after-record' | 'lost-before-record' | null = null;
+  nextComplete: 'lost-after-record' | 'lost-before-record' | 'refused' | null = null;
   statusFails = false;
 
   getLessonContent = jest.fn(async (): Promise<ServiceResult<LessonContent>> => ok(CONTENT));
@@ -149,6 +149,10 @@ class FakeServer {
       if (this.nextComplete === 'lost-before-record') {
         this.nextComplete = null;
         return unknown();
+      }
+      if (this.nextComplete === 'refused') {
+        this.nextComplete = null;
+        return fail(errorFor('SERVER_UNAVAILABLE', { detail: 'test' }));
       }
       const met = attempt.correct === 3;
       attempt.thresholdMet = met;
@@ -416,6 +420,9 @@ describe('unknown outcomes are reconciled, never blindly repeated (08 section 8)
     await answer(ctx, KEY.q1 as number);
 
     expect(ctx.store.getState().submission).toBe('unknown');
+    // Still checking: the "not recorded, tap Check answer again" invitation needs an
+    // authoritative read that says so, and this one did not complete.
+    expect(ctx.store.getState().submissionNotAccepted).toBe(false);
     expect(ctx.pending()).toMatchObject({ ownerUserId: USER, lessonId: LESSON, attemptId: 'attempt-1', idempotencyKey: null });
     expect(ctx.server.submitAnswer).toHaveBeenCalledTimes(1);
 
@@ -476,6 +483,22 @@ describe('unknown outcomes are reconciled, never blindly repeated (08 section 8)
     expect(await ctx.controller.complete()).toBe('complete');
     expect(ctx.server.completeLessonAttempt).toHaveBeenLastCalledWith({ attemptId: 'attempt-1', idempotencyKey: 'key-2' });
     expect(ctx.store.getState().completion).toBe('confirmed');
+  });
+
+  it('a definite completion failure never enters the server-confirmed "answers saved" state', async () => {
+    const ctx = setup();
+    await startLesson(ctx);
+    for (const q of ['q1', 'q2', 'q3']) {
+      await answer(ctx, KEY[q] as number);
+      if (q !== 'q3') await ctx.controller.continueAfterFeedback();
+    }
+    ctx.server.nextComplete = 'refused';
+
+    expect(await ctx.controller.continueAfterFeedback()).toBe('complete');
+    const state = ctx.store.getState();
+    expect(state.completion).toBe('failed');
+    expect(state.completionNotRecorded).toBe(false);
+    expect(ctx.server.getAttemptStatus).not.toHaveBeenCalled();
   });
 
   it('reconciles an outstanding reference when the lesson is opened, before any new attempt', async () => {

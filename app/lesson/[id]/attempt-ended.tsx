@@ -24,6 +24,7 @@ import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { fillCopy } from '@/i18n/copy';
+import { endedScoreCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { space } from '@/theme/tokens';
@@ -85,7 +86,7 @@ export default function AttemptEndedScreen(): ReactNode {
         {t('scr015.title')}
       </AppText>
       <AppText variant="body" style={{ marginBottom: space.md }} testID="ended-score">
-        {fillCopy(t('scr015.score'), {
+        {fillCopy(t(endedScoreCopyKey(state.ended.correctAnswers)), {
           correct: state.ended.correctAnswers,
           total: state.ended.totalQuestions,
         })}

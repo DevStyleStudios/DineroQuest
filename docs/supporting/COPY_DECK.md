@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.4 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-29  
+**Version:** 0.5 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-29  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -52,7 +52,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-011.submit` | Revisar respuesta | Check answer |
 | `DQ-SCR-011.progress` | Pregunta [current] de [total] | Question [current] of [total] |
 | `DQ-SCR-012.correct` | ¡Correcto! | That’s right! |
-| `DQ-SCR-012.incorrect` | Casi. Veamos la idea clave. | Close. Let’s look at the key idea. |
+| `DQ-SCR-012.incorrect` | No es la respuesta correcta. Veamos la idea clave. | That’s not the right answer. Let’s look at the key idea. |
 | `DQ-SCR-012.continue` | Continuar | Continue |
 | `DQ-SCR-013.title` | ¿Salir de la lección? | Leave the lesson? |
 | `DQ-SCR-013.body` | Tus respuestas enviadas se guardarán. Lo que no hayas enviado no se guardará. | Answers you submitted will be saved. Anything you haven’t submitted won’t be saved. |
@@ -60,7 +60,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-014.title` | ¡Lección completada! | Lesson complete! |
 | `DQ-SCR-014.body` | Respondiste correctamente todas las preguntas. | You answered every question correctly. |
 | `DQ-SCR-014.next` | Ver mi siguiente lección | See my next lesson |
-| `DQ-SCR-015.title` | Terminemos este intento por ahora | Let’s pause this attempt here |
+| `DQ-SCR-015.title` | Este intento terminó | This attempt has ended |
 | `DQ-SCR-015.body` | Ya viste la explicación. Puedes empezar de nuevo cuando quieras. | You’ve seen the explanation. You can start again whenever you’re ready. |
 | `DQ-SCR-015.retry` | Intentar de nuevo | Try again |
 | `DQ-SCR-016.title` | Verificando tu resultado | Checking your result |
@@ -146,22 +146,32 @@ lesson accessibility labels, and `DQ-STATE-115`/`140`/`142` are used verbatim.
 written as peer-language pairs, per `DQ-DEC-007`. Bracketed values are runtime
 variables.
 
+**Product Owner copy decisions, 2026-09-29.** Hector Davila decided the entries
+marked ¹ with the exact wording shown, and set rules for the entries marked ²,
+whose wording Claude Code wrote to carry those rules out and which still need the
+owner's confirmation. `DQ-SCR-012.incorrect` and `DQ-SCR-015.title` in the main
+table above were changed under the same decisions (²: "Casi / Close" replaced so
+the feedback stays true when an answer was far off; "pause" removed because an
+ended attempt cannot resume). The unused `Cancel` entry was removed. These are
+product copy decisions, not bilingual or financial-content review: that review
+remains outstanding under `OA-004`.
+
 | Key / state | Español | English |
 | --- | --- | --- |
-| Cancel | Cancelar | Cancel |
 | `DQ-STATE-004` refreshing | Actualizando… | Updating… |
-| `DQ-STATE-025` all available content complete | Completaste todas las lecciones disponibles. Publicaremos nuevas lecciones más adelante. | You’ve completed every available lesson. New lessons will be published later. |
-| `DQ-STATE-040` first-time learner | Tu camino empieza aquí. Comienza con la primera lección. | Your path starts here. Begin with the first lesson. |
+| `DQ-STATE-025` all available content complete ¹ | ¡Completaste todas las lecciones disponibles por ahora! | You’ve finished every lesson available for now! |
+| `DQ-STATE-040` first-time learner ¹ | Tu camino empieza aquí. Da el primer paso con esta lección. | Your path starts here. Take your first step with this lesson. |
 | `DQ-STATE-043` no selection (reason on the disabled submit control) | Elige una respuesta para revisarla. | Choose an answer to check it. |
-| `DQ-STATE-071` answer not recorded | Tu respuesta no se registró. Puedes enviarla de nuevo. | Your answer wasn’t recorded. You can send it again. |
-| `DQ-STATE-071` completion not recorded | No pudimos registrar tu lección. Nada cambió. Inténtalo de nuevo. | We couldn’t record your lesson. Nothing changed. Try again. |
+| `DQ-STATE-071` answer not recorded ² — shown only after an authoritative check confirms it was not recorded | No se registró tu respuesta. Vuelve a tocar «Revisar respuesta». | Your answer wasn’t recorded. Tap “Check answer” again. |
+| `DQ-STATE-071` completion not recorded ² — definite failure; nothing claimed about the answers | No pudimos registrar tu lección completada. Inténtalo de nuevo. | We couldn’t record your completed lesson. Try again. |
+| `DQ-STATE-071` completion not recorded, answers confirmed ² — only after `get_attempt_status` read every answer as recorded | No pudimos registrar tu lección completada. Tus respuestas siguen guardadas. Inténtalo de nuevo. | We couldn’t record your completed lesson. Your answers are still saved. Try again. |
 | `DQ-STATE-072` still unresolved | Todavía no podemos confirmar tu resultado. Lo revisaremos otra vez cuando vuelvas a abrir la app o recuperes la conexión. | We still can’t confirm your result. We’ll check again when you reopen the app or your connection returns. |
 | `DQ-STATE-073` answer already recorded | Esta respuesta ya estaba registrada. Te mostramos el resultado guardado. | This answer was already recorded. Here is the saved result. |
 | `DQ-STATE-074` result confirmed | Confirmamos tu resultado. No necesitas hacer nada más. | We confirmed your result. There’s nothing else you need to do. |
 | `DQ-STATE-093` lesson not found | No encontramos esta lección. Vuelve a tu camino de aprendizaje. | We couldn’t find this lesson. Go back to your learning path. |
-| `DQ-STATE-106` offline read-only | Sin conexión. Estás viendo tu progreso guardado más reciente. | You’re offline. You’re seeing your most recently saved progress. |
+| `DQ-STATE-106` offline read-only ² | Sin conexión. Estás viendo tu progreso guardado más reciente. Necesitas conexión para empezar una lección. | You’re offline. You’re seeing your most recently saved progress. You need a connection to start a lesson. |
 | `DQ-STATE-108` offline lesson prohibited | Necesitas conexión para empezar o terminar una lección. | You need a connection to start or finish a lesson. |
-| `DQ-STATE-141` content version changed | Esta lección cambió desde que la empezaste. Vuelve a tu camino de aprendizaje. | This lesson changed since you started it. Go back to your learning path. |
+| `DQ-STATE-141` content version changed ² | Esta lección se actualizó desde que la empezaste, así que este intento no puede continuar. | This lesson was updated since you started it, so this attempt can’t continue. |
 | `DQ-STATE-167` resumed attempt | Continúas donde te quedaste. Tus respuestas enviadas se guardaron. | You’re picking up where you left off. Your submitted answers were saved. |
 | `DQ-SCR-009.refresh` | Actualizar | Refresh |
 | `DQ-SCR-009.openHint` (accessibility hint) | Abre la lección | Opens the lesson |
@@ -169,10 +179,13 @@ variables.
 | `DQ-SCR-009.status.recommended` | Siguiente paso | Next step |
 | `DQ-SCR-009.status.available` | Disponible | Available |
 | `DQ-SCR-009.status.unavailable` | No disponible en este idioma | Not available in this language |
-| `DQ-SCR-010.minutes` | Unos [minutes] minutos | About [minutes] minutes |
-| `DQ-SCR-010.questions` | [total] preguntas | [total] questions |
+| `DQ-SCR-010.minutes` — one ² | Alrededor de [minutes] minuto | About [minutes] minute |
+| `DQ-SCR-010.minutes` — other | Unos [minutes] minutos | About [minutes] minutes |
+| `DQ-SCR-010.questions` — one ² | [total] pregunta | [total] question |
+| `DQ-SCR-010.questions` — other | [total] preguntas | [total] questions |
 | `DQ-SCR-013.stay` | Seguir en la lección | Stay in the lesson |
-| `DQ-SCR-015.score` (`DQ-FLOW-013`: say what the learner got right) | Respondiste bien [correct] de [total] preguntas. | You answered [correct] of [total] questions correctly. |
+| `DQ-SCR-015.score` (`DQ-FLOW-013`: say what the learner got right) — one or more correct | Respondiste bien [correct] de [total] preguntas. | You answered [correct] of [total] questions correctly. |
+| `DQ-SCR-015.score` — zero correct ¹ | Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo. | This attempt ended on the first question. You can try again. |
 | `DQ-SCR-015.backToPath` | Volver a mi camino | Back to my path |
 | `DQ-SCR-016.check` | Comprobar de nuevo | Check again |
 

@@ -81,7 +81,12 @@ export type LessonState = {
   completion: WritePhase | 'confirmed';
   completionKey: string | null;
   completionError: AppError | null;
-  /** Reconciliation proved the completion was NOT recorded; it may be sent again. */
+  /**
+   * Reconciliation proved the completion was NOT recorded; it may be sent again.
+   * Only ever set after `get_attempt_status` read every answer in the attempt as
+   * recorded (see `reconcileCompletionInFlight`), so it also means the server has
+   * confirmed the answers are saved — which the completion surface may then say.
+   */
   completionNotRecorded: boolean;
   completionResult: CompletionResult | null;
   /** The result came from an authoritative read, not the original reply (`DQ-STATE-074`). */

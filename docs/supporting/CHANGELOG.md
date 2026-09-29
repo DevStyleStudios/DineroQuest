@@ -114,3 +114,10 @@
   which creates nothing. Signed in → registration finishes; no account those details open → a
   neutral message and a new submission is allowed; anything else → still checking. `signUp` is never
   repeated automatically. New copy pending owner approval. No capability status changed.
+- Product Owner copy decisions (`DQ-AI-011`, Copy Deck v0.5): all-lessons-complete, first-lesson,
+  and zero-correct wording as decided; completion-not-recorded no longer says "Nothing changed",
+  and says answers are still saved only when the server has confirmed it; the offline path says a
+  connection is needed to start a lesson; a changed lesson says the attempt cannot continue (and
+  its start control is disabled); singular/plural minutes and questions in both languages;
+  `DQ-SCR-012` incorrect feedback and the `DQ-SCR-015` title no longer say "Close" or "pause"; the
+  unused `Cancel` string was removed. Not bilingual or specialist review (`OA-004` outstanding).

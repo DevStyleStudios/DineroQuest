@@ -37,6 +37,7 @@ import { useLearningPath } from '@/features/learning/useLearningPath';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { usePendingReconciliation } from '@/hooks/usePendingReconciliation';
 import { fillCopy, type CopyKey } from '@/i18n/copy';
+import { minutesCopyKey } from '@/i18n/copyForms';
 import { copyKeyForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -84,7 +85,11 @@ export default function LearningPathScreen(): ReactNode {
 
   // First read failed with nothing to fall back on: never an empty or invented path.
   if (path.data === null) {
-    const message = isOffline ? t('state.106.offlineReadOnly') : t(copyKeyForErrorCode(path.error?.code ?? 'UNKNOWN'));
+    // Not `DQ-STATE-106`: nothing last-known is on screen here, so "you're seeing your
+    // saved progress" would be untrue. The connection requirement is stated instead.
+    const message = isOffline
+      ? t('state.107.offlineWriteBlocked')
+      : t(copyKeyForErrorCode(path.error?.code ?? 'UNKNOWN'));
     return (
       <Screen variant="static" accessibilityLabel={title}>
         <AppText variant="h1" accessibilityRole="header" style={styles.titleGap}>
@@ -199,7 +204,9 @@ export default function LearningPathScreen(): ReactNode {
               detail={
                 item.view.status === 'unavailable'
                   ? undefined
-                  : fillCopy(t('scr010.minutes'), { minutes: item.view.lesson.estimatedMinutes })
+                  : fillCopy(t(minutesCopyKey(language, item.view.lesson.estimatedMinutes)), {
+                      minutes: item.view.lesson.estimatedMinutes,
+                    })
               }
               openHint={t('scr009.openHint')}
               onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: item.view.lesson.id } })}
