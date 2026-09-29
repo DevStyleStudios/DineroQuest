@@ -98,3 +98,13 @@
   passes 155/155, and a 28-check local script exercised the real service layer and controller
   against the local stack with two accounts. None of that is device, two-account, accessibility,
   localization, content-review, or privacy-review evidence. No capability status changed.
+- Registration reliability fix (`DQ-AI-010`) — a profile or consent write that reached the
+  server and lost only its reply was reported as a definite failure, because postgrest-js
+  returns a dead transport as an error value and the Step 3 services mapped it as a known
+  server error. Those writes now report an unknown outcome (`DQ-STATE-072`), and
+  registration reconciliation reads the profile and consent records first and writes only
+  what they prove missing (`missingPolicyAcceptances`). A regression suite reproduces the
+  defect (5/6 failing before the fix, 6/6 passing after). No migration, RLS, or Auth
+  metadata change. A related `signUp` misclassification in auth-js was found and reported
+  for an owner decision, not changed. The owner's informal "Step 5 appeared fine" iPhone
+  observation is recorded as informal only; no capability status changed.

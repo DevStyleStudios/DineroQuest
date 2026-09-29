@@ -22,7 +22,7 @@
 
 import type { Database } from '@/types/database';
 
-type PolicyType = Database['public']['Tables']['policy_acceptances']['Row']['policy_type'];
+export type PolicyType = Database['public']['Tables']['policy_acceptances']['Row']['policy_type'];
 
 export const POLICY_VERSION_PLACEHOLDER = 'DRAFT v0.1 - INTERNAL DEVELOPMENT ONLY';
 

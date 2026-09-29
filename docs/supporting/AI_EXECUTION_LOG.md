@@ -13,6 +13,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-007` | 2026-09-28 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Environment only: bring the local Supabase stack and a local `.env` to the state a physical iPhone in Expo Go needs to reach Step 3 registration. Explicitly not authorized: product, schema, RLS, copy, or scope changes; any commit or push; any firewall change. | Local stack started; `.env` created from `.env.example` (git-ignored, anon key only, LAN URL). One tracked file changed to make `npm run check` pass on a configured machine (see note). A Windows Firewall block rule on Docker's backend was reported to the owner, not changed. | **Not committed.** Local checks: `npm run check` pass (`jest` 89/89 after the fix); `bundle:check` pass; `supabase test db` 107/107. |
 | `DQ-AI-008` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 4 only: seed exactly one reviewed bilingual published lesson through the approved content path and record its source and review status truthfully. Explicitly not authorized: Step 5, the learning path or lesson UI, more curriculum, an authoring interface, schema/RLS/RPC changes, capability-status changes, push. | Completed within scope after owner review. Seed revised to `content_version` 2 with fixed identifiers; new pgTAP suite `04_seed_lesson.test.sql` (48 assertions). The session first stopped for review, because the handoff's Step 4 requires a *reviewed* lesson and `DQ-DEC-006` names Hector Davila as that reviewer; he approved `content_version` 2 on 2026-09-29 01:13 (local time). External review (`OA-004`) not performed. Step 5 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt by `supabase db reset`: `supabase test db` **155/155** (`00` 6, `01` 50, `02` 21, `03` 30, `04` 48); `npm run check` pass (`jest` 89/89); `bundle:check` pass; two consecutive resets produced the same content fingerprint. A deliberate-corruption probe made `04` fail 19/48 before the database was reset clean. |
 | `DQ-AI-009` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Resolve the two `DQ-AI-007` leftovers in a separate commit, then Slice 01 Step 5 only: path → lesson → select → deliberate submit → server feedback → terminal first-wrong with immediate retry, or perfect completion → reconciled path, with the loading, definite-error, uncertain-outcome, offline, unavailable-content, accessibility, large-text, dark-mode, and reduced-motion treatments those screens need. Explicitly not authorized: more lessons, XP, levels, badges, streak UI, refills, analytics, profile/settings, password recovery, production configuration, Step 6 as a work package, push. | Completed within scope. Leftovers committed as `29257ee`. Step 5: six screens and two route layouts, a lesson service layer, a server-mirroring lesson reducer and controller, account-scoped path reads, pending-reconciliation handling, three new shared components, 27 proposed Copy Deck entries, six new test suites. No migration, seed, RLS, or RPC change. Step 6 not begun. | Two commits on `slice-01/step-1-environment`, both with `Assisted-by: Claude Code`; hashes in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **151/151**); typecheck also passes without generated route types, as in CI; `npm run bundle:check` pass; `supabase db reset` + `supabase test db` **155/155**; a local 28-check script against the running stack **28/28**. Three deliberately planted defects were each caught by the new suites. |
+| `DQ-AI-010` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the Step 3 registration lost-reply defect reported in `DQ-AI-009`, with a regression test; prepare a product-direction note and a Copy Deck review for the owner; record the owner's informal device observation accurately. Explicitly not authorized: Step 6 or 7, lesson content changes, capability-status changes, new scope (XP, streaks, hearts, refills, leagues, badges, animations, curriculum), push. | Completed within scope. Registration writes now classify a lost reply as an unknown outcome; reconciliation reads the profile and consent records first and writes only what is missing. Direction note and copy review delivered in the session report for owner review; nothing in them was implemented or approved. The owner's observation is recorded as informal, not as device QA. | Fix: one commit with `Assisted-by: Claude Code`; hash in the session report. The new regression suite failed 5/6 against the unfixed code and passes 6/6 after. Local checks: `npm run check` pass (`jest` **157/157**); `npm run bundle:check` pass; `supabase test db` **155/155** (no reset — the owner's local account was preserved); an uncommitted 10-check registration script against the local stack **10/10**, its two scratch accounts then deleted by email pattern. |
 
 ## Session notes
 
@@ -485,3 +486,68 @@ offline write block, error/retry, uncertain-outcome reconciliation — plus the 
 checklist and ledger evidence records, all of which need a named human. The Step 5 Copy Deck
 additions need owner review, and the Step 4 lesson stays out of any external tester, beta, or
 release build until `OA-004` is complete.
+
+
+### `DQ-AI-010` — Registration lost-reply fix; owner-review packets
+
+**The defect, reproduced before it was fixed.** postgrest-js returns a dead transport as
+an error value (`code: ''`, `status: 0`), not a throw. `createOwnProfile` and
+`recordPolicyAcceptances` passed every error value to `mapPostgrestError`, which turns
+that shape into a KNOWN `SERVER_UNAVAILABLE`. A profile or consent write that reached the
+server and lost only its reply was therefore reported as a definite failure
+(`DQ-STATE-071`) with an ordinary retry. `tests/unit/registration-reliability.test.ts`
+drives the real registration services and flow over a fake client whose write lands and
+then loses its reply. Against the unfixed code it failed 5 of 6: the services returned
+`SERVER_UNAVAILABLE` with `outcomeKnown: true`, the flow returned `failed`, and
+reconciliation re-sent the profile write instead of reading first.
+
+**The fix.** (1) Both writes use `mapWriteError`, so a lost reply is
+`TIMEOUT_OUTCOME_UNKNOWN` (`DQ-STATE-072`, reconcile only); the consent read uses
+`mapReadError`. (2) Registration's `resume` path — reconciliation, or a session already in
+place when the learner submits — now READS before it writes: `getOwnProfile` first,
+creating the profile only if the read finds none; `missingPolicyAcceptances` (new) next,
+inserting only the policy rows that read proves missing. A reconciliation read that
+cannot be completed leaves the outcome unknown. The first-attempt path is unchanged,
+because nothing can exist yet. Unchanged on purpose: `signUp` is not called during
+reconciliation; the display name still goes only through `create_own_profile`, never
+Auth metadata (a live check confirmed `user_metadata` does not contain it); RLS and the
+`policy_acceptances` primary key are untouched. No migration.
+
+**Found, reported, not fixed — needs an owner decision.** auth-js reports a dead
+transport as an `AuthRetryableFetchError` VALUE with status 0 and no code, which
+`mapAuthError` maps to a known `UNKNOWN`. For `signUp` that is the same misclassification.
+It was not changed because the honest fix is a product decision, not a mapping: after a
+lost `signUp` reply the client has no session whether or not the account was created, and
+today's reconciliation then routes to sign-in with the `DQ-STATE-074` notice "Your account
+was created", which it cannot know. Recovery needs either a non-creating probe (for
+example, attempting sign-in with the just-entered credentials) or new, approved copy for
+"we couldn't confirm whether your account was created", and it meets the existing
+"signed in, no profile" gap recorded in `DQ-AI-006`. `signIn` was deliberately left alone:
+its reconciliation reports invalid credentials when no session exists, so treating a
+transport failure as unknown there would blame the learner for a network fault.
+
+**Owner-review packets, delivered in the session report, not committed and not
+implemented:** a product-direction note (making learning enjoyable within the approved
+scope, separating Step 6 state/accessibility work from ideas that need a documented scope
+decision) and a review of the 27 Step 5 Copy Deck additions with proposed edits. No
+proposed edit was applied; no approval was recorded. One finding from that review:
+`shared.cancel` was added in Step 5 but is used nowhere.
+
+**The owner's device observation, recorded as reported.** After Step 5 the owner opened
+the app on an iPhone and reported that the Step 5 flow "appeared fine" in initial use. No
+per-case result was supplied for the wrong-answer, retry, restoration, offline,
+accessibility, or two-account cases, and no build identifier, device model, OS version,
+language, or account state was recorded. Under `11_TEST_STRATEGY.md` section 3.1 that is
+not an evidence record. It is logged in `DEVICE_QA_CHECKLIST.md` as an informal
+observation; that checklist remains unexecuted, and no capability status changed.
+
+**Verification boundary.** What ran: the regression suite (fail 5/6 before, pass 6/6
+after), `npm run check` (157/157), `npm run bundle:check`, `supabase test db` 155/155, and
+an uncommitted 10-check script registering real accounts against the local stack — fresh
+registration, reconciliation of an existing registration, a second submit resuming
+without a second account, one profile row, two consent rows, no display name in Auth
+metadata, a partially recorded consent completed by reconciliation, and a second account
+unable to read the first account's consent rows. No full `db reset` was run, because the
+owner's local account exists; the two scratch accounts were deleted by email pattern and
+the owner's account was left in place. Nothing here is device, two-account, or
+accessibility evidence.

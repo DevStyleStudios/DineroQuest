@@ -18,6 +18,7 @@ import { createSingleFlight } from '@/lib/singleFlight';
 import {
   createOwnProfile,
   hasAllRequiredPolicyAcceptances,
+  missingPolicyAcceptances,
   recordPolicyAcceptances,
   signUp,
 } from '@/services/auth';
@@ -70,6 +71,7 @@ export function useRegister(): RegisterState & {
       createOwnProfile,
       recordPolicyAcceptances,
       hasAllRequiredPolicyAcceptances,
+      missingPolicyAcceptances,
       getOwnProfile,
     }),
     [],

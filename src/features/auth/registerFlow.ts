@@ -28,6 +28,7 @@
 import type { AppError } from '@/lib/errors';
 import { errorFor } from '@/lib/errors';
 import type { Language } from '@/lib/language';
+import type { PolicyType } from '@/lib/policy';
 import type { ServiceResult } from '@/lib/errors';
 import type { CreateProfileOutcome, SignUpResult } from '@/services/auth';
 import type { OwnProfile } from '@/services/profile';
@@ -47,8 +48,13 @@ export type RegistrationDeps = {
     displayName: string;
     language: Language;
   }) => Promise<ServiceResult<CreateProfileOutcome>>;
-  recordPolicyAcceptances: (input: { userId: string }) => Promise<ServiceResult<null>>;
+  recordPolicyAcceptances: (input: {
+    userId: string;
+    policyTypes?: readonly PolicyType[];
+  }) => Promise<ServiceResult<null>>;
   hasAllRequiredPolicyAcceptances: (input: { userId: string }) => Promise<ServiceResult<boolean>>;
+  /** Authoritative read of the required policy rows not yet recorded. */
+  missingPolicyAcceptances: (input: { userId: string }) => Promise<ServiceResult<PolicyType[]>>;
   getOwnProfile: (userId: string) => Promise<ServiceResult<OwnProfile | null>>;
 };
 
@@ -114,8 +120,8 @@ export async function runRegistration(
 
   if (session.data.kind === 'authenticated') {
     // A prior attempt already created the account and a session. Resume the
-    // remaining idempotent steps instead of creating a second account.
-    return finishRegistration(deps, session.data.userId, validated.value.displayName, input.language);
+    // remaining steps instead of creating a second account, reading first.
+    return finishRegistration(deps, session.data.userId, validated.value.displayName, input.language, 'resume');
   }
 
   const created = await deps.signUp({
@@ -142,7 +148,7 @@ export async function runRegistration(
     return { kind: 'sessionUnavailable' };
   }
 
-  return finishRegistration(deps, created.data.userId, validated.value.displayName, input.language);
+  return finishRegistration(deps, created.data.userId, validated.value.displayName, input.language, 'fresh');
 }
 
 /**
@@ -152,8 +158,10 @@ export async function runRegistration(
  * acts on the answer, which is what `DQ-FLOW-004` means by reconciling before
  * another account-creation request is made.
  *
- * A resolved session means the account exists and the remaining idempotent steps
- * can finish. No session means this client cannot tell whether an account was
+ * A resolved session means the account exists and the remaining steps can finish —
+ * in `resume` mode, which READS the profile and the consent records first and writes
+ * only what those reads prove missing. A write whose reply was lost is therefore
+ * confirmed by a read, never sent again blindly. No session means this client cannot tell whether an account was
  * created, so the learner is routed to sign-in — where finding out costs nothing
  * and cannot create a duplicate. It is deliberately NOT reported as "no account
  * was created", which would be a claim this code cannot support.
@@ -171,22 +179,39 @@ export async function reconcileRegistration(
   if (session.data.kind === 'none') return { kind: 'sessionUnavailable' };
 
   const displayName = input.displayName.trim();
-  return finishRegistration(deps, session.data.userId, displayName, input.language);
+  return finishRegistration(deps, session.data.userId, displayName, input.language, 'resume');
 }
 
 /**
  * The two idempotent server steps plus the authoritative consent check.
  *
  * Runs with a confirmed session and a confirmed account identifier.
+ *
+ * `fresh` follows a `signUp` that just succeeded, so nothing can exist yet and the
+ * writes go straight out. `resume` follows an earlier attempt whose outcome is not
+ * known — a reconciliation, or a session found already in place — so each step is
+ * READ first and written only when the read proves it missing (`DQ-FLOW-004`: an
+ * outcome-unknown registration is reconciled, not repeated). Both writes are also
+ * idempotent on the server, so even a lost race cannot double anything; the reads are
+ * what make the reconciliation truthful rather than merely harmless. A read that
+ * cannot be completed leaves the outcome unknown.
  */
 async function finishRegistration(
   deps: RegistrationDeps,
   userId: string,
   displayName: string,
   language: Language,
+  mode: 'fresh' | 'resume',
 ): Promise<RegistrationOutcome> {
-  const profile = await deps.createOwnProfile({ displayName, language });
-  if (!profile.ok) {
+  let profileExists = false;
+  if (mode === 'resume') {
+    const existing = await deps.getOwnProfile(userId);
+    if (!existing.ok) return { kind: 'outcomeUnknown', error: existing.error };
+    profileExists = existing.data !== null;
+  }
+
+  const profile = profileExists ? null : await deps.createOwnProfile({ displayName, language });
+  if (profile !== null && !profile.ok) {
     if (profile.error.code === 'VALIDATION_FAILED' && profile.error.field === 'display_name') {
       // The server rejected a display name the local schema accepted. Surfaced
       // against that field so the learner can correct it, rather than as a
@@ -207,7 +232,17 @@ async function finishRegistration(
     return { kind: 'failed', error: profile.error };
   }
 
-  const consent = await deps.recordPolicyAcceptances({ userId });
+  let policyTypes: readonly PolicyType[] | undefined;
+  if (mode === 'resume') {
+    const missing = await deps.missingPolicyAcceptances({ userId });
+    if (!missing.ok) return { kind: 'outcomeUnknown', error: missing.error };
+    if (missing.data.length === 0) return registered(deps, userId, language);
+    policyTypes = missing.data;
+  }
+
+  const consent = await deps.recordPolicyAcceptances(
+    policyTypes === undefined ? { userId } : { userId, policyTypes },
+  );
   if (!consent.ok) {
     if (!consent.error.outcomeKnown) return { kind: 'outcomeUnknown', error: consent.error };
     return { kind: 'failed', error: consent.error };
@@ -228,6 +263,14 @@ async function finishRegistration(
     };
   }
 
+  return registered(deps, userId, language);
+}
+
+async function registered(
+  deps: RegistrationDeps,
+  userId: string,
+  language: Language,
+): Promise<RegistrationOutcome> {
   // The account's own language preference is authoritative from here on
   // (`06_ARCHITECTURE.md` section 8). It is read back rather than assumed, so
   // that an `already_exists` profile created by an earlier attempt in the other

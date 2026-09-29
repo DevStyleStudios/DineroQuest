@@ -15,14 +15,15 @@
 
 import { errorFor, fail, ok, type ServiceResult } from '@/lib/errors';
 import type { Language } from '@/lib/language';
-import { requiredPolicyAcceptances } from '@/lib/policy';
+import { requiredPolicyAcceptances, type PolicyType } from '@/lib/policy';
 import { getSupabaseClient } from './supabaseClient';
 
 import {
   isUniqueViolation,
   mapAuthError,
-  mapPostgrestError,
+  mapReadError,
   mapThrownWrite,
+  mapWriteError,
 } from './mapErrors';
 
 export type SignUpResult = {
@@ -155,7 +156,10 @@ export async function createOwnProfile(input: {
       p_display_name: input.displayName,
       p_language: input.language,
     });
-    if (error !== null) return fail(mapPostgrestError(error, 'rpc:create_own_profile'));
+    // `mapWriteError`, not `mapPostgrestError`: postgrest-js returns a dead transport
+    // as an error VALUE (`code: ''`), so a reply lost after the profile was created
+    // must be an unknown outcome, never a definite failure (see `DQ-AI-010`).
+    if (error !== null) return fail(mapWriteError(error, 'rpc:create_own_profile'));
 
     const status = readStatus(data);
     switch (status) {
@@ -197,16 +201,24 @@ export async function createOwnProfile(input: {
  * A unique violation is therefore the SUCCESS path on a retry, not a failure.
  * The insert is per row so that one already-present record cannot mask a second
  * one that is genuinely missing.
+ *
+ * `policyTypes` restricts the insert to the rows a reconciliation read proved
+ * missing, so a row that already landed is not sent again. Omitted, every required
+ * row is inserted — the first-attempt path, where nothing can exist yet.
  */
 export async function recordPolicyAcceptances(input: {
   userId: string;
+  policyTypes?: readonly PolicyType[];
 }): Promise<ServiceResult<null>> {
   const client = getSupabaseClient();
   if (client === null) {
     return fail(errorFor('SERVER_UNAVAILABLE', { detail: 'db:policy_acceptances:unconfigured' }));
   }
 
-  for (const acceptance of requiredPolicyAcceptances()) {
+  const wanted = input.policyTypes;
+  const rows = requiredPolicyAcceptances().filter((r) => wanted === undefined || wanted.includes(r.policyType));
+
+  for (const acceptance of rows) {
     try {
       const { error } = await client.from('policy_acceptances').insert({
         user_id: input.userId,
@@ -214,7 +226,8 @@ export async function recordPolicyAcceptances(input: {
         policy_version: acceptance.policyVersion,
       });
       if (error !== null && !isUniqueViolation(error)) {
-        return fail(mapPostgrestError(error, `db:policy_acceptances:${acceptance.policyType}`));
+        // A lost reply is an unknown outcome: the row may have been written.
+        return fail(mapWriteError(error, `db:policy_acceptances:${acceptance.policyType}`));
       }
     } catch (thrown) {
       return fail(mapThrownWrite(thrown, `db:policy_acceptances:${acceptance.policyType}`));
@@ -235,21 +248,35 @@ export async function recordPolicyAcceptances(input: {
 export async function hasAllRequiredPolicyAcceptances(input: {
   userId: string;
 }): Promise<ServiceResult<boolean>> {
+  const missing = await missingPolicyAcceptances(input);
+  return missing.ok ? ok(missing.data.length === 0) : missing;
+}
+
+/**
+ * The required policy types this account has NOT yet accepted at the required
+ * version — the authoritative read registration reconciles against.
+ */
+export async function missingPolicyAcceptances(input: {
+  userId: string;
+}): Promise<ServiceResult<PolicyType[]>> {
   const client = getSupabaseClient();
   if (client === null) {
     return fail(errorFor('SERVER_UNAVAILABLE', { detail: 'db:policy_acceptances:unconfigured' }));
   }
 
-  const required = requiredPolicyAcceptances();
   try {
     const { data, error } = await client
       .from('policy_acceptances')
       .select('policy_type, policy_version')
       .eq('user_id', input.userId);
-    if (error !== null) return fail(mapPostgrestError(error, 'db:policy_acceptances:select'));
+    if (error !== null) return fail(mapReadError(error, 'db:policy_acceptances:select'));
 
     const present = new Set((data ?? []).map((row) => `${row.policy_type}|${row.policy_version}`));
-    return ok(required.every((r) => present.has(`${r.policyType}|${r.policyVersion}`)));
+    return ok(
+      requiredPolicyAcceptances()
+        .filter((r) => !present.has(`${r.policyType}|${r.policyVersion}`))
+        .map((r) => r.policyType),
+    );
   } catch {
     return fail(errorFor('NETWORK_UNAVAILABLE', { detail: 'db:policy_acceptances:select:threw' }));
   }

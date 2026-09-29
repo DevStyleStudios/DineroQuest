@@ -44,6 +44,7 @@ function happyDeps(overrides: Partial<RegistrationDeps> = {}): RegistrationDeps 
     createOwnProfile: jest.fn(async () => ok('created' as const)),
     recordPolicyAcceptances: jest.fn(async () => ok(null)),
     hasAllRequiredPolicyAcceptances: jest.fn(async () => ok(true)),
+    missingPolicyAcceptances: jest.fn(async () => ok([])),
     getOwnProfile: jest.fn(async () =>
       ok({ userId: USER_ID, displayName: 'Ana', language: 'es' as const }),
     ),
