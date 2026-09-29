@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -51,7 +52,10 @@ describe('environment files declare names without values', () => {
   });
 
   it('has no committed .env file', () => {
-    expect(existsSync(join(ROOT, '.env'))).toBe(false);
+    // A local `.env` is expected (README, Environment); section 13.5 forbids
+    // committing it, so assert on what git tracks, not on what is on disk.
+    const tracked = execFileSync('git', ['ls-files', '--', '.env'], { cwd: ROOT, encoding: 'utf8' });
+    expect(tracked.trim()).toBe('');
   });
 });
 
