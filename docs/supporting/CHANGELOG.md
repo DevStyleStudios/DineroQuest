@@ -52,3 +52,23 @@
   stack. None of that is device, two-account, accessibility, localization, content-review, or
   privacy-review evidence, all of which require a named human. No capability status changed. The
   Copy Deck strings added for this step have had no bilingual or content review.
+- Slice 01 Step 4 — seed the single reviewed bilingual lesson. The single seeded lesson,
+  `budgeting-101`, remains the only lesson and is delivered only through `supabase/seed.sql`.
+  It was revised to `content_version` 2 (lesson and all three questions): correct answers no
+  longer all sit at option index 0; the 50/30/20 guideline is stated against after-tax income;
+  the credit-card consequence is qualified; a few English institutional terms (`lease`,
+  `take-home pay`, `balance`, `interest`) appear in the Spanish explanations. Question
+  identifiers are now fixed, so `supabase db reset` reproduces the lesson row for row (two
+  consecutive resets produced the same content fingerprint, `6b6f468e974f5e58a9b375113bb94d04`).
+  A fourth pgTAP suite, `04_seed_lesson.test.sql` (48 assertions), asserts on the shipped lesson:
+  structure, bilingual completeness, version relationships, learner-safe reads for `anon` and
+  `authenticated`, answer-key protection, a perfect completion and a terminal first-wrong attempt
+  driven by the real content, and exclusion once the lesson or its unit is withdrawn. No
+  migration, schema, RLS policy, RPC, or application code changed; `app/(tabs)/learn.tsx` is
+  still the Step 3 placeholder.
+- **Step 4 review status.** The lesson was drafted and revised by Claude Code from no external
+  source. Hector Davila approved `content_version` 2 on 2026-09-29 01:13 (local time) as the
+  internal development-only financial-content and bilingual reviewer named by `DQ-DEC-006`,
+  against content fingerprint `6b6f468e974f5e58a9b375113bb94d04`; the record is in the
+  `supabase/seed.sql` header. External financial-content and bilingual review (`OA-004`) has not
+  been performed and is required before any beta build. No capability status changed.

@@ -45,6 +45,11 @@ The current implementation boundary is `DQ-DEC-006`.
   `DQ-SCR-003` onboarding, `DQ-SCR-004` account access, `DQ-SCR-005`
   registration through the `create_own_profile` RPC, `DQ-SCR-006` sign-in, and
   the protected route group whose guard enforces `DQ-STATE-128`.
+- **Step 4** — the seeded Budgeting lesson revised to `content_version` 2 with
+  fixed identifiers, and a fourth pgTAP suite that asserts on the lesson the
+  seed actually ships. The Product Owner's internal development-only review is
+  recorded in the `supabase/seed.sql` header; external financial-content and
+  bilingual review (`OA-004`) has not happened.
 
 ## What does not exist yet
 
@@ -75,7 +80,7 @@ The database suites need the local Supabase stack, which CI does not have:
 ```bash
 npx supabase start
 npx supabase db reset      # apply every migration and the seed from zero
-npx supabase test db       # the three pgTAP suites
+npx supabase test db       # the pgTAP suites
 npm run db:types           # regenerate src/types/database.ts after a migration
 ```
 

@@ -10,6 +10,8 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-004` | 2026-09-11 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Documentation only: record approved positioning decision `DQ-DEC-007` and update public-positioning language in `01_PRODUCT_CHARTER.md`, `09_DESIGN_SYSTEM.md`, and `COPY_DECK.md`. Explicitly not authorized: any application, database, migration, test, or deployment change. | Completed within scope. `DQ-DEC-007` recorded; Charter v0.3, Design System v0.3, and Copy Deck v0.2 updated and linked to it. No code, migration, test, or configuration file touched. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. No checks run beyond a diff review; the change is Markdown only. |
 | `DQ-AI-005` | 2026-09-19 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Repair the existing Slice 01 Step 2 pgTAP harness only. Explicitly not authorized: application code, schema, migrations, seed data, RLS policies, RPC behaviour, scope, capability statuses, or any remote service. Step 3 not authorized. | Completed within scope. The two suites that aborted before their assertions now run. Only `supabase/tests/00_helpers.sql`, `02_rls_negative.test.sql`, and `03_controlled_operations.test.sql` changed; no migration, seed, policy, RPC, or application file was touched. Step 3 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt from zero by `supabase db reset`: all four migrations and `seed.sql` applied; `supabase test db` **PASS, exit 0, 107/107 assertions** (`00` 6, `01` 50, `02` 21, `03` 30). Also `tsc --noEmit` pass, `eslint .` pass, `jest` 13/13 pass. Local only: no remote project was contacted, and no capability status was changed. |
 | `DQ-AI-006` | 2026-09-19 | Claude Code (Opus 5) | `slice-01/step-1-environment` | Slice 01 Step 3 only: language selection and persistence; onboarding and account registration through the approved `create_own_profile` RPC; sign-in and session-resolution behaviour; privacy-safe protected-route clearing. Explicitly not authorized: Step 4 or later; any schema, migration, seed, RLS, RPC, or test-harness change; scope; capability statuses; the public website; any remote Supabase service; analytics; EAS; release configuration. | Completed within scope. Nine routes, a typed service layer, the section 10.1 error taxonomy, a bilingual copy resource, design tokens, six shared components, and five new automated suites. The learning path and the lesson loop were not built. Step 4 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **89/89**); `npm run bundle:check` pass (Android bundle); `supabase db reset` + `supabase test db` still **107/107**; a local script against the running local stack passed **24/24**. No remote service contacted. **No capability status changed.** |
+| `DQ-AI-007` | 2026-09-28 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Environment only: bring the local Supabase stack and a local `.env` to the state a physical iPhone in Expo Go needs to reach Step 3 registration. Explicitly not authorized: product, schema, RLS, copy, or scope changes; any commit or push; any firewall change. | Local stack started; `.env` created from `.env.example` (git-ignored, anon key only, LAN URL). One tracked file changed to make `npm run check` pass on a configured machine (see note). A Windows Firewall block rule on Docker's backend was reported to the owner, not changed. | **Not committed.** Local checks: `npm run check` pass (`jest` 89/89 after the fix); `bundle:check` pass; `supabase test db` 107/107. |
+| `DQ-AI-008` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 4 only: seed exactly one reviewed bilingual published lesson through the approved content path and record its source and review status truthfully. Explicitly not authorized: Step 5, the learning path or lesson UI, more curriculum, an authoring interface, schema/RLS/RPC changes, capability-status changes, push. | Completed within scope after owner review. Seed revised to `content_version` 2 with fixed identifiers; new pgTAP suite `04_seed_lesson.test.sql` (48 assertions). The session first stopped for review, because the handoff's Step 4 requires a *reviewed* lesson and `DQ-DEC-006` names Hector Davila as that reviewer; he approved `content_version` 2 on 2026-09-29 01:13 (local time). External review (`OA-004`) not performed. Step 5 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt by `supabase db reset`: `supabase test db` **155/155** (`00` 6, `01` 50, `02` 21, `03` 30, `04` 48); `npm run check` pass (`jest` 89/89); `bundle:check` pass; two consecutive resets produced the same content fingerprint. A deliberate-corruption probe made `04` fail 19/48 before the database was reset clean. |
 
 ## Session notes
 
@@ -315,3 +317,71 @@ owner and this session also left alone. "Spanish-first" product-position wording
 to `127.0.0.1:54321`. No key, password, token, or populated `.env` was committed, and no `.env`
 exists in the repository. `supabase/config.toml` still contains no project reference or credential.
 No EAS, analytics, store, or release configuration was created or changed.
+
+### `DQ-AI-007` — Local environment for physical-device testing
+
+**Tracked file changed, uncommitted, flagged for approval.** The Step 1 guard
+`has no committed .env file` in `tests/unit/repository-boundaries.test.ts` checked whether `.env`
+existed on disk, so it failed on any machine configured the way `README.md` instructs. It now
+asserts that git does not track `.env` (`git ls-files -- .env` is empty), which is what its name
+and `06_ARCHITECTURE.md` section 13.5 state. In CI a committed `.env` is still caught.
+
+**Also uncommitted, not written by this session.** `.gitignore` gained an `expo-env.d.ts` block
+generated by the Expo CLI when the owner ran `expo start`.
+
+**Owner action reported.** Windows Firewall holds inbound *Block* rules for
+`com.docker.backend.exe` on the Private profile, which would stop a phone reaching the local
+Supabase API on port 54321. The narrowest fix was given to the owner; no firewall change was made.
+Registration from the iPhone subsequently created one local account, which `DQ-AI-008`'s
+`supabase db reset` removed.
+
+### `DQ-AI-008` — Slice 01 Step 4
+
+**Source search.** No approved lesson draft, educational source, terminology list, or human
+review record exists in the repository. `DQ-CAP-003` acceptance criterion 2 requires a documented
+terminology list; none exists and none was invented. The only lesson source is the Step 2 fixture
+Claude Code wrote, so the Step 4 lesson is that fixture, revised. It cites no external source.
+
+**Why the content was revised, and why the version was bumped.** In `content_version` 1 every
+correct answer was option index 0, so the lesson could be passed without reading it and a client
+that always submitted 0 would look correct. The 50/30/20 explanation did not say the percentages
+apply to after-tax income, and the credit-card consequence was stated without its condition.
+Because moving correct answers changes answer validity, the lesson and its questions went to
+`content_version` 2 rather than being edited in place (`DQ-CAP-023`). The unit's text did not
+change and stays at version 1. The lesson id, unit, order, title, description, and question count
+did not change. Question ids are now fixed literals rather than `gen_random_uuid()`, so a reset
+reproduces identical rows.
+
+**Mechanism.** `supabase/seed.sql` remains the single source of lesson content
+(`06_ARCHITECTURE.md` section 14.5). No migration was needed or written, so
+`MIGRATION_LEDGER.md` is not affected. No client-side lesson text exists.
+
+**The governance boundary, and how it was cleared.** `CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md`
+section 6 item 4 requires a *reviewed* lesson; `11_TEST_STRATEGY.md` section 5.4 and the Copy Deck
+require named-human review before lesson content enters a build; `DQ-DEC-006` names Hector Davila
+as the internal development-only reviewer for this fixture. AI drafting and AI self-review are not
+that review, so the session stopped with the work uncommitted and presented an approval packet.
+Hector Davila then approved `content_version` 2 on 2026-09-29 01:13 (local time, as he stated it),
+including six named judgment calls: "renta" over "alquiler", the parenthesized English terms,
+after-tax framing of 50/30/20, one explanation serving both feedback outcomes, three questions,
+and the variation disclosures in questions 1 and 3. The approval is recorded in the
+`supabase/seed.sql` header against the content fingerprint
+`6b6f468e974f5e58a9b375113bb94d04` (md5 over the unit row, the lesson row without its
+timestamps, and the three question rows). It is an internal development-only review: it does
+not satisfy `OA-004`, `DQ-CAP-003` criterion 4, or `DQ-CAP-038` criterion 2, and the lesson must
+not reach an external tester, beta, or release build. The lesson is published in the local
+development database only.
+
+**Left out of the Step 4 commit on purpose.** The `DQ-AI-007` test fix and the Expo-generated
+`.gitignore` block remain uncommitted working-tree changes: neither is Step 4 work, and neither
+was approved for commit.
+
+**Verification boundary.** The 48 new assertions prove structure, completeness, version
+relationships, access control, and contract behaviour against the seeded rows on a local stack.
+They do not prove financial accuracy, natural Spanish or English, or terminology consistency.
+**No capability status in `05_FEATURE_LEDGER.md` was changed.**
+
+**Documentation defects reported, not corrected.** `MIGRATION_LEDGER.md` still says no migration
+has executed, which has been false since `DQ-AI-005`; its status columns are the owner's.
+"Spanish-first" wording remains in the files listed under `DQ-DEC-007`, including section 5 of the
+handoff.
