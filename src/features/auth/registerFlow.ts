@@ -56,6 +56,11 @@ export type RegistrationDeps = {
   /** Authoritative read of the required policy rows not yet recorded. */
   missingPolicyAcceptances: (input: { userId: string }) => Promise<ServiceResult<PolicyType[]>>;
   getOwnProfile: (userId: string) => Promise<ServiceResult<OwnProfile | null>>;
+  /**
+   * Used only by reconciliation, as the non-creating account check after an
+   * uncertain `signUp` (see `reconcileRegistration`).
+   */
+  signIn: (input: { email: string; password: string }) => Promise<ServiceResult<{ userId: string }>>;
 };
 
 export type RegistrationOutcome =
@@ -76,7 +81,16 @@ export type RegistrationOutcome =
    * `DQ-STATE-072`. The outcome is genuinely unknown. The surface must not offer
    * a plain retry; it offers reconciliation.
    */
-  | { kind: 'outcomeUnknown'; error: AppError };
+  | { kind: 'outcomeUnknown'; error: AppError }
+  /**
+   * `DQ-STATE-071`, reached only by reconciliation. After an uncertain `signUp`
+   * there was no session, and the authoritative account check — signing in with
+   * the details still in the form — found no account those details open. So no
+   * account exists that this learner can use with them, and a new submission is
+   * safe. Deliberately worded (see copy) so it neither claims an account was
+   * created nor says whether the email address has one.
+   */
+  | { kind: 'accountNotConfirmed' };
 
 const DUPLICATE_EMAIL_FIELD_ERROR: FieldError = {
   field: 'email',
@@ -158,28 +172,67 @@ export async function runRegistration(
  * acts on the answer, which is what `DQ-FLOW-004` means by reconciling before
  * another account-creation request is made.
  *
- * A resolved session means the account exists and the remaining steps can finish —
- * in `resume` mode, which READS the profile and the consent records first and writes
- * only what those reads prove missing. A write whose reply was lost is therefore
- * confirmed by a read, never sent again blindly. No session means this client cannot tell whether an account was
- * created, so the learner is routed to sign-in — where finding out costs nothing
- * and cannot create a duplicate. It is deliberately NOT reported as "no account
- * was created", which would be a claim this code cannot support.
+ * 1. A resolved session means the account exists and the remaining steps can
+ *    finish — in `resume` mode, which READS the profile and the consent records first
+ *    and writes only what those reads prove missing. A write whose reply was lost is
+ *    therefore confirmed by a read, never sent again blindly.
+ *
+ * 2. No session. After an uncertain `signUp` this is expected either way: when the
+ *    reply is lost, the session tokens it carried are lost with it, whether or not
+ *    the account was created. So the absence of a session proves nothing, and saying
+ *    "your account was created" (or that it was not) would be a guess. `DQ-FLOW-004`
+ *    says how to find out: "Reconcile by checking whether the account or registration
+ *    transaction was accepted", and "If the account already exists after an uncertain
+ *    response, the learner proceeds through sign-in or safe session restoration". The
+ *    check is a sign-in with the email and password still held by the active form
+ *    (`DQ-FLOW-004` allows the password "for the active registration context"). It
+ *    creates nothing, and it reveals nothing the sign-in screen does not: it answers
+ *    only whether these exact details open an account, never whether the email
+ *    address has one.
+ *      - It signs in → the account exists; registration finishes in `resume` mode.
+ *      - Invalid credentials → no account these details open; `accountNotConfirmed`,
+ *        after which a new submission is safe (a duplicate address is still caught by
+ *        `signUp` itself, with the same non-committal reply as always).
+ *      - Anything else (rate limit, network, server) → still unknown.
+ *
+ * Offline, or a session read that fails, leaves the outcome unknown too: returning a
+ * failure there would re-enable a plain submit, which could send a second
+ * account-creation request before this one was reconciled.
  */
 export async function reconcileRegistration(
   deps: RegistrationDeps,
   input: RegistrationInput,
 ): Promise<RegistrationOutcome> {
   if (deps.isOffline()) {
-    return { kind: 'failed', error: errorFor('OFFLINE', { detail: 'register:reconcile:offline' }) };
+    return { kind: 'outcomeUnknown', error: errorFor('OFFLINE', { detail: 'register:reconcile:offline' }) };
   }
 
   const session = await deps.getCurrentSession();
-  if (!session.ok) return { kind: 'failed', error: session.error };
-  if (session.data.kind === 'none') return { kind: 'sessionUnavailable' };
+  if (!session.ok) return { kind: 'outcomeUnknown', error: session.error };
 
   const displayName = input.displayName.trim();
-  return finishRegistration(deps, session.data.userId, displayName, input.language, 'resume');
+  if (session.data.kind === 'authenticated') {
+    return finishRegistration(deps, session.data.userId, displayName, input.language, 'resume');
+  }
+
+  const validated = validateRegistration(input);
+  if (!validated.valid) {
+    // The form changed after the uncertain submit and no longer holds usable
+    // details, so the check cannot run. Still unknown; nothing is sent.
+    return {
+      kind: 'outcomeUnknown',
+      error: errorFor('UNKNOWN', { detail: 'register:reconcile:form_changed', outcomeKnown: false }),
+    };
+  }
+
+  const check = await deps.signIn({ email: validated.value.email, password: validated.value.password });
+  if (check.ok) {
+    return finishRegistration(deps, check.data.userId, validated.value.displayName, input.language, 'resume');
+  }
+  if (check.error.code === 'INVALID_CREDENTIALS') return { kind: 'accountNotConfirmed' };
+  // The check itself did not answer. The error is kept so a rate limit can be
+  // stated as one (`DQ-STATE-091`); the outcome stays unknown either way.
+  return { kind: 'outcomeUnknown', error: check.error };
 }
 
 /**

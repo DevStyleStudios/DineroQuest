@@ -20,6 +20,7 @@ import {
   hasAllRequiredPolicyAcceptances,
   missingPolicyAcceptances,
   recordPolicyAcceptances,
+  signIn,
   signUp,
 } from '@/services/auth';
 import { getOwnProfile } from '@/services/profile';
@@ -73,6 +74,7 @@ export function useRegister(): RegisterState & {
       hasAllRequiredPolicyAcceptances,
       missingPolicyAcceptances,
       getOwnProfile,
+      signIn,
     }),
     [],
   );

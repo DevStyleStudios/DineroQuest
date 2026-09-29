@@ -176,6 +176,19 @@ variables.
 | `DQ-SCR-015.backToPath` | Volver a mi camino | Back to my path |
 | `DQ-SCR-016.check` | Comprobar de nuevo | Check again |
 
+## Proposed addition — registration uncertainty (`DQ-AI-011`) · PENDING OWNER APPROVAL
+
+Written by Claude Code for the uncertain account-creation recovery on
+`DQ-SCR-005`. Shown only after the account check (a sign-in with the details
+still in the form) found no account those details open. Deliberately neutral: it
+does not say an account was created, and it does not say whether the email
+address has an account. No bilingual or content review by a named human.
+The registration surface's check action reuses `DQ-SCR-016.check`.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `DQ-STATE-071` registration not confirmed | No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo. | We couldn’t confirm an account with these details. You can try creating it again. |
+
 ## Copy governance
 
 Every use must link to the associated `DQ-SCR-###` / `DQ-STATE-###` entry in `10_DESIGN_HANDOFF.md`. Financial lesson prompts, answer choices, explanations, and localized terms require content review under DQ-CAP-038 before they enter a build. No machine-only translation is production-ready.

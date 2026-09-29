@@ -127,6 +127,7 @@ function depsOver(db: FakeDatabase): RegistrationDeps & { signUp: jest.Mock } {
     hasAllRequiredPolicyAcceptances,
     missingPolicyAcceptances,
     getOwnProfile,
+    signIn: jest.fn(async () => ok({ userId: USER_ID })),
   };
 }
 

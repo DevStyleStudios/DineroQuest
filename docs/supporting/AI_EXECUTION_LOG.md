@@ -14,6 +14,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-008` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 4 only: seed exactly one reviewed bilingual published lesson through the approved content path and record its source and review status truthfully. Explicitly not authorized: Step 5, the learning path or lesson UI, more curriculum, an authoring interface, schema/RLS/RPC changes, capability-status changes, push. | Completed within scope after owner review. Seed revised to `content_version` 2 with fixed identifiers; new pgTAP suite `04_seed_lesson.test.sql` (48 assertions). The session first stopped for review, because the handoff's Step 4 requires a *reviewed* lesson and `DQ-DEC-006` names Hector Davila as that reviewer; he approved `content_version` 2 on 2026-09-29 01:13 (local time). External review (`OA-004`) not performed. Step 5 not begun. | Single commit on `slice-01/step-1-environment` with `Assisted-by: Claude Code`; hash in the session report. Local checks on a stack rebuilt by `supabase db reset`: `supabase test db` **155/155** (`00` 6, `01` 50, `02` 21, `03` 30, `04` 48); `npm run check` pass (`jest` 89/89); `bundle:check` pass; two consecutive resets produced the same content fingerprint. A deliberate-corruption probe made `04` fail 19/48 before the database was reset clean. |
 | `DQ-AI-009` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Resolve the two `DQ-AI-007` leftovers in a separate commit, then Slice 01 Step 5 only: path → lesson → select → deliberate submit → server feedback → terminal first-wrong with immediate retry, or perfect completion → reconciled path, with the loading, definite-error, uncertain-outcome, offline, unavailable-content, accessibility, large-text, dark-mode, and reduced-motion treatments those screens need. Explicitly not authorized: more lessons, XP, levels, badges, streak UI, refills, analytics, profile/settings, password recovery, production configuration, Step 6 as a work package, push. | Completed within scope. Leftovers committed as `29257ee`. Step 5: six screens and two route layouts, a lesson service layer, a server-mirroring lesson reducer and controller, account-scoped path reads, pending-reconciliation handling, three new shared components, 27 proposed Copy Deck entries, six new test suites. No migration, seed, RLS, or RPC change. Step 6 not begun. | Two commits on `slice-01/step-1-environment`, both with `Assisted-by: Claude Code`; hashes in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **151/151**); typecheck also passes without generated route types, as in CI; `npm run bundle:check` pass; `supabase db reset` + `supabase test db` **155/155**; a local 28-check script against the running stack **28/28**. Three deliberately planted defects were each caught by the new suites. |
 | `DQ-AI-010` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the Step 3 registration lost-reply defect reported in `DQ-AI-009`, with a regression test; prepare a product-direction note and a Copy Deck review for the owner; record the owner's informal device observation accurately. Explicitly not authorized: Step 6 or 7, lesson content changes, capability-status changes, new scope (XP, streaks, hearts, refills, leagues, badges, animations, curriculum), push. | Completed within scope. Registration writes now classify a lost reply as an unknown outcome; reconciliation reads the profile and consent records first and writes only what is missing. Direction note and copy review delivered in the session report for owner review; nothing in them was implemented or approved. The owner's observation is recorded as informal, not as device QA. | Fix: one commit with `Assisted-by: Claude Code`; hash in the session report. The new regression suite failed 5/6 against the unfixed code and passes 6/6 after. Local checks: `npm run check` pass (`jest` **157/157**); `npm run bundle:check` pass; `supabase test db` **155/155** (no reset — the owner's local account was preserved); an uncommitted 10-check registration script against the local stack **10/10**, its two scratch accounts then deleted by email pattern. |
+| `DQ-AI-011` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the uncertain `signUp` outcome reported in `DQ-AI-010` with neutral bilingual copy and regression tests; apply the Product Owner's copy decisions of 2026-09-29 to the Copy Deck and UI. Explicitly not authorized: Step 6 or 7, lesson content, capability-status changes, recording specialist review, push. | Completed within scope in two commits: the authentication fix, then the copy changes. | Both commits carry `Assisted-by: Claude Code`; hashes in the session report. Checks are listed in the session notes. |
 
 ## Session notes
 
@@ -551,3 +552,53 @@ unable to read the first account's consent rows. No full `db reset` was run, bec
 owner's local account exists; the two scratch accounts were deleted by email pattern and
 the owner's account was left in place. Nothing here is device, two-account, or
 accessibility evidence.
+
+### `DQ-AI-011` — Uncertain `signUp` recovery; Product Owner copy decisions
+
+**The defect, reproduced before it was fixed.** When Supabase received the
+account-creation request and the reply was lost: (1) auth-js returned an
+`AuthRetryableFetchError` VALUE with status 0, which `mapAuthError` classified as a
+known `UNKNOWN`, i.e. a definite failure with a plain retry; and (2) once treated as
+unknown, reconciliation found no session and routed to sign-in under
+`DQ-STATE-074` "Your account was created", which it could not know. After a lost reply
+there is no session either way, because the reply carried the session. The new suite
+`tests/unit/registration-uncertain-signup.test.ts` failed 7 of 13 against the committed
+code and passes 13 of 13 after the fix.
+
+**The recovery, and why it needed no new product decision.** `DQ-FLOW-004` already
+specifies it: "Reconcile by checking whether the account or registration transaction
+was accepted", and "If the account already exists after an uncertain response, the
+learner proceeds through sign-in or safe session restoration"; it allows the password
+"for the active registration context". Reconciliation now (1) reads the session and, if
+one exists, finishes registration by reads first (`DQ-AI-010`); otherwise (2) checks
+the account by signing in with the email and password still in the form. That creates
+nothing and reveals nothing the sign-in screen does not. Signed in → registration
+finishes. Invalid credentials → `accountNotConfirmed`: the neutral message below, and a
+new submission is enabled again. A rate limit, a network failure, a failed session
+read, or being offline → still unknown, with only another check offered. `signUp` is
+never repeated automatically, and reconciliation no longer routes to the "account
+created" notice. The notice remains only for its true case: `signUp` succeeded with no
+session (email confirmation enabled). The registration screen runs one check
+immediately after an uncertain submit (`08` section 8.2), so the existing "We're
+checking what happened" message is accurate. Its check button now reads "Comprobar de
+nuevo / Check again" instead of "Try again".
+
+`mapAuthError` treats a `signUp` transport failure (status 0) or a 504 as
+`TIMEOUT_OUTCOME_UNKNOWN`; a 500 the server answered stays a known failure. Sign-in
+classification is unchanged. Profile, consent, Auth-metadata, account-isolation, and
+session-resolution behaviour are unchanged. Two Step 3 test expectations were changed
+deliberately and are named in the suite: reconciliation with no session no longer
+returns `sessionUnavailable`, and offline reconciliation stays unknown rather than
+failed, because a failure would re-enable a plain submit before reconciliation.
+
+New copy, pending owner approval: `state.071.registrationNotConfirmed` — "No pudimos
+confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo." / "We couldn’t
+confirm an account with these details. You can try creating it again."
+
+**Auth verification.** `npm run check` 170/170 at the auth commit; `bundle:check` pass;
+an uncommitted 7-check script against the local stack 7/7. It covered: a created
+account with the session dropped recovers and finishes with a profile and both consent
+rows; details that were never registered give `accountNotConfirmed` and create no
+session or account; and an existing address with different details gives the same
+neutral outcome. The script's accounts were then deleted by email pattern; the owner's
+local account was left in place.

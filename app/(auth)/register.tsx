@@ -111,14 +111,19 @@ export default function RegisterScreen(): ReactNode {
       // surface does not navigate into the protected group itself.
       await adoptAccountLanguage(outcome.language);
     }
+
+    if (outcome.kind === 'outcomeUnknown') {
+      // `08_DATA_FRESHNESS_CONTRACT.md` section 8.2: one authoritative check
+      // immediately after the uncertain response. Never a resend.
+      await onReconcile();
+    }
   };
 
   const onReconcile = async (): Promise<void> => {
     const outcome = await register.reconcile(input);
-    if (outcome.kind === 'sessionUnavailable') {
-      router.replace('/(auth)/sign-in?notice=account-created');
-      return;
-    }
+    // Reconciliation never routes to sign-in with the "account created" notice: it
+    // either confirms the account (and finishes registration), confirms no account
+    // these details open, or stays unknown. See `reconcileRegistration`.
     if (outcome.kind === 'registered') await adoptAccountLanguage(outcome.language);
   };
 
@@ -157,7 +162,7 @@ export default function RegisterScreen(): ReactNode {
             // account, which `DQ-FLOW-004` forbids. This action performs an
             // authoritative read instead.
             <Button
-              label={t('shared.retry')}
+              label={t('scr016.check')}
               loadingLabel={t('state.005.submitting')}
               loading={submitting}
               onPress={() => void onReconcile()}
@@ -213,9 +218,22 @@ export default function RegisterScreen(): ReactNode {
 
       {outcome !== null && outcome.kind === 'outcomeUnknown' ? (
         <StatusMessage
-          message={t('state.072.outcomeUnknown')}
+          // A rate-limited check is stated as one (`DQ-STATE-091`); the outcome is
+          // still unknown and the only action offered is another check.
+          message={t(outcome.error.code === 'RATE_LIMITED' ? 'state.091.rateLimited' : 'state.072.outcomeUnknown')}
           tone="uncertain"
           testID="register-uncertain"
+        />
+      ) : null}
+
+      {/* Reached only after the account check found no account these details open.
+          Neutral by design: it neither says an account was created nor whether the
+          email address has one. A new submission is enabled again. */}
+      {outcome !== null && outcome.kind === 'accountNotConfirmed' ? (
+        <StatusMessage
+          message={t('state.071.registrationNotConfirmed')}
+          tone="info"
+          testID="register-not-confirmed"
         />
       ) : null}
 

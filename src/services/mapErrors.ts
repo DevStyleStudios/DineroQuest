@@ -45,6 +45,23 @@ export function mapAuthError(error: AuthError, intent: 'signUp' | 'signIn'): App
     return errorFor('RATE_LIMITED', { detail: `auth:${intent}:rate_limited` });
   }
 
+  if (
+    intent === 'signUp' &&
+    ((error.name === 'AuthRetryableFetchError' && status === 0) || status === 504)
+  ) {
+    // The account-creation request may have reached the server. auth-js reports a
+    // dead transport as an `AuthRetryableFetchError` VALUE with status 0 (not a
+    // throw), and a 504 means a gateway gave up on an upstream that may still have
+    // acted. Either way the outcome is unknown (`DQ-STATE-072`) and registration
+    // must reconcile before another account-creation request (`DQ-FLOW-004`).
+    // Sign-in is deliberately excluded: repeating a sign-in cannot create anything,
+    // and its reconciliation would misreport a network fault as bad credentials.
+    return errorFor('TIMEOUT_OUTCOME_UNKNOWN', {
+      detail: `auth:signUp:${status === 0 ? 'transport' : 'http_504'}`,
+      outcomeKnown: false,
+    });
+  }
+
   if (intent === 'signUp' && (code === 'user_already_exists' || code === 'email_exists')) {
     // DQ-CAP-004 acceptance criterion 5: reported without leaking whether the
     // existing account belongs to anyone in particular. The copy for this code

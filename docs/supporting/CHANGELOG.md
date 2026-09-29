@@ -108,3 +108,9 @@
   metadata change. A related `signUp` misclassification in auth-js was found and reported
   for an owner decision, not changed. The owner's informal "Step 5 appeared fine" iPhone
   observation is recorded as informal only; no capability status changed.
+- Uncertain account creation (`DQ-AI-011`) — when the account-creation reply is lost, registration
+  no longer reports a definite failure or claims "Your account was created". It reconciles as
+  `DQ-FLOW-004` specifies: a session read, then a sign-in check with the details still in the form,
+  which creates nothing. Signed in → registration finishes; no account those details open → a
+  neutral message and a new submission is allowed; anything else → still checking. `signUp` is never
+  repeated automatically. New copy pending owner approval. No capability status changed.

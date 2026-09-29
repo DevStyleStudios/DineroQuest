@@ -45,6 +45,7 @@ function happyDeps(overrides: Partial<RegistrationDeps> = {}): RegistrationDeps 
     recordPolicyAcceptances: jest.fn(async () => ok(null)),
     hasAllRequiredPolicyAcceptances: jest.fn(async () => ok(true)),
     missingPolicyAcceptances: jest.fn(async () => ok([])),
+    signIn: jest.fn(async () => ok({ userId: USER_ID })),
     getOwnProfile: jest.fn(async () =>
       ok({ userId: USER_ID, displayName: 'Ana', language: 'es' as const }),
     ),
@@ -338,22 +339,29 @@ describe('registration: uncertain outcome (DQ-CAP-004 acceptance criterion 6)', 
     expect(outcome.kind).toBe('registered');
   });
 
-  it('reconciliation with no session routes to sign-in rather than claiming no account exists', async () => {
+  it('reconciliation with no session never claims the account was created, and never calls signUp', async () => {
+    // Replaces the Step 3 expectation of `sessionUnavailable`, which routed to sign-in
+    // under the "Your account was created" notice — a claim reconciliation cannot make
+    // after a lost signUp reply (DQ-AI-011). The full recovery is covered in
+    // registration-uncertain-signup.test.ts.
     const deps = happyDeps({ getCurrentSession: jest.fn(async () => ok({ kind: 'none' as const })) });
 
     const outcome = await reconcileRegistration(deps, VALID_INPUT);
 
-    expect(outcome).toEqual({ kind: 'sessionUnavailable' });
+    expect(outcome.kind).not.toBe('sessionUnavailable');
     expect(deps.signUp).not.toHaveBeenCalled();
   });
 
-  it('reconciliation attempts nothing while offline', async () => {
+  it('reconciliation attempts nothing while offline, and stays in the checking flow', async () => {
+    // A definite failure here would re-enable a plain submit, i.e. a second
+    // account-creation request before this one was reconciled.
     const deps = happyDeps({ isOffline: () => true });
 
     const outcome = await reconcileRegistration(deps, VALID_INPUT);
 
-    expect(outcome.kind).toBe('failed');
+    expect(outcome.kind).toBe('outcomeUnknown');
     expect(deps.getCurrentSession).not.toHaveBeenCalled();
+    expect(deps.signIn).not.toHaveBeenCalled();
   });
 });
 

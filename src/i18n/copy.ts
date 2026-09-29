@@ -52,6 +52,7 @@ export type CopyKey =
   | 'state.071.invalidCredentials'
   | 'state.071.answerNotRecorded'
   | 'state.071.completionNotRecorded'
+  | 'state.071.registrationNotConfirmed'
   | 'state.072.outcomeUnknown'
   | 'state.072.stillChecking'
   | 'state.073.alreadyRecorded'
@@ -167,6 +168,8 @@ const es: Record<CopyKey, string> = {
   'state.071.answerNotRecorded': 'Tu respuesta no se registró. Puedes enviarla de nuevo.',
   'state.071.completionNotRecorded':
     'No pudimos registrar tu lección. Nada cambió. Inténtalo de nuevo.',
+  'state.071.registrationNotConfirmed':
+    'No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo.',
   'state.072.outcomeUnknown':
     'Estamos verificando lo que pasó. No intentes enviarlo de nuevo todavía.',
   'state.072.stillChecking':
@@ -298,6 +301,8 @@ const en: Record<CopyKey, string> = {
     'We couldn’t sign you in with those details. Check them and try again.',
   'state.071.answerNotRecorded': 'Your answer wasn’t recorded. You can send it again.',
   'state.071.completionNotRecorded': 'We couldn’t record your lesson. Nothing changed. Try again.',
+  'state.071.registrationNotConfirmed':
+    'We couldn’t confirm an account with these details. You can try creating it again.',
   'state.072.outcomeUnknown': 'We’re checking what happened. Don’t submit it again yet.',
   'state.072.stillChecking':
     'We still can’t confirm your result. We’ll check again when you reopen the app or your connection returns.',
