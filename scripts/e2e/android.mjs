@@ -32,7 +32,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,8 +63,21 @@ const JAVA_HOME =
 const MAESTRO_HOME =
   firstExisting([process.env.MAESTRO_HOME, join(homedir(), '.maestro', 'maestro')]) ?? join(homedir(), '.maestro', 'maestro');
 const JAVA = firstExisting([join(JAVA_HOME, 'bin', 'java.exe'), join(JAVA_HOME, 'bin', 'java')]) ?? 'java';
+// Maestro copies the installed app's APK (Expo Go, about 200 MB) into Java's temp
+// directory on each launch and never deletes it; with the system temp directory that
+// filled the C: drive (`DQ-AI-014`). Its temp directory is therefore this git-ignored
+// folder beside the evidence, emptied after every Maestro run.
+const MAESTRO_TMP = join(ROOT, 'e2e-evidence', '.maestro-tmp');
+mkdirSync(MAESTRO_TMP, { recursive: true });
 function maestroCommand(maestroArgs) {
-  return [JAVA, ['--enable-native-access=ALL-UNNAMED', '-classpath', join(MAESTRO_HOME, 'lib', '*'), 'maestro.cli.AppKt', ...maestroArgs]];
+  return [
+    JAVA,
+    ['--enable-native-access=ALL-UNNAMED', `-Djava.io.tmpdir=${MAESTRO_TMP}`, '-classpath', join(MAESTRO_HOME, 'lib', '*'), 'maestro.cli.AppKt', ...maestroArgs],
+  ];
+}
+function clearMaestroTmp() {
+  rmSync(MAESTRO_TMP, { recursive: true, force: true });
+  mkdirSync(MAESTRO_TMP, { recursive: true });
 }
 const DOCKER =
   firstExisting([
@@ -264,6 +277,7 @@ function strip(result) {
 
 function runMaestroOnce(flowFile, env, outputDir) {
   mkdirSync(outputDir, { recursive: true });
+  clearMaestroTmp();
   const processEnv = { ...MAESTRO_ENV };
   const envArgs = [];
   for (const [key, value] of Object.entries(env)) {
@@ -288,6 +302,7 @@ function runMaestroOnce(flowFile, env, outputDir) {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
+  clearMaestroTmp();
   const log = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   writeFileSync(join(outputDir, 'maestro-output.txt'), log);
   // Maestro's summary line is "[Failed] <name> (<duration>) (<reason>)".
