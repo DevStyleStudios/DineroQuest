@@ -330,6 +330,19 @@ describe('lesson start (DQ-SCR-010)', () => {
     expect(screen.getByText('Your first budget')).toBeTruthy();
   });
 
+  it('opened offline, the unreadable lesson is explained as DQ-STATE-108, not as "no changes were sent"', async () => {
+    mockOffline = true;
+    mockLessonState = {
+      ...initialLessonState,
+      contentStatus: 'error',
+      contentError: { code: 'NETWORK_UNAVAILABLE', outcomeKnown: true } as LessonState['contentError'],
+    };
+    await show(LessonStartScreen);
+    expect(screen.getByText(en('state.108.offlineLesson'))).toBeTruthy();
+    expect(screen.queryByText(en('state.107.offlineWriteBlocked'))).toBeNull();
+    expect(screen.queryByTestId('lesson-start')).toBeNull();
+  });
+
   it('offline, starting is unavailable and nothing is started (DQ-STATE-108)', async () => {
     mockOffline = true;
     mockLessonState = { ...initialLessonState, content: CONTENT, contentStatus: 'ready' };

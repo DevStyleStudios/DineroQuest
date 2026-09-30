@@ -124,8 +124,11 @@ export default function LessonStartScreen(): ReactNode {
 
       {loadError !== null ? (
         <StatusMessage
-          message={t(lessonCopyKeyForErrorCode(loadError.code, 'lesson'))}
-          tone={statusToneForErrorCode(loadError.code)}
+          // Offline (observed, never inferred from the failure), the read could not
+          // happen, and `DQ-SCR-010`'s offline state is `DQ-STATE-108`: starting a
+          // lesson needs a connection. Online, the failure's own state is shown.
+          message={t(isOffline ? 'state.108.offlineLesson' : lessonCopyKeyForErrorCode(loadError.code, 'lesson'))}
+          tone={isOffline ? 'offline' : statusToneForErrorCode(loadError.code)}
           action={loadRetryable ? { label: t('shared.retry'), onPress: () => void actions.loadContent() } : undefined}
           testID="lesson-start-load-error"
         />
