@@ -18,7 +18,7 @@
  */
 
 import { router, Redirect } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -27,6 +27,7 @@ import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
 import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { announce } from '@/lib/a11y';
 import { completionNotRecordedCopyKey } from '@/i18n/copyForms';
@@ -42,6 +43,10 @@ export default function LessonCompleteScreen(): ReactNode {
   const { lessonId, state, actions } = useLessonSession();
 
   const confirmed = state.completion === 'confirmed' && state.completionResult?.thresholdMet === true;
+
+  // Focus lands on the result, not on whatever the pending surface left under it.
+  const titleRef = useRef<View | null>(null);
+  useAccessibilityFocus(titleRef, confirmed ? 'lesson-complete' : null);
 
   // `DQ-FLOW-013`: "Completion must be announced accessibly without relying on animation."
   useEffect(() => {
@@ -83,9 +88,9 @@ export default function LessonCompleteScreen(): ReactNode {
           >
             ✓
           </AppText>
-          <AppText variant="h1" accessibilityRole="header" style={{ flex: 1 }} testID="complete-title">
-            {t('scr014.title')}
-          </AppText>
+          <View ref={titleRef} accessible accessibilityRole="header" style={{ flex: 1 }} testID="complete-title">
+            <AppText variant="h1">{t('scr014.title')}</AppText>
+          </View>
         </View>
         <AppText variant="body" style={{ marginBottom: space.lg }}>
           {t('scr014.body')}

@@ -20,9 +20,9 @@
  *
  * REVIEW STATUS. Every string below is taken verbatim from the Copy Deck, which
  * is `DRAFT — NOT YET AUTHORITATIVE`. Entries not in the deck's main tables are in
- * its "Proposed additions — Slice 01 Step 3" and "Proposed additions — Slice 01
- * Step 5" sections and have had no bilingual or content review by a named human
- * (`DQ-CAP-038`).
+ * its "Proposed additions — Slice 01 Step 3", "Proposed additions — Slice 01
+ * Step 5", and "Proposed additions — Slice 01 Step 6" sections and have had no
+ * bilingual or content review by a named human (`DQ-CAP-038`).
  *
  * Bracketed tokens such as `[total]` are runtime variables, as in the deck. They
  * are filled by `fillCopy`, never by string concatenation, so word order stays the
@@ -66,7 +66,10 @@ export type CopyKey =
   | 'state.106.offlineReadOnly'
   | 'state.107.offlineWriteBlocked'
   | 'state.108.offlineLesson'
+  | 'state.109.reconnecting'
   | 'state.115.stale'
+  | 'state.117.pathUpdated'
+  | 'state.118.pathUpToDate'
   | 'state.126.sessionExpired'
   | 'state.127.sessionCorrupted'
   | 'state.132.privateStateCleared'
@@ -193,8 +196,11 @@ const es: Record<CopyKey, string> = {
   'state.107.offlineWriteBlocked':
     'Necesitas conexión para continuar. No se envió ningún cambio.',
   'state.108.offlineLesson': 'Necesitas conexión para empezar o terminar una lección.',
+  'state.109.reconnecting': 'Volviste a tener conexión. Estamos actualizando tu progreso…',
   'state.115.stale':
     'Estás viendo información anterior. Actualizaremos cuando haya conexión.',
+  'state.117.pathUpdated': 'Tu camino se actualizó con tu progreso más reciente.',
+  'state.118.pathUpToDate': 'Tu camino está al día.',
   'state.126.sessionExpired':
     'Tu sesión terminó para proteger tu información. Vuelve a iniciar sesión.',
   'state.127.sessionCorrupted':
@@ -325,7 +331,10 @@ const en: Record<CopyKey, string> = {
     'You’re offline. You’re seeing your most recently saved progress. You need a connection to start a lesson.',
   'state.107.offlineWriteBlocked': 'You need a connection to continue. No changes were sent.',
   'state.108.offlineLesson': 'You need a connection to start or finish a lesson.',
+  'state.109.reconnecting': 'You’re back online. We’re updating your progress…',
   'state.115.stale': 'You’re viewing earlier information. We’ll update when connected.',
+  'state.117.pathUpdated': 'Your path was updated with your latest progress.',
+  'state.118.pathUpToDate': 'Your path is up to date.',
   'state.126.sessionExpired': 'Your session ended to protect your information. Sign in again.',
   'state.127.sessionCorrupted':
     'We couldn’t use your saved session. Your account and progress are untouched. Sign in again.',

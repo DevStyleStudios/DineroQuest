@@ -101,6 +101,11 @@ export async function reconcilePendingReference(
 export type PendingReconciliationState = {
   /** `checking` holds lesson state off screen until the first read settles. */
   status: 'checking' | 'clear' | 'unresolved';
+  /**
+   * `DQ-STATE-109`: connectivity has just returned and reconciliation, then the
+   * re-read of the mounted path, is running. Cleared when both have settled.
+   */
+  reconnecting: boolean;
   recheck: () => void;
 };
 
@@ -115,6 +120,7 @@ export function usePendingReconciliation(userId: string | null): PendingReconcil
   const { isOffline } = useConnectivity();
 
   const [status, setStatus] = useState<PendingReconciliationState['status']>('checking');
+  const [reconnecting, setReconnecting] = useState(false);
   const running = useRef(false);
   const mounted = useRef(true);
 
@@ -155,12 +161,24 @@ export function usePendingReconciliation(userId: string | null): PendingReconcil
     return () => subscription.remove();
   }, [run]);
 
-  // Connectivity restored (`DQ-STATE-109`).
+  // Connectivity restored (`DQ-STATE-109`). `08` section 9: "Reconciliation first,
+  // then the mounted surface" — so the path is re-read only after the reconciliation
+  // read has settled, and the learner is told while both are running.
   const wasOffline = useRef(isOffline);
   useEffect(() => {
-    if (wasOffline.current && !isOffline) void run();
+    if (wasOffline.current && !isOffline && userId !== null) {
+      setReconnecting(true);
+      void (async () => {
+        try {
+          await run();
+          await queryClient.invalidateQueries({ queryKey: queryKeys.learningPathForAccount(userId) });
+        } finally {
+          if (mounted.current) setReconnecting(false);
+        }
+      })();
+    }
     wasOffline.current = isOffline;
-  }, [isOffline, run]);
+  }, [isOffline, queryClient, run, userId]);
 
-  return { status, recheck: () => void run() };
+  return { status, reconnecting, recheck: () => void run() };
 }

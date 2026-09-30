@@ -12,6 +12,11 @@
  * (`get_attempt_status`); the completion is never re-sent from here. Leaving is safe:
  * the pending reference persists and is checked again on the path, on the next
  * launch, on foreground return, and when connectivity returns.
+ *
+ * Step 6 (`DQ-STATE-106`/`108`): offline, the check cannot reach the server, so it is
+ * unavailable with that reason stated, and the surface says a connection is needed to
+ * finish the lesson. Nothing is sent and nothing is claimed; the reference is checked
+ * again automatically when the connection returns.
  */
 
 import { router, Redirect } from 'expo-router';
@@ -24,12 +29,14 @@ import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
 import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { space } from '@/theme/tokens';
 
 export default function CompletionReconcileScreen(): ReactNode {
   const { t } = useCopy();
   const { lessonId, state, actions } = useLessonSession();
+  const { isOffline } = useConnectivity();
 
   if (state.attempt === null) return <Redirect href={lessonHref(lessonId, 'start')} />;
 
@@ -42,14 +49,25 @@ export default function CompletionReconcileScreen(): ReactNode {
 
   const footer = (
     <View>
-      <Button
-        label={t('scr016.check')}
-        loadingLabel={t('state.005.submitting')}
-        loading={checking}
-        onPress={() => void onCheck()}
-        variant="secondary"
-        testID="reconcile-check"
-      />
+      {isOffline ? (
+        <Button
+          label={t('scr016.check')}
+          onPress={() => {}}
+          variant="secondary"
+          disabled
+          disabledReason={t('state.108.offlineLesson')}
+          testID="reconcile-check"
+        />
+      ) : (
+        <Button
+          label={t('scr016.check')}
+          loadingLabel={t('state.005.submitting')}
+          loading={checking}
+          onPress={() => void onCheck()}
+          variant="secondary"
+          testID="reconcile-check"
+        />
+      )}
       <View style={{ height: space.sm }} />
       <Button label={t('scr015.backToPath')} onPress={() => router.dismissTo(PATH_HREF)} variant="tertiary" testID="reconcile-path" />
     </View>
@@ -68,6 +86,9 @@ export default function CompletionReconcileScreen(): ReactNode {
         tone="uncertain"
         testID="reconcile-status"
       />
+      {isOffline ? (
+        <StatusMessage message={t('state.108.offlineLesson')} tone="offline" testID="reconcile-offline" />
+      ) : null}
     </Screen>
   );
 }

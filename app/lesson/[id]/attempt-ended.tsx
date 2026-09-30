@@ -10,10 +10,13 @@
  * got wrong" — the count comes from the server's reply. Step 7: "Neither choice is
  * presented as the better one", so retrying now and returning to the path are two
  * controls of equal weight. There is no waiting period, refill, payment, or penalty.
+ *
+ * Step 6: arriving here is announced — the title and the score, in that order — and
+ * focus moves to the title (`DQ-STATE-186`: "attempt ended" is a material change).
  */
 
 import { router, Redirect } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -22,7 +25,9 @@ import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
 import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { announce } from '@/lib/a11y';
 import { fillCopy } from '@/i18n/copy';
 import { endedScoreCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
@@ -36,6 +41,21 @@ export default function AttemptEndedScreen(): ReactNode {
 
   const toPath = (): void => router.dismissTo(PATH_HREF);
 
+  const ended = state.ended;
+  const title = t('scr015.title');
+  const score =
+    ended === null
+      ? null
+      : fillCopy(t(endedScoreCopyKey(ended.correctAnswers)), {
+          correct: ended.correctAnswers,
+          total: ended.totalQuestions,
+        });
+  const titleRef = useRef<View | null>(null);
+  useAccessibilityFocus(titleRef, score === null ? null : 'attempt-ended');
+  useEffect(() => {
+    if (score !== null) announce(`${title}. ${score}`);
+  }, [title, score]);
+
   // Back from here returns to the path; the ended attempt cannot be resumed.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -45,7 +65,7 @@ export default function AttemptEndedScreen(): ReactNode {
     return () => subscription.remove();
   }, []);
 
-  if (state.ended === null) return <Redirect href={lessonHref(lessonId, 'start')} />;
+  if (ended === null || score === null) return <Redirect href={lessonHref(lessonId, 'start')} />;
 
   const retrying = state.startStatus === 'submitting' || state.contentStatus === 'loading';
 
@@ -82,14 +102,11 @@ export default function AttemptEndedScreen(): ReactNode {
 
   return (
     <Screen variant="content" footer={footer} accessibilityLabel={t('scr015.title')}>
-      <AppText variant="h1" accessibilityRole="header" style={{ marginBottom: space.md }}>
-        {t('scr015.title')}
-      </AppText>
+      <View ref={titleRef} accessible accessibilityRole="header" style={{ marginBottom: space.md }}>
+        <AppText variant="h1">{title}</AppText>
+      </View>
       <AppText variant="body" style={{ marginBottom: space.md }} testID="ended-score">
-        {fillCopy(t(endedScoreCopyKey(state.ended.correctAnswers)), {
-          correct: state.ended.correctAnswers,
-          total: state.ended.totalQuestions,
-        })}
+        {score}
       </AppText>
       <AppText variant="body" style={{ marginBottom: space.lg }}>
         {t('scr015.body')}

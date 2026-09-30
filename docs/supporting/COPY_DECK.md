@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.5 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-29  
+**Version:** 0.6 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-29  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -201,6 +201,22 @@ The registration surface's check action reuses `DQ-SCR-016.check`.
 | Key / state | Español | English |
 | --- | --- | --- |
 | `DQ-STATE-071` registration not confirmed | No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo. | We couldn’t confirm an account with these details. You can try creating it again. |
+
+## Proposed additions — Slice 01 Step 6 (`DQ-AI-012`) · PENDING OWNER APPROVAL
+
+Written by Claude Code for three required states of `DQ-SCR-009` that had no entry.
+No bilingual or content review by a named human; `OA-004` remains outstanding.
+Every other Step 6 treatment reuses existing entries: loading uses `DQ-STATE-003`
+and its accessibility label; offline reconciliation on `DQ-SCR-016` uses
+`DQ-STATE-108`; field-error announcements read each field's existing label and
+validation message; the attempt-ended announcement reads `DQ-SCR-015.title` and
+`DQ-SCR-015.score`.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `DQ-STATE-109` reconnection and reconciliation — shown on the path while the pending-result check and the path re-read run after the connection returns | Volviste a tener conexión. Estamos actualizando tu progreso… | You’re back online. We’re updating your progress… |
+| `DQ-STATE-117` updated after refresh (also `DQ-STATE-119`) — shown when a refresh changed what the path shows, e.g. a lesson completed on another device | Tu camino se actualizó con tu progreso más reciente. | Your path was updated with your latest progress. |
+| `DQ-STATE-118` unchanged after refresh — shown only after a refresh the learner asked for | Tu camino está al día. | Your path is up to date. |
 
 ## Copy governance
 

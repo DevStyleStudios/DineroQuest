@@ -37,6 +37,7 @@ import { useSignIn } from '@/features/auth/useSignIn';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { copyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
+import { reportFieldErrors } from '@/lib/a11y';
 import { space } from '@/theme/tokens';
 import type { AccountField } from '@/validation/account';
 
@@ -54,6 +55,7 @@ export default function SignInScreen(): ReactNode {
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<AccountField, string>>>({});
 
+  const emailRef = useRef<TextInput | null>(null);
   const passwordRef = useRef<TextInput | null>(null);
   const submitting = signInState.phase === 'submitting';
 
@@ -73,6 +75,13 @@ export default function SignInScreen(): ReactNode {
       const next: Partial<Record<AccountField, string>> = {};
       for (const error of outcome.errors) next[error.field] = t(error.messageKey);
       setFieldErrors(next);
+      // `DQ-STATE-056`/`186`: announced in reading order, focus to the first one.
+      reportFieldErrors(
+        ['email', 'password'] as const,
+        next,
+        { email: t('scr005.email'), password: t('scr005.password') },
+        { email: emailRef.current, password: passwordRef.current },
+      );
       return;
     }
     if (outcome.kind === 'failed' || outcome.kind === 'outcomeUnknown') {
@@ -232,6 +241,7 @@ export default function SignInScreen(): ReactNode {
         textContentType="emailAddress"
         autoCapitalize="none"
         returnKeyType="next"
+        inputRef={emailRef}
         onSubmitEditing={() => passwordRef.current?.focus()}
         testID="signin-email"
       />

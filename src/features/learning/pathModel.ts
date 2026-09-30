@@ -86,3 +86,41 @@ export function buildPathView(data: LearningPathData): PathView {
     allComplete: availableCount > 0 && completedCount === availableCount,
   };
 }
+
+/**
+ * What the learner can see of a path, as one comparable string.
+ *
+ * Covers exactly what is displayed and carries meaning — which lessons exist, in what
+ * order, with what title and status — so two reads with the same fingerprint look the
+ * same on screen, and two with different fingerprints do not. Used only to tell
+ * `DQ-STATE-117` from `DQ-STATE-118` after a refresh; it decides nothing about
+ * progress.
+ */
+export function pathFingerprint(view: PathView): string {
+  if (view.kind === 'empty') return 'empty';
+  return view.units
+    .map((u) => `${u.unit.id}:${u.unit.title}[${u.lessons.map((l) => `${l.lesson.id}:${l.lesson.title}:${l.status}`).join(',')}]`)
+    .join('|');
+}
+
+/**
+ * The result of a completed refresh, as the learner should hear it.
+ *
+ * `DQ-STATE-117` (updated after refresh) prohibits "replacing content without any
+ * perceivable indication that it changed", so any change is reported, whatever
+ * started the refresh — a completion recorded on another device (`DQ-STATE-119`)
+ * arrives this way. `DQ-STATE-118` (unchanged after refresh) prohibits presenting a
+ * no-change refresh as a failure; it is reported only when the learner asked for the
+ * refresh, because confirming every silent background re-read would be the "noisy
+ * announcement" `DQ-STATE-186` prohibits. A failed refresh is not an outcome here: it
+ * is `DQ-STATE-115`, reported by the surface.
+ */
+export function refreshOutcome(
+  before: string | null,
+  after: string | null,
+  requestedByLearner: boolean,
+): 'updated' | 'unchanged' | null {
+  if (before === null || after === null) return null;
+  if (before !== after) return 'updated';
+  return requestedByLearner ? 'unchanged' : null;
+}

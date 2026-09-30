@@ -20,10 +20,15 @@
  *
  * No timer, countdown, or time limit exists anywhere on this surface (`DQ-CAP-016`
  * criterion 4).
+ *
+ * Step 6: `DQ-FLOW-011` — after continuing, screen-reader focus moves to the next
+ * question's prompt (it stayed on the continue control before). The progress header
+ * wraps at large text sizes instead of squeezing the exit control, and the options
+ * are a labelled radio group.
  */
 
 import { router, Redirect } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { AnswerResult } from '@/components/AnswerResult';
@@ -35,6 +40,7 @@ import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
 import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { fillCopy } from '@/i18n/copy';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
@@ -50,6 +56,11 @@ export default function LessonQuestionScreen(): ReactNode {
   const content = state.content;
   const question = content?.questions[state.currentQuestionIndex];
   const result = state.lastResult;
+
+  // Focus follows the question, not the render: it moves once per new question, and
+  // not while a result is shown, because `AnswerResult` takes focus then.
+  const promptRef = useRef<View | null>(null);
+  useAccessibilityFocus(promptRef, question === undefined || result !== null ? null : `question:${question.id}`);
 
   // `DQ-FLOW-012`: confirmation only after meaningful interaction.
   const interacted =
@@ -89,10 +100,10 @@ export default function LessonQuestionScreen(): ReactNode {
   const uncertain = state.submission === 'unknown' || state.submission === 'reconciling';
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
       <AppText
         variant="label"
-        style={{ flex: 1 }}
+        style={{ flexGrow: 1, flexShrink: 1 }}
         accessibilityLabel={fillCopy(t('a11y.lessonProgress'), { current, total })}
         testID="question-progress"
       >
@@ -160,11 +171,11 @@ export default function LessonQuestionScreen(): ReactNode {
         <StatusMessage message={t('state.167.resumed')} tone="info" testID="question-resumed" />
       ) : null}
 
-      <AppText variant="h2" accessibilityRole="header" style={{ marginBottom: space.lg }} testID="question-prompt">
-        {question.prompt}
-      </AppText>
+      <View ref={promptRef} accessible accessibilityRole="header" style={{ marginBottom: space.lg }} testID="question-prompt">
+        <AppText variant="h2">{question.prompt}</AppText>
+      </View>
 
-      <View accessibilityRole="radiogroup">
+      <View accessibilityRole="radiogroup" accessibilityLabel={question.prompt}>
         {question.options.map((option, index) => (
           <ChoiceRow
             key={`${question.id}:${index}`}

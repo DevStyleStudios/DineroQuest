@@ -31,7 +31,7 @@
  */
 
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -44,8 +44,15 @@ import { space } from '@/theme/tokens';
 export default function OnboardingScreen(): ReactNode {
   const { t } = useCopy();
   const { markComplete } = useOnboardingStatus();
+  // `DQ-STATE-005`/`006`: one continuation per intent. The ref holds against two
+  // taps in the same frame; the state shows the pending write on the control.
+  const inFlight = useRef(false);
+  const [continuing, setContinuing] = useState(false);
 
   const onContinue = async (): Promise<void> => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setContinuing(true);
     // `DQ-FLOW-003` failure path "Onboarding-completion persistence failed: Allow
     // the learner to continue to account access, but retry persistence". The marker
     // carries nothing protected and no consent, so a failed write must not block
@@ -63,6 +70,8 @@ export default function OnboardingScreen(): ReactNode {
         <View>
           <Button
             label={t('shared.continue')}
+            loadingLabel={t('state.005.submitting')}
+            loading={continuing}
             onPress={() => void onContinue()}
             variant="primary"
             testID="onboarding-continue"

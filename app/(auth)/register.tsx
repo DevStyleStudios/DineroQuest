@@ -34,12 +34,13 @@ import { ChoiceRow } from '@/components/ChoiceRow';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
-import { TextField } from '@/components/TextField';
+import { FieldError, TextField } from '@/components/TextField';
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
 import { useRegister } from '@/features/auth/useRegister';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { copyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
+import { reportFieldErrors } from '@/lib/a11y';
 import { resolvePolicyResourceEnv } from '@/lib/env';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { resolveCopy } from '@/i18n/copy';
@@ -58,8 +59,10 @@ export default function RegisterScreen(): ReactNode {
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<AccountField, string>>>({});
 
+  const nameRef = useRef<TextInput | null>(null);
   const emailRef = useRef<TextInput | null>(null);
   const passwordRef = useRef<TextInput | null>(null);
+  const consentRef = useRef<View | null>(null);
 
   const policy = resolvePolicyResourceEnv();
   const submitting = register.phase === 'submitting';
@@ -92,6 +95,23 @@ export default function RegisterScreen(): ReactNode {
       const next: Partial<Record<AccountField, string>> = {};
       for (const error of outcome.errors) next[error.field] = t(error.messageKey);
       setFieldErrors(next);
+      // `DQ-STATE-056`/`186`: announced in reading order, focus to the first one.
+      reportFieldErrors(
+        ['displayName', 'email', 'password', 'consent'] as const,
+        next,
+        {
+          displayName: t('scr005.name'),
+          email: t('scr005.email'),
+          password: t('scr005.password'),
+          consent: t('scr005.consent'),
+        },
+        {
+          displayName: nameRef.current,
+          email: emailRef.current,
+          password: passwordRef.current,
+          consent: consentRef.current,
+        },
+      );
       return;
     }
 
@@ -254,6 +274,7 @@ export default function RegisterScreen(): ReactNode {
         textContentType="name"
         autoCapitalize="words"
         returnKeyType="next"
+        inputRef={nameRef}
         onSubmitEditing={() => emailRef.current?.focus()}
         testID="register-name"
       />
@@ -350,6 +371,7 @@ export default function RegisterScreen(): ReactNode {
         role="checkbox"
         label={t('scr005.consent')}
         selected={consentAccepted}
+        targetRef={consentRef}
         onPress={() => {
           setConsentAccepted((previous) => !previous);
           if (fieldErrors.consent !== undefined) {
@@ -363,9 +385,7 @@ export default function RegisterScreen(): ReactNode {
         testID="register-consent"
       />
       {fieldErrors.consent === undefined ? null : (
-        <AppText variant="body" tone="error" accessibilityRole="alert">
-          {`! ${fieldErrors.consent}`}
-        </AppText>
+        <FieldError message={fieldErrors.consent} testID="register-consent-error" />
       )}
     </Screen>
   );

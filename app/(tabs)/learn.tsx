@@ -19,21 +19,29 @@
  *
  * Not shown, deliberately: levels, hearts, streaks, XP, rankings, or social progress
  * (`DQ-FLOW-008` step 9; `DQ-DEC-006`).
+ *
+ * Step 6 treatments: the loading line is announced; screen-reader focus moves to the
+ * title once the path is ready, because the loading surface it replaces is gone;
+ * reconnection is stated while reconciliation and the re-read run (`DQ-STATE-109`);
+ * and a finished refresh says whether anything changed (`DQ-STATE-117`/`118`/`119`).
  */
 
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { LoadingStatus } from '@/components/LoadingStatus';
 import { PathLessonRow } from '@/components/PathLessonRow';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
-import { buildPathView, type PathLessonView } from '@/features/learning/pathModel';
+import { buildPathView, pathFingerprint, type PathLessonView } from '@/features/learning/pathModel';
 import { useLearningPath } from '@/features/learning/useLearningPath';
+import { useRefreshNotice } from '@/features/learning/useRefreshNotice';
+import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { usePendingReconciliation } from '@/hooks/usePendingReconciliation';
 import { fillCopy, type CopyKey } from '@/i18n/copy';
@@ -68,23 +76,36 @@ export default function LearningPathScreen(): ReactNode {
   const path = useLearningPath(pending.status === 'checking' ? null : userId, language);
 
   const title = t('scr009.title');
+  const view = path.data === null ? null : buildPathView(path.data);
+  const refresh = useRefreshNotice(
+    view === null ? null : pathFingerprint(view),
+    path.isRefreshing,
+    path.error !== null,
+  );
+  const titleRef = useRef<View | null>(null);
+  const loading = userId === null || pending.status === 'checking' || path.isLoading;
+  useAccessibilityFocus(titleRef, !loading && view !== null ? 'path-ready' : null);
+
+  // A refresh the learner asked for, by button or by pull (`DQ-STATE-118`).
+  const requestRefresh = (): void => {
+    refresh.markRequested();
+    path.refresh();
+  };
 
   // `DQ-STATE-003` / `DQ-STATE-109`: nothing account-bound is shown yet.
-  if (userId === null || pending.status === 'checking' || path.isLoading) {
+  if (loading) {
     return (
       <Screen variant="static" accessibilityLabel={title}>
         <AppText variant="h1" accessibilityRole="header">
           {title}
         </AppText>
-        <AppText variant="body" tone="secondary" accessibilityLabel={t('shared.a11y.loading')} testID="path-loading">
-          {t('shared.loading')}
-        </AppText>
+        <LoadingStatus message={t('shared.loading')} accessibilityLabel={t('shared.a11y.loading')} testID="path-loading" />
       </Screen>
     );
   }
 
   // First read failed with nothing to fall back on: never an empty or invented path.
-  if (path.data === null) {
+  if (view === null) {
     // Not `DQ-STATE-106`: nothing last-known is on screen here, so "you're seeing your
     // saved progress" would be untrue. The connection requirement is stated instead.
     const message = isOffline
@@ -105,8 +126,6 @@ export default function LearningPathScreen(): ReactNode {
     );
   }
 
-  const view = buildPathView(path.data);
-
   const rows: Row[] =
     view.kind === 'ready'
       ? view.units.flatMap((u): Row[] => [
@@ -117,9 +136,15 @@ export default function LearningPathScreen(): ReactNode {
 
   const header = (
     <View>
-      <AppText variant="h1" accessibilityRole="header" style={styles.titleGap}>
-        {title}
-      </AppText>
+      <View ref={titleRef} accessible accessibilityRole="header" style={styles.titleGap}>
+        <AppText variant="h1">{title}</AppText>
+      </View>
+
+      {/* `DQ-STATE-109`: connectivity is back; reconciliation, then the re-read, are
+          running. Stated so the change from the offline notice is not silent. */}
+      {!isOffline && pending.reconnecting ? (
+        <StatusMessage message={t('state.109.reconnecting')} tone="info" testID="path-reconnecting" />
+      ) : null}
 
       {/* `DQ-STATE-106`: offline is labelled, never silent. Lessons still open, and the
           lesson surface explains that starting one needs a connection (`DQ-STATE-108`). */}
@@ -132,7 +157,7 @@ export default function LearningPathScreen(): ReactNode {
         <StatusMessage
           message={t('state.115.stale')}
           tone="info"
-          action={{ label: t('scr009.refresh'), onPress: path.refresh }}
+          action={{ label: t('scr009.refresh'), onPress: requestRefresh }}
           testID="path-stale"
         />
       ) : null}
@@ -165,10 +190,21 @@ export default function LearningPathScreen(): ReactNode {
         </AppText>
       ) : null}
 
+      {/* `DQ-STATE-117`/`119`: the refreshed path differs from what was shown. */}
+      {refresh.notice === 'updated' ? (
+        <StatusMessage message={t('state.117.pathUpdated')} tone="info" testID="path-updated" />
+      ) : null}
+
+      {/* `DQ-STATE-118`: a requested refresh finished with nothing new. Announced by
+          `StatusMessage`; a completed no-change refresh is never shown as a failure. */}
+      {refresh.notice === 'unchanged' ? (
+        <StatusMessage message={t('state.118.pathUpToDate')} tone="info" testID="path-up-to-date" />
+      ) : null}
+
       {/* Pull-to-refresh is a gesture; this is the same action for everyone else. */}
       {!isOffline ? (
         <View style={styles.refresh}>
-          <Button label={t('scr009.refresh')} onPress={path.refresh} variant="tertiary" testID="path-refresh" />
+          <Button label={t('scr009.refresh')} onPress={requestRefresh} variant="tertiary" testID="path-refresh" />
         </View>
       ) : null}
     </View>
@@ -185,7 +221,7 @@ export default function LearningPathScreen(): ReactNode {
         refreshControl={
           <RefreshControl
             refreshing={path.isRefreshing}
-            onRefresh={path.refresh}
+            onRefresh={requestRefresh}
             tintColor={colors.actionPrimary}
             colors={[colors.actionPrimary]}
           />

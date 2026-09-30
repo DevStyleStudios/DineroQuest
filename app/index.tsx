@@ -33,6 +33,7 @@
 import { Redirect } from 'expo-router';
 import type { ReactNode } from 'react';
 
+import { LoadingStatus } from '@/components/LoadingStatus';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
@@ -77,7 +78,9 @@ export default function SessionResolutionScreen(): ReactNode {
   if (session.status.kind === 'unavailable') {
     return (
       <Screen variant="static" accessibilityLabel={t('scr001.title')}>
-        <AppText variant="h1">{t('scr001.title')}</AppText>
+        <AppText variant="h1" accessibilityRole="header">
+          {t('scr001.title')}
+        </AppText>
         <StatusMessage
           message={t('state.090.serverUnavailable')}
           tone="error"
@@ -104,15 +107,17 @@ export default function SessionResolutionScreen(): ReactNode {
  *
  * Neutral product identity only. No progress, no display name, nothing account
  * bound — there is nothing here that could be account bound, which is the point.
- * `DQ-STATE-185` requires no focus trap: this is static text with no controls.
+ * `DQ-STATE-185` requires no focus trap: this is static text with no controls. The
+ * loading line is announced once (`LoadingStatus`), and the title is a header so a
+ * screen reader identifies the surface.
  */
 function NeutralStartup({ label, title }: { label: string; title: string }): ReactNode {
   return (
     <Screen variant="static" accessibilityLabel={label}>
-      <AppText variant="h1">{title}</AppText>
-      <AppText variant="body" tone="secondary" accessibilityLabel={label}>
-        {label}
+      <AppText variant="h1" accessibilityRole="header">
+        {title}
       </AppText>
+      <LoadingStatus message={label} accessibilityLabel={label} testID="startup-loading" />
     </Screen>
   );
 }

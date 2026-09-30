@@ -12,18 +12,23 @@
  *
  * Leaving from here needs no confirmation: nothing has been answered
  * (`DQ-FLOW-012`, "exit before meaningful interaction").
+ *
+ * Step 6: the loading line is announced, and when the lesson arrives screen-reader
+ * focus moves to its title, because the loading line under the cursor is gone.
  */
 
 import { router } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { LoadingStatus } from '@/components/LoadingStatus';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
 import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
+import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { fillCopy } from '@/i18n/copy';
 import { minutesCopyKey, questionsCopyKey } from '@/i18n/copyForms';
@@ -42,6 +47,8 @@ export default function LessonStartScreen(): ReactNode {
   }, [actions]);
 
   const content = state.content;
+  const titleRef = useRef<View | null>(null);
+  useAccessibilityFocus(titleRef, content === null || state.contentStatus === 'error' ? null : `lesson:${content.lessonId}`);
   const starting = state.startStatus === 'submitting';
   const leave = (): void => router.dismissTo(PATH_HREF);
 
@@ -108,9 +115,11 @@ export default function LessonStartScreen(): ReactNode {
   return (
     <Screen variant="content" footer={footer} accessibilityLabel={content?.title ?? t('shared.a11y.loading')}>
       {state.contentStatus === 'loading' || (state.contentStatus === 'idle' && content === null) ? (
-        <AppText variant="body" tone="secondary" accessibilityLabel={t('shared.a11y.loading')} testID="lesson-start-loading">
-          {t('shared.loading')}
-        </AppText>
+        <LoadingStatus
+          message={t('shared.loading')}
+          accessibilityLabel={t('shared.a11y.loading')}
+          testID="lesson-start-loading"
+        />
       ) : null}
 
       {loadError !== null ? (
@@ -124,9 +133,9 @@ export default function LessonStartScreen(): ReactNode {
 
       {content !== null && loadError === null ? (
         <View>
-          <AppText variant="h1" accessibilityRole="header" style={{ marginBottom: space.md }}>
-            {content.title}
-          </AppText>
+          <View ref={titleRef} accessible accessibilityRole="header" style={{ marginBottom: space.md }}>
+            <AppText variant="h1">{content.title}</AppText>
+          </View>
           <AppText variant="body" style={{ marginBottom: space.md }}>
             {content.description}
           </AppText>

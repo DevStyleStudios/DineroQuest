@@ -31,7 +31,7 @@
  */
 
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -53,18 +53,23 @@ export default function LanguageScreen(): ReactNode {
   const [selected, setSelected] = useState<Language>(stored ?? FIRST_LAUNCH_DEFAULT_LANGUAGE);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // `DQ-STATE-006`: two taps in one frame both see `saving === false`; this ref is
+  // checked synchronously, so only one save and one navigation can result.
+  const inFlight = useRef(false);
 
   // Copy resolves in the PENDING selection so the learner reads the surface in the
   // language they are about to choose.
   const t = (key: Parameters<typeof resolveCopy>[1]): string => resolveCopy(selected, key);
 
   const onContinue = async (): Promise<void> => {
-    if (saving) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     setSaveFailed(false);
 
     const written = await saveLanguage(selected);
     setSaving(false);
+    inFlight.current = false;
 
     if (!written) {
       // `DQ-FLOW-002` failure path "Persistence definitely failed: Keep the learner

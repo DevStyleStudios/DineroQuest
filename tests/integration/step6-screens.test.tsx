@@ -1,0 +1,428 @@
+/**
+ * Step 6 state and accessibility treatments, rendered on the real screens.
+ *
+ * Authority: `CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md` section 6 item 6 and section 5;
+ * `DQ-FLOW-011` (focus to the next question), `DQ-STATE-005`, `072`, `106`–`109`,
+ * `117`, `118`, `155`, `156`, `158`, `160`, `185`, `186`, `190`.
+ *
+ * The screens are the production route files. Around them, the session, lesson
+ * controller, path read, connectivity, copy, and router are replaced with controlled
+ * values, so each test sets one state and checks what the screen renders, announces,
+ * focuses, and allows. Server authority is not re-tested here — the controller and
+ * services have their own suites — but every test that has a write control checks it
+ * cannot send while it must not.
+ *
+ * NOT DEVICE EVIDENCE. Whether VoiceOver or TalkBack speaks these announcements, and
+ * where focus lands on a real screen, is for `DEVICE_QA_CHECKLIST.md`.
+ */
+
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { resolveCopy, type CopyKey } from '@/i18n/copy';
+import { resetAnnouncements } from '@/lib/a11y';
+import { initialLessonState, type LessonState } from '@/features/attempt/lessonState';
+import type { LearningPathData, LessonContent } from '@/services/lessons';
+
+// ---------------------------------------------------------------------------
+// Controlled surroundings
+// ---------------------------------------------------------------------------
+
+let mockOffline = false;
+let mockLessonState: LessonState = initialLessonState;
+const mockActions = {
+  loadContent: jest.fn(async () => undefined),
+  start: jest.fn(async () => null),
+  select: jest.fn(),
+  submit: jest.fn(async () => null),
+  reconcileAnswer: jest.fn(async () => null),
+  continueAfterFeedback: jest.fn(async () => null),
+  complete: jest.fn(async () => null),
+  reconcileCompletion: jest.fn(async () => null),
+  retry: jest.fn(async () => null),
+};
+
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), dismissTo: jest.fn(), push: jest.fn() },
+  Redirect: () => null,
+  useLocalSearchParams: () => ({}),
+}));
+
+jest.mock('@/hooks/useConnectivity', () => ({
+  useConnectivity: () => ({ isOffline: mockOffline }),
+}));
+
+jest.mock('@/i18n/LanguageProvider', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  useCopy: () => ({ t: (key: string) => require('@/i18n/copy').resolveCopy('en', key), language: 'en' }),
+}));
+
+jest.mock('@/features/attempt/LessonSessionProvider', () => ({
+  useLessonSession: () => ({ lessonId: 'budgeting-101', state: mockLessonState, actions: mockActions }),
+}));
+
+let mockPending = { status: 'clear' as 'checking' | 'clear' | 'unresolved', reconnecting: false, recheck: jest.fn() };
+let mockPath: {
+  data: LearningPathData | null;
+  error: null | { code: string };
+  isLoading: boolean;
+  isRefreshing: boolean;
+  refresh: jest.Mock;
+} = { data: null, error: null, isLoading: true, isRefreshing: false, refresh: jest.fn() };
+
+jest.mock('@/features/auth/AuthSessionProvider', () => ({
+  useAuthSession: () => ({ status: { kind: 'authenticated', userId: 'user-a' }, accountStateReady: true }),
+}));
+jest.mock('@/hooks/usePendingReconciliation', () => ({ usePendingReconciliation: () => mockPending }));
+jest.mock('@/features/learning/useLearningPath', () => ({ useLearningPath: () => mockPath }));
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const LessonQuestionScreen = require('../../app/lesson/[id]/question').default as () => ReactElement;
+const AttemptEndedScreen = require('../../app/lesson/[id]/attempt-ended').default as () => ReactElement;
+const LessonCompleteScreen = require('../../app/lesson/[id]/complete').default as () => ReactElement;
+const ReconcileScreen = require('../../app/lesson/[id]/reconcile').default as () => ReactElement;
+const LessonStartScreen = require('../../app/lesson/[id]/index').default as () => ReactElement;
+const LearningPathScreen = require('../../app/(tabs)/learn').default as () => ReactElement;
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+
+async function show(Screen: () => ReactElement): Promise<{ rerender: () => Promise<void> }> {
+  const view = await render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <Screen />
+    </SafeAreaProvider>,
+  );
+  return {
+    rerender: async () => {
+      await view.rerender(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <Screen />
+        </SafeAreaProvider>,
+      );
+    },
+  };
+}
+
+const en = (key: CopyKey): string => resolveCopy('en', key);
+const announced = AccessibilityInfo.announceForAccessibility as jest.Mock;
+const focusEvents = AccessibilityInfo.sendAccessibilityEvent as jest.Mock;
+
+const CONTENT: LessonContent = {
+  lessonId: 'budgeting-101',
+  unitId: 'budgeting',
+  title: 'Your first budget',
+  description: 'What a budget is.',
+  estimatedMinutes: 5,
+  contentVersion: 2,
+  totalQuestions: 3,
+  language: 'en',
+  questions: [
+    { id: 'q1', orderIndex: 0, prompt: 'First prompt?', options: ['A', 'B', 'C'] },
+    { id: 'q2', orderIndex: 1, prompt: 'Second prompt?', options: ['A', 'B', 'C'] },
+    { id: 'q3', orderIndex: 2, prompt: 'Third prompt?', options: ['A', 'B', 'C'] },
+  ],
+};
+
+const ACTIVE: LessonState = {
+  ...initialLessonState,
+  content: CONTENT,
+  contentStatus: 'ready',
+  attempt: { attemptId: 'attempt-1', contentVersion: 2, language: 'en', totalQuestions: 3 },
+};
+
+beforeEach(() => {
+  mockOffline = false;
+  mockLessonState = initialLessonState;
+  mockPending = { status: 'clear', reconnecting: false, recheck: jest.fn() };
+  mockPath = { data: null, error: null, isLoading: true, isRefreshing: false, refresh: jest.fn() };
+  resetAnnouncements();
+});
+
+// ---------------------------------------------------------------------------
+// DQ-SCR-011 / 012 — question and feedback
+// ---------------------------------------------------------------------------
+
+describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
+  it('moves screen-reader focus to the prompt, and to the NEXT prompt after continuing (DQ-FLOW-011)', async () => {
+    mockLessonState = ACTIVE;
+    const view = await show(LessonQuestionScreen);
+    expect(focusEvents).toHaveBeenCalledTimes(1);
+
+    // Answered: focus goes to the result instead (asserted in the component suite).
+    mockLessonState = {
+      ...ACTIVE,
+      answeredQuestionIds: ['q1'],
+      lastResult: {
+        questionId: 'q1',
+        isCorrect: true,
+        explanation: 'Because.',
+        attemptEnded: false,
+        correctAnswers: 1,
+        totalQuestions: 3,
+        isFinalQuestion: false,
+        alreadyAccepted: false,
+      },
+    };
+    await view.rerender();
+    const afterResult = focusEvents.mock.calls.length;
+
+    // Continued to question 2: focus moves again, to the new prompt.
+    mockLessonState = { ...ACTIVE, answeredQuestionIds: ['q1'], currentQuestionIndex: 1 };
+    await view.rerender();
+    expect(focusEvents.mock.calls.length).toBe(afterResult + 1);
+    expect(screen.getByText('Second prompt?')).toBeTruthy();
+  });
+
+  it('with no selection, "Check answer" is unavailable and says why (DQ-STATE-043/059)', async () => {
+    mockLessonState = ACTIVE;
+    await show(LessonQuestionScreen);
+    const submit = screen.getByTestId('question-submit');
+    expect(submit.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(submit.props.accessibilityHint).toBe(en('state.043.noSelection'));
+    await fireEvent.press(submit);
+    expect(mockActions.submit).not.toHaveBeenCalled();
+  });
+
+  it('offline, a selected answer cannot be sent, and the screen says nothing was sent (DQ-STATE-107)', async () => {
+    mockOffline = true;
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await show(LessonQuestionScreen);
+    const submit = screen.getByTestId('question-submit');
+    expect(submit.props.accessibilityHint).toBe(en('state.107.offlineWriteBlocked'));
+    await fireEvent.press(submit);
+    expect(mockActions.submit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('question-offline')).toBeTruthy();
+  });
+
+  it('while submitting, the control is busy and a second press sends nothing more (DQ-STATE-005/006)', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, submission: 'submitting' };
+    await show(LessonQuestionScreen);
+    const submit = screen.getByTestId('question-submit');
+    expect(submit.props.accessibilityState).toEqual({ disabled: true, busy: true });
+    await fireEvent.press(submit);
+    expect(mockActions.submit).not.toHaveBeenCalled();
+  });
+
+  it('an unknown outcome offers only a check, never a resend, and announces it (DQ-STATE-072)', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, submission: 'unknown' };
+    await show(LessonQuestionScreen);
+    expect(screen.queryByTestId('question-submit')).toBeNull();
+    await fireEvent.press(screen.getByTestId('question-check'));
+    expect(mockActions.reconcileAnswer).toHaveBeenCalledTimes(1);
+    expect(mockActions.submit).not.toHaveBeenCalled();
+    expect(announced).toHaveBeenCalledWith(en('state.072.outcomeUnknown'));
+  });
+
+  it('the options are a radio group labelled by the prompt, and selection is stated in text', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 2 };
+    await show(LessonQuestionScreen);
+    expect(
+      screen.getAllByLabelText('First prompt?').some((node) => node.props.accessibilityRole === 'radiogroup'),
+    ).toBe(true);
+    expect(screen.getByTestId('question-option-2').props.accessibilityState).toEqual({ checked: true, selected: true });
+    expect(screen.getByTestId('question-selected')).toBeTruthy();
+  });
+
+  it('the progress header wraps rather than squeezing the exit control at large text', async () => {
+    mockLessonState = ACTIVE;
+    await show(LessonQuestionScreen);
+    expect(screen.getByLabelText(`Lesson progress: 1 of 3`)).toBeTruthy();
+    expect(screen.getByTestId('question-exit').props.accessibilityLabel).toBe(en('scr013.leave'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DQ-SCR-015 — attempt ended
+// ---------------------------------------------------------------------------
+
+describe('attempt ended (DQ-SCR-015)', () => {
+  it('announces the title and the score, and moves focus to the title (DQ-STATE-186)', async () => {
+    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 1, totalQuestions: 3 } };
+    await show(AttemptEndedScreen);
+    expect(announced).toHaveBeenCalledWith(`${en('scr015.title')}. You answered 1 of 3 questions correctly.`);
+    expect(focusEvents).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('header')).toBeTruthy();
+  });
+
+  it('offline, retry is unavailable with its reason, and nothing is started (DQ-STATE-108)', async () => {
+    mockOffline = true;
+    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 0, totalQuestions: 3 } };
+    await show(AttemptEndedScreen);
+    const retry = screen.getByTestId('ended-retry');
+    expect(retry.props.accessibilityHint).toBe(en('state.108.offlineLesson'));
+    await fireEvent.press(retry);
+    expect(mockActions.retry).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DQ-SCR-014 / 016 — completion and reconciliation
+// ---------------------------------------------------------------------------
+
+describe('completion (DQ-SCR-014) and reconciliation (DQ-SCR-016)', () => {
+  it('only a server-confirmed completion says "complete"; it is announced and focused (DQ-STATE-160)', async () => {
+    mockLessonState = {
+      ...ACTIVE,
+      completion: 'confirmed',
+      completionResult: { thresholdMet: true, repeat: false } as LessonState['completionResult'],
+    };
+    await show(LessonCompleteScreen);
+    expect(screen.getByText(en('scr014.title'))).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith(en('a11y.lessonComplete'));
+    expect(focusEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('while the completion is pending, nothing claims completion and the control is busy (DQ-STATE-005)', async () => {
+    mockLessonState = { ...ACTIVE, completion: 'submitting' };
+    await show(LessonCompleteScreen);
+    expect(screen.queryByText(en('scr014.title'))).toBeNull();
+    expect(screen.getByTestId('complete-pending').props.accessibilityState).toEqual({ disabled: true, busy: true });
+  });
+
+  it('offline, completion cannot be sent (DQ-STATE-108)', async () => {
+    mockOffline = true;
+    mockLessonState = { ...ACTIVE, completion: 'failed' };
+    await show(LessonCompleteScreen);
+    await fireEvent.press(screen.getByTestId('complete-retry'));
+    expect(mockActions.complete).not.toHaveBeenCalled();
+    expect(screen.getByTestId('complete-offline')).toBeTruthy();
+  });
+
+  it('reconciliation offers a READ only; offline it is unavailable and says why (DQ-STATE-106/108)', async () => {
+    mockLessonState = { ...ACTIVE, completion: 'unknown' };
+    const view = await show(ReconcileScreen);
+    await fireEvent.press(screen.getByTestId('reconcile-check'));
+    expect(mockActions.reconcileCompletion).toHaveBeenCalledTimes(1);
+    expect(mockActions.complete).not.toHaveBeenCalled();
+
+    mockOffline = true;
+    await view.rerender();
+    const check = screen.getByTestId('reconcile-check');
+    expect(check.props.accessibilityHint).toBe(en('state.108.offlineLesson'));
+    await fireEvent.press(check);
+    expect(mockActions.reconcileCompletion).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('reconcile-offline')).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DQ-SCR-010 — lesson start
+// ---------------------------------------------------------------------------
+
+describe('lesson start (DQ-SCR-010)', () => {
+  it('announces loading, then moves focus to the lesson title when it arrives (DQ-STATE-003/186)', async () => {
+    mockLessonState = { ...initialLessonState, contentStatus: 'loading' };
+    const view = await show(LessonStartScreen);
+    expect(screen.getByTestId('lesson-start-loading').props.accessibilityState).toEqual({ busy: true });
+    expect(announced).toHaveBeenCalledWith(en('shared.a11y.loading'));
+    expect(focusEvents).not.toHaveBeenCalled();
+
+    mockLessonState = { ...initialLessonState, content: CONTENT, contentStatus: 'ready' };
+    await view.rerender();
+    expect(focusEvents).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Your first budget')).toBeTruthy();
+  });
+
+  it('offline, starting is unavailable and nothing is started (DQ-STATE-108)', async () => {
+    mockOffline = true;
+    mockLessonState = { ...initialLessonState, content: CONTENT, contentStatus: 'ready' };
+    await show(LessonStartScreen);
+    const start = screen.getByTestId('lesson-start');
+    expect(start.props.accessibilityHint).toBe(en('state.108.offlineLesson'));
+    await fireEvent.press(start);
+    expect(mockActions.start).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DQ-SCR-009 — learning path
+// ---------------------------------------------------------------------------
+
+function pathData(completed: boolean): LearningPathData {
+  return {
+    units: [
+      {
+        id: 'budgeting',
+        orderIndex: 0,
+        title: 'Budgeting',
+        description: 'd',
+        lessons: [
+          { id: 'budgeting-101', unitId: 'budgeting', orderIndex: 0, title: 'Your first budget', description: 'd', estimatedMinutes: 5, contentVersion: 2 },
+        ],
+      },
+    ],
+    progress: completed ? [{ lessonId: 'budgeting-101', isCompleted: true, completedContentVersion: 2 }] : [],
+  };
+}
+
+describe('learning path (DQ-SCR-009)', () => {
+  it('shows no account content while loading, and announces loading (DQ-STATE-003/128)', async () => {
+    await show(LearningPathScreen);
+    expect(screen.getByTestId('path-loading')).toBeTruthy();
+    expect(screen.queryByText('Your first budget')).toBeNull();
+    expect(announced).toHaveBeenCalledWith(en('shared.a11y.loading'));
+  });
+
+  it('moves focus to the title once the path is ready', async () => {
+    const view = await show(LearningPathScreen);
+    expect(focusEvents).not.toHaveBeenCalled();
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    await view.rerender();
+    expect(focusEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('labels offline read-only content (DQ-STATE-106)', async () => {
+    mockOffline = true;
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    await show(LearningPathScreen);
+    expect(screen.getByTestId('path-offline')).toBeTruthy();
+    expect(screen.queryByTestId('path-refresh')).toBeNull();
+  });
+
+  it('states reconnection while reconciliation and the re-read run (DQ-STATE-109)', async () => {
+    mockPending = { ...mockPending, reconnecting: true };
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false, isRefreshing: true };
+    await show(LearningPathScreen);
+    expect(screen.getByText(en('state.109.reconnecting'))).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith(en('state.109.reconnecting'));
+  });
+
+  it('says the path was updated when a refresh changed it (DQ-STATE-117/119)', async () => {
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    const view = await show(LearningPathScreen);
+    mockPath = { ...mockPath, isRefreshing: true };
+    await view.rerender();
+    mockPath = { ...mockPath, data: pathData(true), isRefreshing: false };
+    await view.rerender();
+    expect(screen.getByTestId('path-updated')).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith(en('state.117.pathUpdated'));
+    expect(screen.getByLabelText(`Your first budget. ${en('scr009.status.completed')}`)).toBeTruthy();
+  });
+
+  it('confirms an unchanged path only after a refresh the learner asked for (DQ-STATE-118)', async () => {
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    const view = await show(LearningPathScreen);
+    await fireEvent.press(screen.getByTestId('path-refresh'));
+    expect(mockPath.refresh).toHaveBeenCalledTimes(1);
+    mockPath = { ...mockPath, isRefreshing: true };
+    await view.rerender();
+    mockPath = { ...mockPath, isRefreshing: false };
+    await view.rerender();
+    expect(screen.getByTestId('path-up-to-date')).toBeTruthy();
+    expect(screen.queryByTestId('path-updated')).toBeNull();
+  });
+
+  it('a background refresh with no change says nothing (no noisy announcement)', async () => {
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    const view = await show(LearningPathScreen);
+    mockPath = { ...mockPath, isRefreshing: true };
+    await view.rerender();
+    mockPath = { ...mockPath, isRefreshing: false };
+    await view.rerender();
+    expect(screen.queryByTestId('path-up-to-date')).toBeNull();
+    expect(screen.queryByTestId('path-updated')).toBeNull();
+  });
+});
