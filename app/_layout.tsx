@@ -22,14 +22,17 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RootErrorSurface } from '@/components/RootErrorSurface';
 import { AuthSessionProvider } from '@/features/auth/AuthSessionProvider';
+import { useStackScreenOptions } from '@/hooks/useStackScreenOptions';
 import { LanguageProvider } from '@/i18n/LanguageProvider';
+import { navigationTheme } from '@/theme/navigationTheme';
+import { useAppTheme } from '@/theme/useAppTheme';
 
 /**
  * Expo Router renders this for an uncaught render error in the tree.
@@ -65,24 +68,31 @@ export default function RootLayout(): ReactNode {
       }),
   );
 
+  // Step 6: the navigator's own background follows the tokens (`DQ-STATE-192`), and
+  // screen transitions follow the reduced-motion preference (`DQ-STATE-190`).
+  const { scheme, colors } = useAppTheme();
+  const screenOptions = useStackScreenOptions();
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <AuthSessionProvider>
-            {/* `userInterfaceStyle` is 'automatic' in app.config.ts, so the bar
-                follows the system appearance (`DQ-STATE-192`). */}
-            <StatusBar style="auto" />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="language" />
-              <Stack.Screen name="onboarding" />
-              <Stack.Screen name="(auth)" />
-              <Stack.Screen name="(tabs)" />
-              {/* Swipe-back would leave a lesson without `DQ-SCR-013`; the lesson
-                  surfaces own their exit (`06` section 6.2 rules 8 and 9). */}
-              <Stack.Screen name="lesson" options={{ gestureEnabled: false }} />
-            </Stack>
+            <ThemeProvider value={navigationTheme(scheme, colors)}>
+              {/* `userInterfaceStyle` is 'automatic' in app.config.ts, so the bar
+                  follows the system appearance (`DQ-STATE-192`). */}
+              <StatusBar style="auto" />
+              <Stack screenOptions={screenOptions}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="language" />
+                <Stack.Screen name="onboarding" />
+                <Stack.Screen name="(auth)" />
+                <Stack.Screen name="(tabs)" />
+                {/* Swipe-back would leave a lesson without `DQ-SCR-013`; the lesson
+                    surfaces own their exit (`06` section 6.2 rules 8 and 9). */}
+                <Stack.Screen name="lesson" options={{ gestureEnabled: false }} />
+              </Stack>
+            </ThemeProvider>
           </AuthSessionProvider>
         </LanguageProvider>
       </QueryClientProvider>

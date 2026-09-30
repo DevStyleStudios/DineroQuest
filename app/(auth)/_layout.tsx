@@ -20,13 +20,15 @@ import type { ReactNode } from 'react';
 
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
 import { resolveAuthGroupAccess } from '@/features/auth/routeGuards';
+import { useStackScreenOptions } from '@/hooks/useStackScreenOptions';
 
 export default function AuthLayout(): ReactNode {
   const { status, accountStateReady } = useAuthSession();
+  const screenOptions = useStackScreenOptions();
 
   if (resolveAuthGroupAccess(status, accountStateReady) === 'toProtected') {
     return <Redirect href="/(tabs)/learn" />;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={screenOptions} />;
 }

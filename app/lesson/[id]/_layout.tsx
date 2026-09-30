@@ -20,12 +20,12 @@ import type { ReactNode } from 'react';
 import { LoadingSurface } from '@/components/LoadingSurface';
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
 import { LessonSessionProvider } from '@/features/attempt/LessonSessionProvider';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useStackScreenOptions } from '@/hooks/useStackScreenOptions';
 
 export default function LessonLayout(): ReactNode {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { status } = useAuthSession();
-  const reducedMotion = useReducedMotion();
+  const screenOptions = useStackScreenOptions();
 
   if (status.kind !== 'authenticated' || typeof id !== 'string' || id.length === 0) {
     return <LoadingSurface />;
@@ -34,11 +34,7 @@ export default function LessonLayout(): ReactNode {
   return (
     <LessonSessionProvider key={`${status.userId}:${id}`} lessonId={id} userId={status.userId}>
       <Stack
-        screenOptions={{
-          headerShown: false,
-          gestureEnabled: false,
-          animation: reducedMotion ? 'none' : 'default',
-        }}
+        screenOptions={{ ...screenOptions, gestureEnabled: false }}
       />
     </LessonSessionProvider>
   );

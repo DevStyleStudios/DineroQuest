@@ -16,9 +16,11 @@ import type { ReactNode } from 'react';
 import { LoadingSurface } from '@/components/LoadingSurface';
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
 import { resolveProtectedAccess } from '@/features/auth/routeGuards';
+import { useStackScreenOptions } from '@/hooks/useStackScreenOptions';
 
 export default function LessonGroupLayout(): ReactNode {
   const { status, accountStateReady } = useAuthSession();
+  const screenOptions = useStackScreenOptions();
 
   switch (resolveProtectedAccess(status, accountStateReady)) {
     case 'hold':
@@ -28,6 +30,6 @@ export default function LessonGroupLayout(): ReactNode {
     case 'toAccountAccess':
       return <Redirect href="/(auth)/welcome" />;
     case 'render':
-      return <Stack screenOptions={{ headerShown: false }} />;
+      return <Stack screenOptions={screenOptions} />;
   }
 }
