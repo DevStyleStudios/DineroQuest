@@ -2,6 +2,22 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-012 — Duolingo as the interaction-flow benchmark
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-012` |
+| Date | 2026-09-30 |
+| Status | APPROVED — direction only; each resulting change still follows its governing document |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `01_PRODUCT_CHARTER.md`; `03_USER_FLOWS.md`; `04_SCREEN_STATE_MATRIX.md`; `09_DESIGN_SYSTEM.md`; `10_DESIGN_HANDOFF.md`; `13_AI_OPERATING_GUIDE.md` §6 |
+| Scope | Onboarding, lesson, question, answer-feedback, progression, attempt-completion, navigation, and related learning-flow behaviour |
+| Decision | DineroQuest's learning-flow interaction should match Duolingo's as closely as practical. Where current behaviour differs from Duolingo without a documented DineroQuest reason, Duolingo parity is the preferred direction, and an existing behaviour is not kept merely because it is implemented. Limits: no Duolingo visual asset, source code, trademark, or copyrighted content is copied; DineroQuest keeps its own branding, financial-education content, tokens, copy, and identity; privacy, accessibility, security, and approved governance stay intact. Where parity conflicts with a canonical requirement or an approved decision, that change stops and the conflict is surfaced for a decision rather than overriding governance. |
+| Alternatives considered | Keep the existing DineroQuest flow as the benchmark. |
+| Consequences | The proposal `DUOLINGO_PARITY_GAP_ANALYSIS.md` classifies each difference. Gaps with no governance conflict are implemented (`DQ-AI-015`); conflicts — anonymous trial before registration (`02` §7 DEFERRED), the one-mistake attempt (`DQ-DEC-001`), the lesson-start screen model (`04` `DQ-SCR-010`), showing the correct answer (`07` §7.2) — await separate decisions. No capability status changes. |
+| Documents changed | This log; `DUOLINGO_PARITY_GAP_ANALYSIS.md` (proposal); `CLAUDE.md`; `AI_EXECUTION_LOG.md` (`DQ-AI-015`). |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-09-30. |
+
 ## DQ-DEC-011 — Uncertain account-creation recovery accepted under `DQ-FLOW-004`
 
 | Field | Record |
