@@ -65,13 +65,30 @@ export default function AttemptEndedScreen(): ReactNode {
     return () => subscription.remove();
   }, []);
 
-  if (ended === null || score === null) return <Redirect href={lessonHref(lessonId, 'start')} />;
+  // Set while "Try again" is under way. Establishing the new attempt clears `ended`,
+  // and the controller then navigates to its first question. Without this, the
+  // fallback redirect below would fire in between and send the learner back to the
+  // lesson start instead (found by the emulator E2E run, `DQ-AI-013`).
+  const retryStarted = useRef(false);
+
+  if (ended === null || score === null) {
+    if (retryStarted.current) return null;
+    // Reached with no ended attempt at all (for example, a restored route).
+    return <Redirect href={lessonHref(lessonId, 'start')} />;
+  }
 
   const retrying = state.startStatus === 'submitting' || state.contentStatus === 'loading';
 
   const onRetry = async (): Promise<void> => {
+    retryStarted.current = true;
     const route = await actions.retry();
-    if (route !== null && route !== 'attemptEnded') router.replace(lessonHref(lessonId, route));
+    if (route !== null && route !== 'attemptEnded') {
+      router.replace(lessonHref(lessonId, route));
+      return;
+    }
+    // The retry did not start (offline, a failure, or an unknown outcome): this
+    // surface stays, with its message, and `ended` is still set.
+    retryStarted.current = false;
   };
 
   const footer = (
