@@ -1,0 +1,61 @@
+# Accessibility tour, step 15-complete: lesson complete (DQ-SCR-014)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 15-complete
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible: ".*2.*3.*"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-2
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-submit
+# The result renders below the options; at the largest text it is below the
+# fold and can be taller than the screen, so it is scrolled to, and partial
+# visibility is enough.
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible: ".*3.*3.*"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-0
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-submit
+# The result renders below the options; at the largest text it is below the
+# fold and can be taller than the screen, so it is scrolled to, and partial
+# visibility is enough.
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible:
+      id: complete-title
+    timeout: 30000

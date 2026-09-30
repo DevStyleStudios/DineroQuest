@@ -1,0 +1,17 @@
+# Accessibility tour, step 02-onboarding: onboarding (DQ-SCR-003)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 02-onboarding
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: language-option-${LANG}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: language-continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding-continue
+    timeout: 30000

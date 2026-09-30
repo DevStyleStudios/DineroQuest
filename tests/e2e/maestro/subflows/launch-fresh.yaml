@@ -1,0 +1,11 @@
+# A fresh device: Expo Go's data is cleared (the project's language, onboarding
+# marker, and session go with it; the server account is untouched), then the
+# project is opened from the running Metro server.
+#
+# Slice 01 has no sign-out control (DQ-DEC-006), so this is also how every flow
+# "signs out".
+appId: host.exp.exponent
+---
+- clearState
+- openLink: ${APP_URL}
+- runFlow: dismiss-expo-go.yaml

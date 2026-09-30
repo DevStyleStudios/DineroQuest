@@ -1,0 +1,20 @@
+# Flow 3 — "sign out" -> sign in -> session restoration shows the same server
+# progress. Slice 01 has no sign-out control (DQ-DEC-006), so signing out is
+# clearing Expo Go's data; the account and its progress stay on the server.
+# Runs after flow 4, so account ${EMAIL} has a completed lesson.
+# DQ-FLOW-005; DQ-SCR-006, 009; DQ-CAP-005, 021; DQ-STATE-125, 128, 023.
+appId: host.exp.exponent
+name: 03 sign out and sign in
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+# DQ-STATE-125: nothing account-bound before sign-in.
+- assertNotVisible:
+    id: path-lesson-budgeting-101
+- runFlow: ../subflows/sign-in.yaml
+- extendedWaitUntil:
+    visible: ".*${MAESTRO_T_STATUS_COMPLETED}"
+    timeout: 30000
+- takeScreenshot: 03-1-restored

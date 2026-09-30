@@ -1,0 +1,24 @@
+# DQ-SCR-011 -> DQ-SCR-012: select option ${OPTION}, then deliberately check it.
+# Selecting alone must send nothing (DQ-STATE-026): the result must not appear
+# before "Check answer" is tapped.
+appId: host.exp.exponent
+---
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: question-option-${OPTION}
+- assertNotVisible:
+    id: question-result
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: question-submit
+# The result renders below the options; at the largest text it is below the
+# fold and can be taller than the screen, so it is scrolled to, and partial
+# visibility is enough.
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000

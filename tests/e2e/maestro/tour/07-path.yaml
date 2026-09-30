@@ -1,0 +1,22 @@
+# Accessibility tour, step 07-path: learning path, first time (DQ-SCR-009)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 07-path
+---
+- tapOn:
+    id: register-email
+- eraseText: 40
+- inputText: ${EMAIL}
+- tapOn:
+    id: register-password
+- eraseText: 40
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-submit
+- extendedWaitUntil:
+    visible:
+      id: path-lesson-budgeting-101
+    timeout: 60000

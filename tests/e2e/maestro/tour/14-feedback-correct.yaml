@@ -1,0 +1,30 @@
+# Accessibility tour, step 14-feedback-correct: correct feedback (DQ-STATE-155)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 14-feedback-correct
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: ended-retry
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-1
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-submit
+# The result renders below the options; at the largest text it is below the
+# fold and can be taller than the screen, so it is scrolled to, and partial
+# visibility is enough.
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000

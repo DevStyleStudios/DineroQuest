@@ -1,0 +1,10 @@
+# Accessibility tour, step 01-language: language selection (DQ-SCR-002)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 01-language
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- extendedWaitUntil:
+    visible:
+      id: language-continue
+    timeout: 30000

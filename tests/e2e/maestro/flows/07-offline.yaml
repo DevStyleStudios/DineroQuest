@@ -1,0 +1,157 @@
+# Flow 7 — offline is read-only. With the network off, answer submission, lesson
+# start, registration, and sign-in are blocked with their stated reasons; the path
+# is labelled last-known; turning the network back on recovers.
+# Continues from flow 6: signed in, on a resumed question.
+# DQ-CAP-039; 08_DATA_FRESHNESS_CONTRACT.md section 10;
+# DQ-STATE-105, 106, 107, 108, 109.
+appId: host.exp.exponent
+name: 07 offline
+tags:
+  - core
+---
+# --- Answer submission (DQ-STATE-107) ---------------------------------------
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-1
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element:
+      id: question-offline
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 20000
+- assertVisible:
+    id: question-submit
+    enabled: false
+- tapOn:
+    id: question-submit
+- assertNotVisible:
+    id: question-result
+- takeScreenshot: 07-1-submit-blocked
+# --- Path read-only (DQ-STATE-106) --------------------------------------------
+- runFlow:
+    file: ../subflows/tap-up.yaml
+    env:
+      TARGET: question-exit
+- tapOn:
+    id: exit-dialog-confirm
+- extendedWaitUntil:
+    visible:
+      id: path-offline
+    timeout: 20000
+- assertNotVisible:
+    id: path-refresh
+- takeScreenshot: 07-2-path-offline
+# --- Lesson start (DQ-STATE-108) ----------------------------------------------
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- extendedWaitUntil:
+    visible: ${MAESTRO_T_OFFLINE_LESSON}
+    timeout: 30000
+- assertNotVisible:
+    id: lesson-start
+- takeScreenshot: 07-3-lesson-offline
+# Expo Go's own connection toast covers the bottom of the screen while offline.
+- runFlow: ../subflows/dismiss-expo-toast.yaml
+- tapOn:
+    id: lesson-start-back
+- extendedWaitUntil:
+    visible:
+      id: path-offline
+    timeout: 20000
+# --- Reconnection (DQ-STATE-109) ----------------------------------------------
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: path-offline
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: path-refresh
+    timeout: 60000
+- takeScreenshot: 07-4-reconnected
+# --- Account entry, registration, sign-in (DQ-STATE-105, 107) -----------------
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: welcome-offline
+    timeout: 20000
+- assertVisible:
+    id: welcome-register
+    enabled: false
+- assertVisible:
+    id: welcome-signin
+    enabled: false
+- takeScreenshot: 07-5-entry-offline
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible:
+      id: welcome-register
+      enabled: true
+    timeout: 60000
+- runFlow: ../subflows/dismiss-expo-toast.yaml
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: welcome-register
+- tapOn:
+    id: register-name
+- inputText: "Offline QA"
+- tapOn:
+    id: register-email
+- inputText: "e2e-offline@example.test"
+- tapOn:
+    id: register-password
+- inputText: "offline-password-1"
+- pressKey: Enter
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-consent
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element:
+      id: register-offline
+    direction: UP
+    visibilityPercentage: 10
+    timeout: 20000
+- assertVisible:
+    id: register-submit
+    enabled: false
+- takeScreenshot: 07-6-register-offline
+# Back online before navigating, then offline again on the sign-in form.
+- setAirplaneMode: disabled
+- runFlow: ../subflows/dismiss-expo-toast.yaml
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-go-signin
+- tapOn:
+    id: signin-email
+- inputText: "e2e-offline@example.test"
+- tapOn:
+    id: signin-password
+- inputText: "offline-password-1"
+- pressKey: Enter
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element:
+      id: signin-offline
+    direction: UP
+    visibilityPercentage: 10
+    timeout: 20000
+- assertVisible:
+    id: signin-submit
+    enabled: false
+- takeScreenshot: 07-7-signin-offline
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible:
+      id: signin-submit
+      enabled: true
+    timeout: 60000

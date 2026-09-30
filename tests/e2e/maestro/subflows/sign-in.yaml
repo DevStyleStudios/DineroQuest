@@ -1,0 +1,26 @@
+# DQ-SCR-006: sign in as ${EMAIL} from account entry and arrive at the path.
+appId: host.exp.exponent
+---
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: welcome-signin
+- extendedWaitUntil:
+    visible:
+      id: signin-email
+    timeout: 30000
+- tapOn:
+    id: signin-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: signin-password
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: signin-submit
+- extendedWaitUntil:
+    visible:
+      id: path-lesson-budgeting-101
+    timeout: 60000

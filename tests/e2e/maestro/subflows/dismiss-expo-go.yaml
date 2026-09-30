@@ -1,0 +1,27 @@
+# Wait for the project to render, and close Expo Go's own first-run developer
+# menu if it appears. That menu is Expo Go chrome, not DineroQuest: it appears
+# after Expo Go's data is cleared, and it is matched only by Expo Go's own text.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: ".*(This is the developer menu|Toggle performance monitor|Elige tu idioma|Choose your language|Entiende el dinero|Understand money|Empecemos|Let’s get started|Tu camino|Your learning path|Bienvenido a DineroQuest|Welcome to DineroQuest).*"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "This is the developer menu.*"
+    commands:
+      - tapOn: "Continue"
+# Expo Go then opens its developer menu as a bottom sheet. At the largest font scale
+# its Close control is pushed off screen, so the sheet is closed with the system
+# Back control — only inside this branch, where the sheet is known to be open.
+- runFlow:
+    when:
+      visible: "Toggle performance monitor"
+    commands:
+      - back
+      - extendedWaitUntil:
+          notVisible: "Toggle performance monitor"
+          timeout: 10000
+- extendedWaitUntil:
+    visible: ".*(Elige tu idioma|Choose your language|Entiende el dinero|Understand money|Empecemos|Let’s get started|Tu camino|Your learning path).*"
+    timeout: 60000

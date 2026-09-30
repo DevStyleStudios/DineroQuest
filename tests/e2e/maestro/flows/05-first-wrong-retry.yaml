@@ -1,0 +1,77 @@
+# Flow 5 — first wrong answer -> respectful feedback and explanation -> attempt
+# ended -> immediate retry is a new attempt. A fresh account ${EMAIL} is used.
+# DQ-DEC-001; DQ-FLOW-011, 013; DQ-SCR-012, 015; DQ-CAP-018, 026;
+# DQ-STATE-156, 158, 161.
+appId: host.exp.exponent
+name: 05 first wrong answer and retry
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow: ../subflows/register.yaml
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- extendedWaitUntil:
+    visible:
+      id: lesson-start
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+# Question 1, wrong option 0.
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "0"
+# Non-colour feedback: a text heading, and an explanation (DQ-STATE-156, 191).
+- assertVisible: ${MAESTRO_T_INCORRECT}
+- assertVisible:
+    id: question-result
+- takeScreenshot: 05-1-incorrect
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible:
+      id: ended-score
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_ENDED_TITLE}
+- assertVisible: ${MAESTRO_T_SCORE_ZERO}
+# Two equal choices; no timer, no refill (DQ-DEC-002).
+- assertVisible:
+    id: ended-retry
+    enabled: true
+- assertVisible:
+    id: ended-path
+- takeScreenshot: 05-2-attempt-ended
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: ended-retry
+# A new attempt: question 1 again, nothing selected.
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+- assertVisible: ".*1.*3.*"
+- assertVisible:
+    id: question-submit
+    enabled: false
+- assertNotVisible:
+    id: question-resumed
+- takeScreenshot: 05-3-new-attempt
+# The new attempt accepts answers: question 1 correct.
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "1"
+- assertVisible: ${MAESTRO_T_CORRECT}

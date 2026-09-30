@@ -1,0 +1,13 @@
+# Accessibility tour, step 16-path-complete: learning path, all complete (DQ-STATE-025)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 16-path-complete
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: complete-next
+- extendedWaitUntil:
+    visible:
+      id: path-all-complete
+    timeout: 30000

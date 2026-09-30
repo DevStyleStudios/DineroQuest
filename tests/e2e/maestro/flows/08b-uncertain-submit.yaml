@@ -1,0 +1,23 @@
+# Flow 8, part B — with the gateway paused by the runner, submit. The request
+# gets no reply, so after its 15-second abort (and one reconciliation read that
+# also gets none) the outcome is unknown: the screen must say so and offer only a
+# check, never a resend (DQ-STATE-072; 09_DESIGN_SYSTEM.md section 3).
+appId: host.exp.exponent
+name: 08b uncertain outcome submit
+tags:
+  - uncertain
+---
+- tapOn:
+    id: question-submit
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: question-uncertain
+    timeout: 60000
+- assertVisible:
+    id: question-check
+- assertNotVisible:
+    id: question-submit
+- assertNotVisible:
+    id: question-result
+- takeScreenshot: 08-1-uncertain

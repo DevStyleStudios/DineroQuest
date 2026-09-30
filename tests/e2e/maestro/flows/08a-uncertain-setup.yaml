@@ -1,0 +1,26 @@
+# Flow 8, part A — sign in as ${EMAIL} (flow 5's account, attempt open at question
+# 2) and select an answer. The runner then pauses the local API gateway, so the
+# next submission gets no reply: an outcome the client cannot know.
+appId: host.exp.exponent
+name: 08a uncertain outcome setup
+tags:
+  - uncertain
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow: ../subflows/sign-in.yaml
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible: ".*2.*3.*"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-2

@@ -1,0 +1,64 @@
+# Flow 6 — exit confirmation after meaningful interaction, and resuming.
+# Continues from flow 5: on the feedback for question 1 of a new attempt.
+# DQ-FLOW-012; DQ-SCR-013; DQ-STATE-176, 058, 167.
+appId: host.exp.exponent
+name: 06 exit confirmation
+tags:
+  - core
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible: ".*2.*3.*"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-1
+# Leave after selecting: the confirmation names the consequence.
+- runFlow:
+    file: ../subflows/tap-up.yaml
+    env:
+      TARGET: question-exit
+- extendedWaitUntil:
+    visible:
+      id: exit-dialog
+    timeout: 10000
+- assertVisible: ${MAESTRO_T_EXIT_TITLE}
+- takeScreenshot: 06-1-exit-dialog
+# Stay: back on the question, selection kept.
+- tapOn:
+    id: exit-dialog-cancel
+- assertVisible:
+    id: question-option-1
+    checked: true
+- assertNotVisible:
+    id: question-result
+# Leave: back on the path.
+- runFlow:
+    file: ../subflows/tap-up.yaml
+    env:
+      TARGET: question-exit
+- tapOn:
+    id: exit-dialog-confirm
+- extendedWaitUntil:
+    visible:
+      id: path-lesson-budgeting-101
+    timeout: 20000
+# Reopen: the server returns the open attempt; question 2 of 3 (DQ-STATE-167).
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-resumed
+    timeout: 30000
+- assertVisible: ".*2.*3.*"
+- takeScreenshot: 06-2-resumed
