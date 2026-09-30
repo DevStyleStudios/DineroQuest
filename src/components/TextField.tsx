@@ -13,6 +13,15 @@
  * the field, a non-colour "!" marker before it, and a thicker border. Remove the
  * colour entirely and the error is still legible, which is the test that rule sets.
  *
+ * CONTRAST (Step 6). The message text is set in `color.text.primary`, not in
+ * `color.feedback.error`: in light appearance the error token measures 3.36:1 on
+ * the canvas and 3.59:1 on a raised surface, under the 4.5:1 that `09` section 2.1
+ * requires for body text. The error token stays on the marker and the border, where
+ * the 3:1 non-text threshold applies and is met. No token was changed.
+ *
+ * The error is also the field's accessibility hint, so a screen reader that lands on
+ * the field hears what is wrong with it without exploring further (`DQ-STATE-185`).
+ *
  * `DQ-STATE-042` prohibits showing validation errors before the learner has
  * attempted entry or submission. This component does not decide that; it renders
  * the `error` it is given, and the surface passes one only after a submit attempt.
@@ -123,6 +132,7 @@ export function TextField({
           onSubmitEditing={onSubmitEditing}
           placeholderTextColor={colors.textMuted}
           accessibilityLabel={label}
+          accessibilityHint={hasError ? (error ?? undefined) : (hint ?? undefined)}
           // Ties the message to the field for assistive technology, which
           // `DQ-FLOW-004` requires ("Error text must be programmatically
           // associated with fields").
@@ -151,22 +161,33 @@ export function TextField({
       </View>
 
       {hasError ? (
-        <View style={styles.messageRow} nativeID={`${label}-error`} accessibilityRole="alert">
-          {/* Non-colour marker, per `DQ-STATE-191`. Hidden from assistive
-              technology because the message itself already carries the meaning
-              and an announced "!" is noise. */}
-          <AppText variant="bodyStrong" tone="error" accessibilityElementsHidden importantForAccessibility="no">
-            {'! '}
-          </AppText>
-          <AppText variant="body" tone="error" style={styles.messageText}>
-            {error}
-          </AppText>
-        </View>
+        <FieldError message={error ?? ''} nativeID={`${label}-error`} />
       ) : hint !== null && hint.length > 0 ? (
         <AppText variant="caption" tone="secondary" style={styles.hint}>
           {hint}
         </AppText>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * A validation message: a non-colour "!" marker in the error colour, and the message
+ * in primary text. Shared by `TextField` and by controls that are not text fields,
+ * such as the consent checkbox, so every field error looks and reads the same.
+ */
+export function FieldError({ message, nativeID, testID }: { message: string; nativeID?: string; testID?: string }): ReactNode {
+  return (
+    <View style={styles.messageRow} nativeID={nativeID} accessibilityRole="alert" testID={testID}>
+      {/* Non-colour marker, per `DQ-STATE-191`. Hidden from assistive technology
+          because the message itself already carries the meaning and an announced
+          "!" is noise. */}
+      <AppText variant="bodyStrong" tone="error" accessibilityElementsHidden importantForAccessibility="no">
+        {'! '}
+      </AppText>
+      <AppText variant="body" style={styles.messageText}>
+        {message}
+      </AppText>
     </View>
   );
 }

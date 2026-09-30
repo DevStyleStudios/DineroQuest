@@ -28,12 +28,27 @@
  * No component here sets a fixed height, and none passes `numberOfLines`, so at a
  * large system font scale content grows and the screen scrolls instead of
  * clipping (`DQ-STATE-187`, `DQ-STATE-188`).
+ *
+ * LARGEST TEXT (Step 6). Fixed chrome grows with the text too, and at the largest
+ * accessibility sizes it could leave the scroll region between it too little room —
+ * or none, with the keyboard open. When the header and footer together would take
+ * more than half the available height, they are placed inside the scroll content
+ * (header first, footer last) so nothing is squeezed out of view. See
+ * `screenChrome.ts`; at ordinary sizes the fixed layout above is unchanged.
  */
 
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { chromePlacement } from './screenChrome';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { MAX_CONTENT_WIDTH, OUTER_GUTTER, space } from '@/theme/tokens';
 
@@ -48,6 +63,13 @@ type ScreenProps = {
   accessibilityLabel?: string;
 };
 
+/** Vertical padding the fixed header adds around its content (`styles.header`). */
+const HEADER_PADDING = space.md * 2 + 1;
+
+function heightOf(event: LayoutChangeEvent): number {
+  return event.nativeEvent.layout.height;
+}
+
 export function Screen({
   children,
   footer,
@@ -61,9 +83,44 @@ export function Screen({
   // `09` section 4: max(bottom inset, 16).
   const bottomPadding = Math.max(insets.bottom, space.lg);
 
+  const [available, setAvailable] = useState(0);
+  const [headerContent, setHeaderContent] = useState(0);
+  const [footerContent, setFooterContent] = useState(0);
+
+  const scrolls = variant === 'content' || variant === 'form';
+  const placement = scrolls
+    ? chromePlacement({
+        headerContent: header === undefined ? 0 : headerContent,
+        footerContent: footer === undefined ? 0 : footerContent,
+        headerPadding: HEADER_PADDING,
+        footerPadding: space.lg + bottomPadding + 1,
+        available,
+      })
+    : 'fixed';
+  const inline = placement === 'inline';
+
+  // The content views are measured in either placement; they have the same width in
+  // both, so the decision does not depend on where they currently are.
+  const headerBody =
+    header === undefined ? null : (
+      <View onLayout={(event) => setHeaderContent(heightOf(event))} testID="screen-header-content">
+        {header}
+      </View>
+    );
+  const footerBody =
+    footer === undefined ? null : (
+      <View onLayout={(event) => setFooterContent(heightOf(event))} testID="screen-footer-content">
+        {footer}
+      </View>
+    );
+
   const body = (
     <View style={styles.centeringRow}>
-      <View style={styles.contentColumn}>{children}</View>
+      <View style={styles.contentColumn}>
+        {inline && headerBody !== null ? <View style={styles.inlineHeader}>{headerBody}</View> : null}
+        {children}
+        {inline && footerBody !== null ? <View style={styles.inlineFooter}>{footerBody}</View> : null}
+      </View>
     </View>
   );
 
@@ -71,6 +128,7 @@ export function Screen({
     <View
       style={[styles.root, { backgroundColor: colors.surfaceCanvas, paddingTop: insets.top }]}
       accessibilityLabel={accessibilityLabel}
+      testID={inline ? 'screen-chrome-inline' : 'screen-chrome-fixed'}
     >
       <KeyboardAvoidingView
         style={styles.flex}
@@ -79,53 +137,60 @@ export function Screen({
         // error, and the primary action to stay in view (`DQ-STATE-060`).
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {header === undefined ? null : (
-          <View
-            style={[
-              styles.header,
-              { backgroundColor: colors.surfaceCanvas, borderBottomColor: colors.borderDefault },
-            ]}
-          >
-            <View style={styles.centeringRow}>
-              <View style={styles.contentColumn}>{header}</View>
+        {/* Measured inside the keyboard-avoiding view, so the keyboard's height is
+            already excluded from what counts as available. */}
+        <View style={styles.flex} onLayout={(event) => setAvailable(heightOf(event))} testID="screen-available-region">
+          {headerBody === null || inline ? null : (
+            <View
+              style={[
+                styles.header,
+                { backgroundColor: colors.surfaceCanvas, borderBottomColor: colors.borderDefault },
+              ]}
+            >
+              <View style={styles.centeringRow}>
+                <View style={styles.contentColumn}>{headerBody}</View>
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {variant === 'static' ? (
-          <View style={[styles.flex, styles.staticBody]}>{body}</View>
-        ) : variant === 'list' ? (
-          <View style={styles.flex}>{children}</View>
-        ) : (
-          <ScrollView
-            style={styles.flex}
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            // Lets a learner dismiss the keyboard to reach content behind it
-            // without losing the field contents.
-            keyboardDismissMode={variant === 'form' ? 'on-drag' : 'none'}
-            alwaysBounceVertical={false}
-          >
-            {body}
-          </ScrollView>
-        )}
+          {variant === 'static' ? (
+            <View style={[styles.flex, styles.staticBody]}>{body}</View>
+          ) : variant === 'list' ? (
+            <View style={styles.flex}>{children}</View>
+          ) : (
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={[
+                styles.scrollContent,
+                inline ? { paddingBottom: bottomPadding + space.lg } : null,
+              ]}
+              keyboardShouldPersistTaps="handled"
+              // Lets a learner dismiss the keyboard to reach content behind it
+              // without losing the field contents.
+              keyboardDismissMode={variant === 'form' ? 'on-drag' : 'none'}
+              alwaysBounceVertical={false}
+            >
+              {body}
+            </ScrollView>
+          )}
 
-        {footer === undefined ? null : (
-          <View
-            style={[
-              styles.footer,
-              {
-                paddingBottom: bottomPadding,
-                backgroundColor: colors.surfaceCanvas,
-                borderTopColor: colors.borderDefault,
-              },
-            ]}
-          >
-            <View style={styles.centeringRow}>
-              <View style={styles.contentColumn}>{footer}</View>
+          {footerBody === null || inline ? null : (
+            <View
+              style={[
+                styles.footer,
+                {
+                  paddingBottom: bottomPadding,
+                  backgroundColor: colors.surfaceCanvas,
+                  borderTopColor: colors.borderDefault,
+                },
+              ]}
+            >
+              <View style={styles.centeringRow}>
+                <View style={styles.contentColumn}>{footerBody}</View>
+              </View>
             </View>
-          </View>
-        )}
+          )}
+        </View>
       </KeyboardAvoidingView>
     </View>
   );
@@ -151,4 +216,6 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  inlineHeader: { marginBottom: space.lg },
+  inlineFooter: { marginTop: space.xl },
 });

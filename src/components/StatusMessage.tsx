@@ -23,6 +23,11 @@
  *
  * `DQ-STATE-186` requires material changes to be announced. The message is
  * announced on mount and whenever it changes, de-duplicated by `announce`.
+ *
+ * CONTRAST (Step 6). The message is always set in `color.text.primary`. The error
+ * token is kept for the marker and the border, where the 3:1 non-text threshold
+ * applies; as body text it measures under 4.5:1 in light appearance (see
+ * `tests/unit/contrast.test.ts`). No token was changed.
  */
 
 import { useEffect, type ReactNode } from 'react';
@@ -91,7 +96,7 @@ export function StatusMessage({
         >
           {MARKERS[tone]}
         </AppText>
-        <AppText variant="body" tone={tone === 'error' ? 'error' : 'primary'} style={styles.message}>
+        <AppText variant="body" tone="primary" style={styles.message}>
           {message}
         </AppText>
       </View>

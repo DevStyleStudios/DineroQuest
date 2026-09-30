@@ -19,10 +19,10 @@
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from './Text';
-import { announce } from '@/lib/a11y';
+import { announce, moveAccessibilityFocus } from '@/lib/a11y';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { radius, space } from '@/theme/tokens';
 
@@ -50,8 +50,7 @@ export function AnswerResult({
 
   useEffect(() => {
     announce(announcement);
-    const node = headingRef.current === null ? null : findNodeHandle(headingRef.current);
-    if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
+    moveAccessibilityFocus(headingRef.current);
   }, [announcement]);
 
   return (

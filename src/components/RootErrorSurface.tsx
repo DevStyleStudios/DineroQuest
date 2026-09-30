@@ -14,19 +14,25 @@
  *
  * `06` section 10.3 rule 1 also forbids showing the error itself. The `Error` is
  * not rendered, not logged here, and not passed in.
+ *
+ * Step 6: the interruption is announced (`DQ-STATE-186`), its title is a header, the
+ * column is capped and centred like every other surface (`09` section 4), and it
+ * scrolls, so at the largest text size the retry control is never pushed off screen
+ * (`DQ-STATE-188`).
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
 import { AppText } from './Text';
 import { resolveCopy } from '@/i18n/copy';
+import { announce } from '@/lib/a11y';
 import { FIRST_LAUNCH_DEFAULT_LANGUAGE, type Language } from '@/lib/language';
 import { readStoredLanguage } from '@/lib/localStore';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { OUTER_GUTTER, space } from '@/theme/tokens';
+import { MAX_CONTENT_WIDTH, OUTER_GUTTER, space } from '@/theme/tokens';
 
 export function RootErrorSurface({ onRetry }: { onRetry: () => void }): ReactNode {
   const { colors } = useAppTheme();
@@ -43,28 +49,39 @@ export function RootErrorSurface({ onRetry }: { onRetry: () => void }): ReactNod
     };
   }, []);
 
+  const title = resolveCopy(language, 'scr026.title');
+  const message = resolveCopy(language, 'state.094.genericError');
+
+  useEffect(() => {
+    announce(`${title}. ${message}`);
+  }, [title, message]);
+
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.surfaceCanvas }]}>
-      <View style={styles.body}>
-        <AppText variant="h1" style={styles.title}>
-          {resolveCopy(language, 'scr026.title')}
-        </AppText>
-        <AppText variant="body" tone="secondary" style={styles.message}>
-          {resolveCopy(language, 'state.094.genericError')}
-        </AppText>
-        <Button
-          label={resolveCopy(language, 'shared.retry')}
-          onPress={onRetry}
-          variant="primary"
-        />
-      </View>
+      <ScrollView contentContainerStyle={styles.scroll} alwaysBounceVertical={false}>
+        <View style={styles.body} testID="root-error-surface">
+          <AppText variant="h1" accessibilityRole="header" style={styles.title}>
+            {title}
+          </AppText>
+          <AppText variant="body" tone="secondary" style={styles.message}>
+            {message}
+          </AppText>
+          <Button label={resolveCopy(language, 'shared.retry')} onPress={onRetry} variant="primary" />
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  body: { flex: 1, justifyContent: 'center', paddingHorizontal: OUTER_GUTTER },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xl },
+  body: {
+    width: '100%',
+    maxWidth: MAX_CONTENT_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: OUTER_GUTTER,
+  },
   title: { marginBottom: space.md },
   message: { marginBottom: space.xl },
 });

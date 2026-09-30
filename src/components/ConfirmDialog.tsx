@@ -11,13 +11,21 @@
  * (`DQ-STATE-190`). The Android back control and the iOS accessibility escape gesture
  * both dismiss through `onRequestClose`, which is the cancel path, never the
  * destructive one.
+ *
+ * Step 6: focus is moved to the title each time the dialog opens, rather than relying
+ * on it being the first element, and the card scrolls inside the safe area, so at the
+ * largest text size the consequence and both actions stay reachable instead of being
+ * cut off by the screen edge (`DQ-STATE-188` prohibits truncating a destructive
+ * warning).
  */
 
-import type { ReactNode } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
 import { AppText } from './Text';
+import { moveAccessibilityFocus } from '@/lib/a11y';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { MAX_CONTENT_WIDTH, OUTER_GUTTER, radius, space } from '@/theme/tokens';
 
@@ -43,6 +51,12 @@ export function ConfirmDialog({
   testID,
 }: ConfirmDialogProps): ReactNode {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const titleRef = useRef<View | null>(null);
+
+  useEffect(() => {
+    if (visible) moveAccessibilityFocus(titleRef.current);
+  }, [visible]);
 
   return (
     // Opaque, on the canvas token: `09` defines no scrim colour, and section 7 forbids
@@ -50,7 +64,17 @@ export function ConfirmDialog({
     // dimming it. That also keeps the lesson behind it out of view and out of the
     // accessibility tree.
     <Modal visible={visible} animationType="none" onRequestClose={onCancel}>
-      <View style={[styles.scrim, { backgroundColor: colors.surfaceCanvas }]}>
+      <ScrollView
+        style={{ backgroundColor: colors.surfaceCanvas }}
+        contentContainerStyle={[
+          styles.scrim,
+          {
+            paddingTop: Math.max(insets.top, OUTER_GUTTER),
+            paddingBottom: Math.max(insets.bottom, OUTER_GUTTER),
+          },
+        ]}
+        alwaysBounceVertical={false}
+      >
         <View
           testID={testID}
           accessibilityViewIsModal
@@ -59,10 +83,10 @@ export function ConfirmDialog({
             { backgroundColor: colors.surfaceRaised, borderColor: colors.borderDefault },
           ]}
         >
-          {/* The title is the first element, so a screen reader lands on it. */}
-          <AppText variant="h2" accessibilityRole="header">
-            {title}
-          </AppText>
+          {/* The title is the first element, and focus is moved to it on open. */}
+          <View ref={titleRef} accessible accessibilityRole="header">
+            <AppText variant="h2">{title}</AppText>
+          </View>
           <AppText variant="body" style={styles.body}>
             {body}
           </AppText>
@@ -70,13 +94,13 @@ export function ConfirmDialog({
           <View style={styles.gap} />
           <Button label={cancelLabel} onPress={onCancel} variant="tertiary" testID={testID ? `${testID}-cancel` : undefined} />
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, justifyContent: 'center', padding: OUTER_GUTTER },
+  scrim: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: OUTER_GUTTER },
   card: {
     alignSelf: 'center',
     width: '100%',

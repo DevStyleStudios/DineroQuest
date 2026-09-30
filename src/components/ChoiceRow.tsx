@@ -23,7 +23,7 @@
  * it is an independent yes/no and `DQ-STATE-057` requires it to start unchecked.
  */
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './Text';
@@ -38,6 +38,8 @@ type ChoiceRowProps = {
   /** Supporting text rendered under the label. */
   detail?: string;
   accessibilityHint?: string;
+  /** The row's host element, for moving screen-reader focus to it. */
+  targetRef?: RefObject<View | null>;
   testID?: string;
 };
 
@@ -48,12 +50,14 @@ export function ChoiceRow({
   role,
   detail,
   accessibilityHint,
+  targetRef,
   testID,
 }: ChoiceRowProps): ReactNode {
   const { colors } = useAppTheme();
 
   return (
     <Pressable
+      ref={targetRef}
       testID={testID}
       onPress={onPress}
       accessibilityRole={role}

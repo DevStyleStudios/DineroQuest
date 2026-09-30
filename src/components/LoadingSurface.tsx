@@ -14,8 +14,8 @@
 
 import type { ReactNode } from 'react';
 
+import { LoadingStatus } from './LoadingStatus';
 import { Screen } from './Screen';
-import { AppText } from './Text';
 import { useCopy } from '@/i18n/LanguageProvider';
 
 export function LoadingSurface(): ReactNode {
@@ -24,9 +24,7 @@ export function LoadingSurface(): ReactNode {
 
   return (
     <Screen variant="static" accessibilityLabel={label}>
-      <AppText variant="body" tone="secondary" accessibilityLabel={label} testID="loading-surface">
-        {t('shared.loading')}
-      </AppText>
+      <LoadingStatus message={t('shared.loading')} accessibilityLabel={label} testID="loading-surface" />
     </Screen>
   );
 }

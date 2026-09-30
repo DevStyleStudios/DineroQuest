@@ -36,8 +36,10 @@ import { MIN_TOUCH_TARGET, radius, space } from '@/theme/tokens';
 /**
  * `destructive` is the section 3 destructive variant, first needed by `DQ-SCR-013`,
  * whose `DQ-STATE-176` requires "an unambiguous destructive treatment". It is carried
- * by the error-role border and text together, never by colour alone: the label itself
- * names the consequence.
+ * by a heavier error-role border and by the label itself, which names the
+ * consequence — never by colour alone. The label is primary text: the error token as
+ * 16pt text measures 3.59:1 on a raised surface in light appearance, under the 4.5:1
+ * that `09` section 2.1 requires (Step 6 contrast check).
  */
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 
@@ -106,9 +108,7 @@ export function Button(props: ButtonProps): ReactNode {
               ? 'muted'
               : variant === 'primary'
                 ? 'onAction'
-                : variant === 'destructive'
-                  ? 'error'
-                  : 'primary'
+                : 'primary'
           }
           style={styles.label}
         >
