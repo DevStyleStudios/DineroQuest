@@ -430,6 +430,70 @@ function checkScreen(screenName, xml, { density, width, height, lang }) {
   return { screen: screenName, clickable: clickable.length, issues, nonColourOk };
 }
 
+// ---------------------------------------------------------------------------
+// Rendered colours (DQ-DEC-009): the light tokens reach the screen at their new values
+// ---------------------------------------------------------------------------
+
+const { palettes } = await import(pathToImport(join(ROOT, 'src', 'theme', 'tokens.ts')));
+
+/** The light values `DQ-DEC-009` replaced (`09_DESIGN_SYSTEM.md` v0.3). */
+const REPLACED_LIGHT = { borderDefault: '#E5E0D8', actionPrimary: '#1E8F67', actionSecondary: '#EAB308' };
+// `color.feedback.success` kept #1E8F67, so the old primary value legitimately appears
+// where the success colour is drawn: the correct-result border and the completion mark.
+const SUCCESS_SCREENS = new Set(['feedback-correct', 'complete']);
+
+/**
+ * Counts the pixels of the current screen that match each colour, within one step per
+ * channel. `screencap` without `-p` writes a small header and then RGBA_8888 rows; the
+ * header's length differs across Android versions, so it is taken from the buffer size.
+ */
+function colourCensus(colours) {
+  const buffer = execFileSync(ADB, ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
+  const width = buffer.readUInt32LE(0);
+  const height = buffer.readUInt32LE(4);
+  const offset = buffer.length - width * height * 4;
+  const targets = Object.entries(colours).map(([name, hex]) => [name, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))]);
+  const counts = Object.fromEntries(targets.map(([name]) => [name, 0]));
+  for (let i = offset; i < buffer.length; i += 4) {
+    for (const [name, [r, g, b]] of targets) {
+      if (Math.abs(buffer[i] - r) <= 1 && Math.abs(buffer[i + 1] - g) <= 1 && Math.abs(buffer[i + 2] - b) <= 1) counts[name] += 1;
+    }
+  }
+  return counts;
+}
+
+function lightTokenCensus() {
+  const light = palettes.light;
+  const counts = colourCensus({
+    borderDefault: light.borderDefault,
+    actionPrimary: light.actionPrimary,
+    actionSecondary: light.actionSecondary,
+    replacedBorderDefault: REPLACED_LIGHT.borderDefault,
+    replacedActionPrimary: REPLACED_LIGHT.actionPrimary,
+    replacedActionSecondary: REPLACED_LIGHT.actionSecondary,
+  });
+  return counts;
+}
+
+/**
+ * Across a light-appearance tour: the new primary and boundary values are drawn, and
+ * the replaced values are drawn nowhere (the old primary value only where the success
+ * colour is expected).
+ */
+function checkLightTour(tour) {
+  const reached = tour.filter((step) => step.reached && step.colours);
+  const problems = [];
+  if (!reached.some((step) => step.colours.actionPrimary > 0)) problems.push(`no screen drew the primary fill ${palettes.light.actionPrimary}`);
+  if (!reached.some((step) => step.colours.borderDefault > 0)) problems.push(`no screen drew the default boundary ${palettes.light.borderDefault}`);
+  for (const step of reached) {
+    const name = step.screen.replace(/^\d+-/, '');
+    if (step.colours.replacedBorderDefault > 0) problems.push(`${step.screen}: ${step.colours.replacedBorderDefault} px of the replaced boundary ${REPLACED_LIGHT.borderDefault}`);
+    if (step.colours.replacedActionSecondary > 0) problems.push(`${step.screen}: ${step.colours.replacedActionSecondary} px of the replaced ${REPLACED_LIGHT.actionSecondary}`);
+    if (!SUCCESS_SCREENS.has(name) && step.colours.replacedActionPrimary > 0) problems.push(`${step.screen}: ${step.colours.replacedActionPrimary} px of the replaced primary ${REPLACED_LIGHT.actionPrimary}`);
+  }
+  return problems;
+}
+
 function runTour(conditionName, condition, runDir, accounts) {
   const tourFiles = readdirSync(join(MAESTRO_DIR, 'tour')).filter((f) => f.endsWith('.yaml')).sort();
   const density = Number(adb('shell', 'wm', 'density').match(/(\d+)\s*$/)?.[1] ?? '420');
@@ -455,7 +519,8 @@ function runTour(conditionName, condition, runDir, accounts) {
     writeFileSync(join(outputDir, 'hierarchy.xml'), xml);
     const shot = join(outputDir, `${name}.png`);
     writeFileSync(shot, execFileSync(ADB, ['exec-out', 'screencap', '-p']));
-    results.push({ ...checkScreen(name, xml, { density, width, height, lang: condition.lang }), reached: true, screenshot: relative(ROOT, shot).replace(/\\/g, '/') });
+    const colours = condition.dark ? null : lightTokenCensus();
+    results.push({ ...checkScreen(name, xml, { density, width, height, lang: condition.lang }), reached: true, colours, screenshot: relative(ROOT, shot).replace(/\\/g, '/') });
   }
   return results;
 }
@@ -640,6 +705,19 @@ try {
           execFileSync(DOCKER, ['pause', GATEWAY_CONTAINER]);
           try {
             partB = runMaestro(join('flows', files[1]), flowEnv, join(outDir, 'b'));
+            // The uncertain status is still on screen while the gateway is paused: its
+            // border is the one place `color.action.secondary` is drawn (DQ-DEC-009).
+            if (partB.passed && !condition.dark) {
+              const colours = lightTokenCensus();
+              const ok = colours.actionSecondary > 0 && colours.replacedActionSecondary === 0;
+              manifest.checks.push({
+                condition: conditionName,
+                check: `uncertain-status border renders at ${palettes.light.actionSecondary} (DQ-DEC-009)`,
+                passed: ok,
+                detail: `${colours.actionSecondary} px at ${palettes.light.actionSecondary}; ${colours.replacedActionSecondary} px at the replaced ${REPLACED_LIGHT.actionSecondary}`,
+              });
+              if (!ok) exitCode = 1;
+            }
           } finally {
             execFileSync(DOCKER, ['unpause', GATEWAY_CONTAINER]);
           }
@@ -686,6 +764,16 @@ try {
       record.tour = runTour(conditionName, condition, runDir, accounts);
       const reached = record.tour.filter((step) => step.reached).length;
       console.log(`  tour ${reached}/${record.tour.length} screens checked`);
+      if (!condition.dark) {
+        const problems = checkLightTour(record.tour);
+        manifest.checks.push({
+          condition: conditionName,
+          check: 'light tokens render at their DQ-DEC-009 values; replaced values absent',
+          passed: problems.length === 0,
+          detail: problems.length === 0 ? `${reached} screens sampled` : problems.join('; '),
+        });
+        if (problems.length > 0) exitCode = 1;
+      }
     }
     manifest.conditions.push(record);
   }
@@ -753,7 +841,7 @@ function renderReport(m) {
     });
     lines.push(`| ${flow} | ${cells.join(' | ')} |`);
   }
-  lines.push('', '## Database cross-checks', '', '| Condition | Check | Result | Detail |', '| --- | --- | --- | --- |');
+  lines.push('', '## Cross-checks (database and rendered colour)', '', '| Condition | Check | Result | Detail |', '| --- | --- | --- | --- |');
   for (const c of m.checks) lines.push(`| ${c.condition} | ${c.check} | ${c.passed ? 'pass' : '**fail**'} | ${c.detail} |`);
   const tours = m.conditions.filter((c) => c.tour !== null);
   if (tours.length > 0) {
@@ -768,6 +856,21 @@ function renderReport(m) {
         }
         const list = (items) => (items.length === 0 ? 'none' : items.join('; ').replace(/\|/g, '/'));
         lines.push(`| ${s.screen} | ${s.clickable} | ${list(s.issues.targets)} | ${list(s.issues.labels)} | ${list(s.issues.language)} | ${list(s.issues.clipping)} | ${s.nonColourOk === null ? '—' : s.nonColourOk ? 'text + glyph' : '**missing**'} |`);
+      }
+      lines.push('');
+    }
+  }
+  const lightTours = tours.filter((c) => c.tour.some((s) => s.colours));
+  if (lightTours.length > 0) {
+    const L = palettes.light;
+    const R = REPLACED_LIGHT;
+    lines.push('## Rendered light tokens (`DQ-DEC-009`)', '');
+    lines.push(`Pixels of each tour screen within one step per channel of the new light values (primary \`${L.actionPrimary}\`, boundary \`${L.borderDefault}\`, uncertain \`${L.actionSecondary}\`) and of the values they replaced (\`${R.actionPrimary}\`, \`${R.borderDefault}\`, \`${R.actionSecondary}\`). \`${R.actionPrimary}\` is still \`color.feedback.success\`, expected on the correct-result and completion screens. Dark conditions are not sampled; dark tokens did not change.`, '');
+    for (const c of lightTours) {
+      lines.push(`### ${c.label}`, '', '| Screen | Primary new / replaced | Boundary new / replaced | Uncertain new / replaced |', '| --- | --- | --- | --- |');
+      for (const s of c.tour.filter((step) => step.colours)) {
+        const k = s.colours;
+        lines.push(`| ${s.screen} | ${k.actionPrimary} / ${k.replacedActionPrimary} | ${k.borderDefault} / ${k.replacedBorderDefault} | ${k.actionSecondary} / ${k.replacedActionSecondary} |`);
       }
       lines.push('');
     }

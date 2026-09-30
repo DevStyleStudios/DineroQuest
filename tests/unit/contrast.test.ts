@@ -14,12 +14,18 @@
  * or 24px regular — `type.h2` 22/700 and `type.display` 32/800 qualify, 16px bold does
  * not) and for non-text marks and component boundaries that carry meaning (1.4.11).
  *
- * KNOWN FAILURES. `09` section 7 forbids changing a token without an approving human, so
- * a failing pair is not "fixed" here: where an existing token pair meets AA the
- * component was moved to it (error messages and the destructive label now use
- * `color.text.primary`), and where none does the pair is recorded below for the Product
- * Owner's decision. Each recorded failure is asserted to STILL fail, so when the owner
- * changes a token this test forces the record to be removed rather than going stale.
+ * ENFORCED. Every pair below must meet its threshold in both appearances; a failing pair
+ * fails this suite. `DQ-DEC-009` (2026-09-30, Product Owner) darkened three light tokens
+ * so that the pairs recorded here as failures in `DQ-AI-012` now pass: white on
+ * `color.action.primary` (4.5:1), and `color.border.default` and the uncertain-status
+ * border `color.action.secondary` against the page and their own fill (3:1, WCAG
+ * 1.4.11). Those requirements are also asserted by name below.
+ *
+ * OPEN. `09` section 7 forbids changing a token without an approving human. The one
+ * pair still under its threshold — the dark-appearance default boundary, which
+ * `DQ-DEC-009` did not cover — is listed in OPEN_OWNER_DECISIONS and asserted to STILL
+ * fail, so when the owner changes that token this test forces the record to be removed
+ * rather than going stale. No light-appearance pair may be listed there.
  */
 
 import { palettes, type ColorScheme, type Palette } from '@/theme/tokens';
@@ -147,9 +153,9 @@ const USED_PAIRS: UsedPair[] = [
     usedBy: 'focused field border, pressed borders',
   })),
   // Boundaries. WCAG 1.4.11 asks 3:1 of the visual information needed to identify a
-  // component. Whether these boundaries are that information is a judgement for the
-  // owner and the accessibility reviewer: every such control also has a persistent
-  // text label, and the uncertain status also has its "?" marker and its message.
+  // component; `DQ-DEC-009` applies it to these boundaries even though every such
+  // control also has a persistent text label. A disabled button's border is not listed:
+  // 1.4.11 does not apply to inactive components.
   {
     foreground: 'borderDefault',
     background: 'surfaceCanvas',
@@ -166,33 +172,30 @@ const USED_PAIRS: UsedPair[] = [
     foreground: 'actionSecondary',
     background: 'surfaceRaised',
     threshold: LARGE_OR_NON_TEXT,
-    usedBy: 'uncertain-outcome status border (DQ-STATE-072)',
+    usedBy: 'uncertain-outcome status border against its own fill (DQ-STATE-072)',
+  },
+  {
+    foreground: 'actionSecondary',
+    background: 'surfaceCanvas',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'uncertain-outcome status border against the page (DQ-STATE-072)',
   },
 ];
 
 /**
- * Pairs under AA that no existing token pair can replace, recorded for the Product
- * Owner. Changing a token is a design-system decision (`09` section 7), not Claude
- * Code's.
+ * Pairs still under AA, recorded for the Product Owner. Changing a token is a
+ * design-system decision (`09` section 7), not Claude Code's.
  */
-const KNOWN_FAILURES: Array<{ scheme: ColorScheme; foreground: Role; background: keyof Palette }> = [
-  // White on `color.action.primary` #1E8F67 measures 4.05:1. No token as label text on
-  // that fill reaches 4.5:1 (`color.text.primary` measures under 3.5:1), so meeting AA
-  // needs a darker action token, a dedicated on-action text token, or a different
-  // button treatment — each a design-system decision.
-  { scheme: 'light', foreground: 'onAction', background: 'actionPrimary' },
-  // `color.border.default` is a quiet divider by design; as a control boundary it is
-  // 1.23–1.31:1 in light and 1.64–1.88:1 in dark.
-  { scheme: 'light', foreground: 'borderDefault', background: 'surfaceCanvas' },
-  { scheme: 'light', foreground: 'borderDefault', background: 'surfaceRaised' },
+const OPEN_OWNER_DECISIONS: Array<{ scheme: ColorScheme; foreground: Role; background: keyof Palette }> = [
+  // Dark `color.border.default` #48453E as a control boundary is 1.88:1 on the canvas and
+  // 1.64:1 on raised surfaces. `DQ-DEC-009` approved darkening the LIGHT boundary only;
+  // the dark value needs its own decision.
   { scheme: 'dark', foreground: 'borderDefault', background: 'surfaceCanvas' },
   { scheme: 'dark', foreground: 'borderDefault', background: 'surfaceRaised' },
-  // `color.action.secondary` #EAB308 on white is 1.92:1 in light; 9.81:1 in dark.
-  { scheme: 'light', foreground: 'actionSecondary', background: 'surfaceRaised' },
 ];
 
-function isKnownFailure(scheme: ColorScheme, pair: UsedPair): boolean {
-  return KNOWN_FAILURES.some(
+function isOpenDecision(scheme: ColorScheme, pair: UsedPair): boolean {
+  return OPEN_OWNER_DECISIONS.some(
     (f) => f.scheme === scheme && f.foreground === pair.foreground && f.background === pair.background,
   );
 }
@@ -207,7 +210,7 @@ describe('the ratio formula', () => {
 });
 
 describe.each<ColorScheme>(['light', 'dark'])('%s appearance', (scheme) => {
-  const passing = USED_PAIRS.filter((pair) => !isKnownFailure(scheme, pair));
+  const passing = USED_PAIRS.filter((pair) => !isOpenDecision(scheme, pair));
 
   it.each(passing.map((pair) => [`${pair.foreground} on ${pair.background}`, pair] as const))(
     '%s meets its WCAG AA threshold',
@@ -220,8 +223,8 @@ describe.each<ColorScheme>(['light', 'dark'])('%s appearance', (scheme) => {
   );
 });
 
-describe('recorded failures for owner decision', () => {
-  it.each(KNOWN_FAILURES.map((f) => [`${f.scheme}: ${f.foreground} on ${f.background}`, f] as const))(
+describe('pairs open for an owner decision', () => {
+  it.each(OPEN_OWNER_DECISIONS.map((f) => [`${f.scheme}: ${f.foreground} on ${f.background}`, f] as const))(
     '%s still fails, so the record is still true',
     (_name, failure) => {
       const pair = USED_PAIRS.find((p) => p.foreground === failure.foreground && p.background === failure.background);
@@ -232,9 +235,25 @@ describe('recorded failures for owner decision', () => {
   );
 });
 
-describe('the recorded primary-button ratio', () => {
-  it('is 4.05:1 in light appearance', () => {
-    expect(Number(contrastRatio(palettes.light.surfaceRaised, palettes.light.actionPrimary).toFixed(2))).toBe(4.05);
+describe('DQ-DEC-009 light-appearance requirements', () => {
+  const light = palettes.light;
+
+  it('white labels on the primary fill meet 4.5:1 (4.51:1 at #0E8760)', () => {
+    const ratio = contrastRatio(light.surfaceRaised, light.actionPrimary);
+    expect(ratio).toBeGreaterThanOrEqual(BODY_TEXT);
+    expect(Number(ratio.toFixed(2))).toBe(4.51);
+  });
+
+  it.each(['surfaceCanvas', 'surfaceRaised'] as const)('the default boundary meets 3:1 on %s', (background) => {
+    expect(contrastRatio(light.borderDefault, light[background])).toBeGreaterThanOrEqual(LARGE_OR_NON_TEXT);
+  });
+
+  it.each(['surfaceCanvas', 'surfaceRaised'] as const)('the uncertain-status boundary meets 3:1 on %s', (background) => {
+    expect(contrastRatio(light.actionSecondary, light[background])).toBeGreaterThanOrEqual(LARGE_OR_NON_TEXT);
+  });
+
+  it('no light-appearance pair is exempted', () => {
+    expect(OPEN_OWNER_DECISIONS.filter((entry) => entry.scheme === 'light')).toEqual([]);
   });
 });
 

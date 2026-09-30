@@ -251,6 +251,23 @@ describe('attempt ended (DQ-SCR-015)', () => {
     expect(screen.getByRole('header')).toBeTruthy();
   });
 
+  it('with one or more correct, the score and the "start again" body are both shown', async () => {
+    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 2, totalQuestions: 3 } };
+    await show(AttemptEndedScreen);
+    expect(screen.getByTestId('ended-score').props.children).toBe('You answered 2 of 3 questions correctly.');
+    expect(screen.getByText(en('scr015.body'))).toBeTruthy();
+  });
+
+  it('with zero correct, the body is dropped so "try again" is said once, by the score line', async () => {
+    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 0, totalQuestions: 3 } };
+    await show(AttemptEndedScreen);
+    expect(screen.getByTestId('ended-score').props.children).toBe(en('scr015.scoreZero'));
+    expect(screen.queryByTestId('ended-body')).toBeNull();
+    expect(screen.queryByText(en('scr015.body'))).toBeNull();
+    expect(screen.getByTestId('ended-retry')).toBeTruthy();
+    expect(screen.getByTestId('ended-path')).toBeTruthy();
+  });
+
   it('offline, retry is unavailable with its reason, and nothing is started (DQ-STATE-108)', async () => {
     mockOffline = true;
     mockLessonState = { ...ACTIVE, ended: { correctAnswers: 0, totalQuestions: 3 } };

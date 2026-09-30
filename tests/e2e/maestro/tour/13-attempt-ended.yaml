@@ -11,3 +11,7 @@ name: tour 13-attempt-ended
     visible:
       id: ended-score
     timeout: 30000
+# The tour ends its attempt on the first question: zero correct, so no body line.
+- assertVisible: ${MAESTRO_T_SCORE_ZERO}
+- assertNotVisible:
+    id: ended-body

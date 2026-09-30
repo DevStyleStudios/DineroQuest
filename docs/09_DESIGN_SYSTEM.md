@@ -1,9 +1,9 @@
 # DineroQuest Design System
 
 **Document:** `docs/09_DESIGN_SYSTEM.md`  
-**Version:** 0.3  
+**Version:** 0.4  
 **Status:** ACTIVE — CANONICAL  
-**Last updated:** 2026-09-11  
+**Last updated:** 2026-09-30  
 **Governs:** Visual language, components, interaction design, accessibility, asset governance, and design versioning.  
 **Does not govern:** Product scope, data authority, screen/state behavior, or final copy; those remain in documents 02–08 and the Copy Deck.
 
@@ -25,13 +25,15 @@ Design and write for Spanish and English together from inception; neither langua
 | `color.text.primary` | `#2C2B29` | `#F5F1EA` | Primary copy |
 | `color.text.secondary` | `#4A4845` | `#D1CCC3` | Supporting copy |
 | `color.text.muted` | `#6D6964` | `#ABA59B` | Metadata; never sole status cue |
-| `color.border.default` | `#E5E0D8` | `#48453E` | Boundaries |
-| `color.action.primary` | `#1E8F67` | `#56C89A` | Primary action, positive progress |
+| `color.border.default` | `#948F88` ¹ | `#48453E` | Boundaries |
+| `color.action.primary` | `#0E8760` ¹ | `#56C89A` | Primary action, positive progress |
 | `color.action.primaryPressed` | `#0E5B40` | `#A0E5C9` | Pressed/focus treatment |
-| `color.action.secondary` | `#EAB308` | `#F1C84B` | Limited emphasis / streak accent |
+| `color.action.secondary` | `#BC8600` ¹ | `#F1C84B` | Limited emphasis / streak accent |
 | `color.feedback.error` | `#E05D52` | `#F08A80` | Errors and incorrect-result icon |
 | `color.feedback.success` | `#1E8F67` | `#56C89A` | Correct/completion icon |
 | `color.focus.ring` | `#0E5B40` | `#A0E5C9` | Visible focus outline |
+
+¹ Changed in v0.4 (2026-09-30) by `DQ-DEC-009`, approved by Hector Davila — Product Owner. The v0.3 light values `#E5E0D8`, `#1E8F67`, and `#EAB308` failed the rule below (white on the primary fill 4.05:1; the default boundary 1.23–1.31:1; the uncertain-status boundary 1.79–1.92:1). Each was darkened, hue and chroma kept, only as far as the rule requires; `tests/unit/contrast.test.ts` enforces it. `color.feedback.success` keeps `#1E8F67`; dark values are unchanged.
 
 All text/background and control states must meet WCAG 2.2 AA. Semantic meaning must pair color with localized text and an icon or shape. Do not use the legacy `muted #8B8884` for small essential copy if it fails contrast in context.
 

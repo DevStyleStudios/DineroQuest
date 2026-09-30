@@ -125,9 +125,13 @@ export default function AttemptEndedScreen(): ReactNode {
       <AppText variant="body" style={{ marginBottom: space.md }} testID="ended-score">
         {score}
       </AppText>
-      <AppText variant="body" style={{ marginBottom: space.lg }}>
-        {t('scr015.body')}
-      </AppText>
+      {/* With zero correct the score line already says the learner can try again, so
+          the body's "start again" would repeat it (Product Owner, 2026-09-30). */}
+      {ended.correctAnswers > 0 ? (
+        <AppText variant="body" style={{ marginBottom: space.lg }} testID="ended-body">
+          {t('scr015.body')}
+        </AppText>
+      ) : null}
 
       {isOffline ? (
         <StatusMessage message={t('state.108.offlineLesson')} tone="offline" testID="ended-offline" />

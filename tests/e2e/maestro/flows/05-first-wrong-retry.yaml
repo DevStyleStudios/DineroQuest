@@ -46,6 +46,10 @@ tags:
     timeout: 30000
 - assertVisible: ${MAESTRO_T_ENDED_TITLE}
 - assertVisible: ${MAESTRO_T_SCORE_ZERO}
+# Zero correct: the score line alone says "try again"; the body is dropped
+# (Product Owner, 2026-09-30).
+- assertNotVisible:
+    id: ended-body
 # Two equal choices; no timer, no refill (DQ-DEC-002).
 - assertVisible:
     id: ended-retry

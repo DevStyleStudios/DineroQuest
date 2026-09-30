@@ -36,10 +36,12 @@ const light: Palette = {
   textPrimary: '#2C2B29',
   textSecondary: '#4A4845',
   textMuted: '#6D6964',
-  borderDefault: '#E5E0D8',
-  actionPrimary: '#1E8F67',
+  // `09` v0.4 (2026-09-30, Product Owner): these three were darkened, hue and chroma
+  // kept, until they met WCAG 2.2 AA (`tests/unit/contrast.test.ts`).
+  borderDefault: '#948F88',
+  actionPrimary: '#0E8760',
   actionPrimaryPressed: '#0E5B40',
-  actionSecondary: '#EAB308',
+  actionSecondary: '#BC8600',
   feedbackError: '#E05D52',
   feedbackSuccess: '#1E8F67',
   focusRing: '#0E5B40',
