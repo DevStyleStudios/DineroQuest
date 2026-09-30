@@ -2,8 +2,8 @@
 Document: 11_TEST_STRATEGY.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.2
-Last updated: 2026-09-10
+Version: 0.3
+Last updated: 2026-09-30
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 02_MVP_SCOPE.md
@@ -372,7 +372,7 @@ None currently exists.
 
 | # | Decision | Effect until resolved | Governing document |
 | --- | --- | --- | --- |
-| 1 | Whether an end-to-end automated suite is used in addition to manual device QA | Section 4 assumes unit, integration, database, and RLS automation only | This document, on approval |
+| 1 | Whether an end-to-end automated suite is used in addition to manual device QA | **Resolved 2026-09-30 by `DQ-DEC-008` (APPROVED):** yes, as development evidence. Maestro drives Expo Go on an Android emulator (`tests/e2e/maestro/`, `npm run e2e:android`). Results are recorded as emulator-verified and never substitute for Device, Two-account, or Accessibility verification on physical hardware (section 2.1). The suite runs locally; it is not a CI job. | `DECISION_LOG.md` `DQ-DEC-008` |
 | 2 | Coverage thresholds, if any, and whether they gate CI | No threshold is defined; coverage is not currently a gate | This document, on approval |
 | 3 | The exact device models in the section 6 matrix | The matrix names classes, not models | `12_RELEASE_AND_OPERATIONS.md` |
 | 4 | Who performs content review and bilingual review | Section 5.4 requires a named human; none is named | Owner action |

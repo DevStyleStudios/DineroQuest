@@ -17,6 +17,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-011` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the uncertain `signUp` outcome reported in `DQ-AI-010` with neutral bilingual copy and regression tests; apply the Product Owner's copy decisions of 2026-09-29 to the Copy Deck and UI. Explicitly not authorized: Step 6 or 7, lesson content, capability-status changes, recording specialist review, push. | Completed within scope in two commits: the authentication fix, then the copy changes. | Both commits carry `Assisted-by: Claude Code`; hashes in the session report. Checks are listed in the session notes. |
 | `DQ-AI-012` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6 only: audit, then fill gaps in, the loading, definite-failure, uncertain-outcome/reconciliation, offline write-blocked, unavailable-content, accessible, large-text, dark-mode, and reduced-motion treatments of `DQ-SCR-001`–`006`, `009`–`016`, and `026`; add a contrast check; turn the device and two-account checklists into runnable scripts. Explicitly not authorized: Step 7 or any recorded device result; migrations, schema, RLS, RPCs, seed, lesson content; token changes; resolving open owner copy items; capability-status changes; push. | Completed within scope. Coverage matrix below. Six code and test commits and one records commit; 141 new automated tests; three proposed Copy Deck entries; one token pair and three boundary pairs under WCAG AA recorded for owner decision; one layout deviation flagged for approval. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `npm run check` pass, `jest` **326/326**; `npm run bundle:check` pass; `supabase test db` **155/155** (no reset; the owner's account kept). |
 | `DQ-AI-013` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6b: automated Android emulator E2E for the Slice 01 loop and the Step 6 treatments — tooling, flows, device-condition matrix, automated accessibility checks, evidence; fix app defects only when clearly within specification. Explicitly not authorized: Step 7 or any physical-device result; schema, RLS, RPC, seed, or lesson content; prebuild, native directories, or EAS; recording emulator results as device evidence; push. | Completed within scope. Maestro proposed as `DQ-DEC-008` (pending approval). Final matrix all green; two app defects found and fixed in their own commits; one unexplained registration anomaly recorded. CI workflow not authored. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **329/329**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E 38/38 flow runs, 96/96 tour screens, 4/4 database cross-checks — emulator-verified, not physical-device-verified. |
+| `DQ-AI-014` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Apply the Product Owner decisions of 2026-09-30 before Step 7: record `DQ-DEC-008` approval and the new decisions; darken the light primary green (4.5:1 with white) and the light default and uncertain-status boundaries (3:1), enforced by the contrast tests; drop the `DQ-SCR-015` body at zero correct; update `CLAUDE.md`, `DECISION_LOG.md`, `COPY_DECK.md`, `10_DESIGN_HANDOFF.md`, and this log; validate with `npm run check`, pgTAP, and the E2E tour; commit and push. Explicitly not authorized: an E2E CI workflow; fixing the unexplained duplicate `/signup` without a proven cause; changing the `DQ-FLOW-004` recovery or the ² copy; Step 7 device QA; capability-status changes; `main`. | Completed within scope. `DQ-DEC-008` approved; `DQ-DEC-009`–`011` recorded; `09` v0.4, `10` v0.3, `11` v0.3, Copy Deck v0.7. Three light tokens changed; contrast pairs enforced; 015 body conditional. Two E2E runner defects found and fixed (anti-aliasing false positive; 32.7 GB of leaked APK copies that filled C:). One development-only warning recorded, not fixed. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **338/338**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E at `249b685`: matrix 29/29 outside the Spanish baseline, Spanish baseline rerun 9/9, all tours 16/16, rendered-colour checks pass — emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -877,3 +878,91 @@ status changed.**
 `npm run bundle:check` pass; `npx supabase test db` **155/155**, no reset; E2E final matrix: 38 flow
 runs passed of 38 (18 in the two baselines, 20 across the four other conditions), 96 tour screens
 checked of 96, 4 database cross-checks passed of 4.
+
+### `DQ-AI-014` — Product Owner decisions of 2026-09-30, applied before Step 7
+
+**Decisions applied.** Hector Davila answered the open owner items in this session. Each is
+recorded where it governs:
+
+| Decision | Recorded in |
+| --- | --- |
+| Maestro approved for emulator E2E; no CI job for now | `DQ-DEC-008` APPROVED; `11_TEST_STRATEGY.md` v0.3 section 14; `README.md` |
+| Light-mode contrast: darken the primary green to 4.5:1 with white; darken the default and uncertain-status boundaries to 3:1 | `DQ-DEC-009`; `09_DESIGN_SYSTEM.md` v0.4 section 2.1; `10_DESIGN_HANDOFF.md` v0.3 section 3.1 |
+| Largest-text chrome deviation (`DQ-AI-012` item 2) approved | `DQ-DEC-010`; `10_DESIGN_HANDOFF.md` v0.3 section 3.1 |
+| `signUp` recovery under `DQ-FLOW-004` accepted | `DQ-DEC-011` |
+| `DQ-STATE-109`, `117`, `118` copy approved; every ² entry confirmed; `DQ-SCR-015.body` dropped at zero correct | `COPY_DECK.md` v0.7 |
+| Next authorized task: Step 7 device-QA support | `CLAUDE.md` |
+| Duplicate `/signup` (`DQ-AI-013`): keep open, observe in Step 7 | This entry; `DEVICE_QA_CHECKLIST.md` step 1.8 |
+
+**Colour values.** No value was chosen by eye. Each token was darkened by lowering OKLCH
+lightness with chroma and hue held, in 0.0005 steps, stopping at the first value that met its
+threshold against every surface it borders:
+
+| Token (light) | Before | After | Pair | Before | After |
+| --- | --- | --- | --- | --- | --- |
+| `color.action.primary` | `#1E8F67` | `#0E8760` | white label on the fill | 4.05:1 | 4.51:1 |
+| `color.border.default` | `#E5E0D8` | `#948F88` | on canvas / on raised | 1.23 / 1.31:1 | 3.00 / 3.21:1 |
+| `color.action.secondary` | `#EAB308` | `#BC8600` | on raised / on canvas | 1.92 / 1.79:1 | 3.21 / 3.00:1 |
+
+The first attempt, keeping HSL saturation, gave a tan border (`#A08D70`); OKLCH keeps the
+original warm grey. Not changed, and open for the owner: `color.feedback.success` stays
+`#1E8F67`, now slightly lighter than the buttons; the dark `color.border.default` `#48453E`
+stays 1.64–1.88:1 as a boundary, outside `DQ-DEC-009`. `color.border.default` is also the
+divider under fixed headers, above fixed footers, and around the exit dialog, so those lines
+are darker too.
+
+**Code.** `src/theme/tokens.ts` (three light values). `contrast.test.ts`: every used pair is
+enforced; the uncertain border is also checked against the page; a `DQ-DEC-009` block names
+the three requirements and pins 4.51:1; the only recorded open pairs are the two dark boundary
+pairs, and a test forbids any light pair there. `DQ-SCR-015`: the body is rendered only when
+`correctAnswers > 0` (`testID` `ended-body`); two new screen tests cover both cases. No other
+screen, copy key, flow, service, migration, schema, RLS, RPC, seed, or lesson content changed.
+The ² entries and the `DQ-FLOW-004` recovery are unchanged.
+
+**E2E runner.** Flow 05 and tour 13 assert the body is absent at zero correct. On every
+light-appearance tour screen, and on the uncertain status in flow 08, the runner reads the raw
+framebuffer and counts pixels of the new and replaced token values; replaced values must be
+absent except `#1E8F67` where the success colour is expected. Two problems found while doing
+this were fixed in their own commits:
+1. `dd8924d` — the first census counted single pixels, and live screens showed isolated
+   anti-aliasing pixels within one step of `#E5E0D8`. Only horizontal runs of 16 px or more now
+   count (sampled: new border longest run 948 px; replaced value longest run 1 px). That
+   matrix run was stopped in its second condition, device settings unchanged (baseline).
+2. `249b685` — **the E2E suite had filled the C: drive.** Maestro copies the installed app's
+   APK (Expo Go 57.0.9, 208 916 626 bytes) into Java's temp directory on each app launch and
+   never deletes it. The Step 6b and DQ-AI-014 runs left 169 `tmp*.apk` files (32.7 GB) in
+   `%LOCALAPPDATA%\Temp`; one run then aborted when the adb daemon failed during a screenshot,
+   and the next when Maestro could not write its log ("There is not enough space on the
+   disk"). Identified by size and SHA-256 against `~/.expo/android-apk-cache/`. Maestro now
+   uses the git-ignored `e2e-evidence/.maestro-tmp` on the project drive, emptied before and
+   after each run; in the next run C: free space stayed constant. Claude Code's attempt to
+   delete the leaked files was blocked by the session's protection of C:; the owner freed
+   space. The 169 files were still present afterwards.
+
+**Found, not fixed — recorded.** In the final matrix, flow 05 (Spanish baseline) failed at its
+first step: Expo Go's development error toast, "Can't perform a React state update on a
+component that hasn't mounted yet…", covered **Continuar**. The warning appears in 1 of 386
+flow logcats across the six runs of 2026-09-30 (none of the 138 from Step 6b, none in the rerun). It carries
+no component stack, and no code on the startup path changed in this session
+(`AuthSessionProvider.tsx` last changed in `7ce8213`), so its source is not established. It is
+development-only (LogBox) and is listed for Step 7 observation, not fixed. Flows 06–09 then
+failed because they need the account flow 05 creates; the Spanish baseline was rerun alone.
+
+**Verification.**
+
+| Check | Result |
+| --- | --- |
+| `npm run check` at `284695c` | pass: `tsc`, `eslint`, `jest` **338/338** in 24 suites (329 + 9) |
+| `npm run bundle:check` | pass |
+| `npx supabase test db` | **155/155**; no reset; owner's account kept (`auth.users` 1, `profiles` 1) |
+| Planted defects | Old tokens restored and the 015 body always shown: **11** failures in the contrast and screen suites; reverted |
+| E2E matrix `2026-09-30_20-41-07` at `249b685`, clean tree | English, largest text, dark, reduced motion, dark + largest: every flow passed (9 + 4 × 5 = 29/29) and every tour 16/16. Spanish baseline: flows 01–04 passed, 05 failed (toast above), 06–09 failed on its missing account; tour 16/16. Rendered light tokens: pass in all four light conditions (64 screens); uncertain border `#BC8600` drawn (9 520 px), `#EAB308` 0 px. Cleanup: 17 scratch accounts deleted; other accounts 1 → 1; device settings restored. Report: `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md` |
+| Spanish baseline rerun ``2026-09-30_21-48-50`` at `249b685`, clean tree | flows 01–09 **9/9**; tour **16/16**; uncertain outcome recorded once (answers 2 → 3, 0 duplicates); two-account isolation pass; rendered light tokens pass (16 screens); uncertain border `#BC8600` 9 520 px, `#EAB308` 0 px. Cleanup: 3 scratch accounts deleted; other accounts 1 → 1; settings restored. |
+
+Every E2E result is **emulator-verified, not physical-device-verified**. Earlier stopped or
+aborted runs this session (`17-46-26`, `18-04-16`, `18-18-10`) are kept in the git-ignored
+`e2e-evidence/` and are not evidence. **Not verified, and not claimed:** anything on the iPhone,
+how the darker boundaries and greens look to a person, VoiceOver or TalkBack output, the dark
+boundary, and every item `DQ-AI-013` listed as not automatable. **No status in
+`05_FEATURE_LEDGER.md` was changed.** Step 7 was not begun; `DEVICE_QA_CHECKLIST.md` gained
+Part 6 (colours) and updated expectations for steps 1.8, 1.17, and 4.4.

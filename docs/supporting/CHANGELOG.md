@@ -159,3 +159,20 @@
 - **Emulator-verified, not physical-device-verified.** None of this is Device, Two-account,
   Accessibility, or Localization evidence (`11_TEST_STRATEGY.md` section 2.1). `jest` 329/329,
   `bundle:check` pass, `supabase test db` 155/155 without a reset. No capability status changed.
+- Product Owner decisions of 2026-09-30 applied before Step 7 (`DQ-AI-014`). `DQ-DEC-008` (Maestro
+  for emulator E2E) approved and linked from `11_TEST_STRATEGY.md`; no CI job. `DQ-DEC-009` darkens
+  three light-appearance tokens to meet WCAG 2.2 AA (`09_DESIGN_SYSTEM.md` v0.4): primary green
+  `#1E8F67` → `#0E8760` (white label 4.05 → 4.51:1), default boundary `#E5E0D8` → `#948F88`
+  (1.23–1.31 → 3.00–3.21:1), uncertain-status boundary `#EAB308` → `#BC8600` (1.79–1.92 →
+  3.00–3.21:1); the contrast suite now enforces them, and only the dark default boundary remains
+  recorded for a decision. `DQ-DEC-010` approves the largest-text chrome deviation; `DQ-DEC-011`
+  accepts the uncertain account-creation recovery. Copy Deck v0.7: `DQ-STATE-109`/`117`/`118`
+  approved, ² entries confirmed, and `DQ-SCR-015` no longer repeats "start again" when zero
+  answers were correct. `CLAUDE.md` now authorizes Step 7 device-QA support.
+- The E2E runner now checks the rendered light colours on every tour screen and the uncertain
+  status, and keeps Maestro's temporary APK copies on the project drive: they had leaked 32.7 GB
+  into the Windows temp folder and filled C:. Final E2E at `249b685`: every flow and tour passed
+  outside one Spanish-baseline flow blocked by a development error toast; the Spanish baseline
+  rerun passed 9/9 and 16/16 (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`).
+- **Emulator-verified, not physical-device-verified.** `jest` 338/338, `bundle:check` pass,
+  `supabase test db` 155/155 without a reset. No capability status changed; Step 7 not begun.

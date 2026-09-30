@@ -1,6 +1,6 @@
 # Device QA Checklist
 
-**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`).
+**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run.
 **Scope:** Controlled Slice 01 only (`CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md` section 7, "Device/simulator evidence").
 **Prepared by:** Claude Code, `DQ-AI-012` (Slice 01 Step 6). Claude Code wrote the script; it cannot run it or record a result (`11_TEST_STRATEGY.md` section 3.2 rule 6).
 
@@ -10,7 +10,7 @@ Before beta this checklist must also cover: clean install; auth; core lesson loo
 
 - Run it in one sitting on the owner's **iPhone 13 Pro Max** (the physical device) and, alongside it, on an **Android emulator**. Each step has a blank result column per device. Write `pass`, `fail` (with one line on what you saw), `blocked`, or `not run`.
 - **An emulator result is not device evidence.** `11_TEST_STRATEGY.md` section 2.1: "Simulator and emulator runs are useful for development and prove nothing for the record." The emulator column is labelled **Android emulator (automated)**; a physical Android phone is still required before any Device or Accessibility verification type can be claimed for Android (section 5.1).
-- The **expected** column names the state from `04_SCREEN_STATE_MATRIX.md` that the step demonstrates. The quoted text is the current copy; Copy Deck v0.6 is still `DRAFT — NOT YET AUTHORITATIVE`, so wording that differs slightly is a copy question, not a failure.
+- The **expected** column names the state from `04_SCREEN_STATE_MATRIX.md` that the step demonstrates. The quoted text is the current copy; Copy Deck v0.7 is still `DRAFT — NOT YET AUTHORITATIVE`, so wording that differs slightly is a copy question, not a failure.
 - Rows marked **(human)** need a person listening or looking; automation cannot answer them.
 - Stop and write `fail` the moment an expected result does not happen; then continue with the next step if the app still allows it.
 
@@ -84,7 +84,7 @@ Start fresh: delete Expo Go from the iPhone (press and hold › Remove App › D
 | 1.5 | On "Empecemos", tap **Crear cuenta**. | "Crea tu cuenta"; no error shown yet (`DQ-STATE-042`). The **Crear cuenta** button is unavailable and the line under it reads "Completa los campos obligatorios para continuar." (`DQ-STATE-059`). | | pass — flow 02, all 6 conditions |
 | 1.6 | Tap **Nombre**. | The keyboard opens; the field, its label, and the **Crear cuenta** button stay visible (`DQ-STATE-060`). | | not automated (keyboard) |
 | 1.7 | Type `Ana QA`, tap return; the cursor moves to **Correo electrónico**. Type `no-es-correo`, return; type `corta` in **Contraseña**. Tick the consent row. Tap **Crear cuenta**. | Messages appear under the email ("Escribe un correo electrónico válido.") and password ("Usa al menos 8 caracteres.") fields, each with a "!" mark and a thicker border — readable without colour (`DQ-STATE-056`, `191`). | | pass — flow 02, all 6 conditions |
-| 1.8 | Fix: email `qa-ios-es@example.test`, password `qa-password-1`. Tap **Crear cuenta**. | The button shows "Enviando…" and cannot be pressed again (`DQ-STATE-005`, `006`); then the learning path. | | pass — flow 02, all 6 conditions |
+| 1.8 | Fix: email `qa-ios-es@example.test`, password `qa-password-1`. Tap **Crear cuenta**. | The button shows "Enviando…" and cannot be pressed again (`DQ-STATE-005`, `006`); then the learning path. **Watch (open since `DQ-AI-013`):** if the form stays on screen after a successful registration, or an "already exists" message appears afterwards, note the time and what was on screen. | | pass — flow 02, all 6 conditions |
 | 1.9 | Look at the path. | "Tu camino de aprendizaje", unit "Presupuesto", lesson "Presupuesto: por dónde empezar" marked **Siguiente paso** with "→", and "Tu camino empieza aquí. Da el primer paso con esta lección." (`DQ-STATE-040`, `027`). | | pass — flow 02, all 6 conditions |
 | 1.10 | Tap **Actualizar**. | "Actualizando…" appears, then "Tu camino está al día." (`DQ-STATE-004`, `118`). | | not automated |
 | 1.11 | Tap the lesson. | Lesson start: title, description, "Unos 5 minutos · 3 preguntas", and the rule "Para completar esta lección, responde correctamente todas las preguntas en el mismo intento…" (`DQ-STATE-022`, `DQ-CAP-030`). | | pass — flow 04, all 6 conditions |
@@ -93,7 +93,7 @@ Start fresh: delete Expo Go from the iPhone (press and hold › Remove App › D
 | 1.14 | Tap **Ingreso** (a wrong answer). | The row shows a filled mark and thicker border; "Respuesta seleccionada: Ingreso" appears. **Nothing is sent** — no result yet (`DQ-STATE-026`). | | pass — every answer step asserts no result before the check |
 | 1.15 | Tap **Salir de la lección** (top right). | "¿Salir de la lección?" dialog, with **Salir de la lección** and **Seguir en la lección** (`DQ-STATE-176`). Tap **Seguir en la lección**: you are back on the question with **Ingreso** still selected. | | pass — flow 06, all 6 conditions |
 | 1.16 | Tap **Revisar respuesta**. | "No es la respuesta correcta. Veamos la idea clave." with "✗" and the explanation — text and mark, not only colour (`DQ-STATE-156`, `191`). | | pass — flow 05, all 6 conditions |
-| 1.17 | Tap **Continuar**. | "Este intento terminó", "Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.", and two equal buttons: **Intentar de nuevo**, **Volver a mi camino** (`DQ-STATE-158`, `161`). No hearts, timers, or waiting. | | pass — flow 05, all 6 conditions |
+| 1.17 | Tap **Continuar**. | "Este intento terminó", "Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.", and two equal buttons: **Intentar de nuevo**, **Volver a mi camino** (`DQ-STATE-158`, `161`). **No** "Ya viste la explicación…" line at zero correct (2026-09-30). No hearts, timers, or waiting. | | pass — flow 05, all 6 conditions |
 | 1.18 | Tap **Intentar de nuevo**. | A new attempt at "Pregunta 1 de 3" with nothing selected (`DQ-DEC-001`). | | pass — flow 05, all 6 conditions, after fix `d3ce126` (it returned to lesson start before) |
 | 1.19 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" and the explanation (`DQ-STATE-155`). | | pass — flow 04, all 6 conditions |
 | 1.20 | Tap **Continuar**. Choose **Ahorro y pago de deudas**, **Revisar respuesta**. | "Pregunta 2 de 3", then "¡Correcto!". | | pass — flow 04, all 6 conditions |
@@ -148,7 +148,7 @@ Delete and reinstall Expo Go again (emulator: `adb shell pm clear host.exp.expon
 | 4.1 | Tap **English**, **Continue**, **Continue**. | "Let’s get started" with **Create account** and **Sign in**, all in English, no Spanish left on screen (`DQ-STATE-007`, `020`). | | pass — flow 01 (en) |
 | 4.2 | Turn Airplane Mode **on**. | "You need a connection to create an account or sign in." Both buttons are unavailable, with that reason (`DQ-STATE-105`). Turn Airplane Mode **off**: both are available again. | | pass — flow 07, all 6 conditions |
 | 4.3 | Tap **Create account**. Fill Name `Ben QA`, Email `qa-ios-en@example.test`, Password `qa-password-2`, choose **English** under "App language", tick consent. Tap **Create account**. | The English learning path, "Your path starts here. Take your first step with this lesson." — **none of account A's progress** (`DQ-STATE-040`, `128`). | | pass — flow 02 (en) |
-| 4.4 | Open the lesson, **Start lesson**, answer **Fixed expense**, **Check answer**, **Continue**, then choose a wrong answer, **Check answer**, **Continue**. | "That’s right!", then "That’s not the right answer. Let’s look at the key idea.", then "This attempt has ended" and "You answered 1 of 3 questions correctly." (`DQ-STATE-155`, `156`, `158`). | | pass — flow 05 (en) |
+| 4.4 | Open the lesson, **Start lesson**, answer **Fixed expense**, **Check answer**, **Continue**, then choose a wrong answer, **Check answer**, **Continue**. | "That’s right!", then "That’s not the right answer. Let’s look at the key idea.", then "This attempt has ended", "You answered 1 of 3 questions correctly.", and "You’ve seen the explanation. You can start again whenever you’re ready." — the body line appears when at least one answer was correct (`DQ-STATE-155`, `156`, `158`). | | pass — flow 05 (en) |
 | 4.5 | Tap **Back to my path**. | The lesson is **not** completed; still "Next step" (`DQ-STATE-161`). | | pass — flow 09 (es, en) |
 | 4.6 | Delete and reinstall Expo Go; choose **English**; **Sign in** with account A (`qa-ios-es@example.test`). | The app switches to account A's language (Spanish) and shows A's path with the lesson **Completada** — B's attempt is not shown (`DQ-CAP-001` criterion 4, `DQ-STATE-128`). | | pass — flows 03 and 09 (the language switch itself not asserted) |
 | 4.7 | Sign in with a wrong password (reinstall first if already signed in). | "No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez." — neither field is blamed; the password is cleared, the email kept (`DQ-STATE-071`). | | not automated |
@@ -161,6 +161,17 @@ Delete and reinstall Expo Go again (emulator: `adb shell pm clear host.exp.expon
 | 5.2 | Rotate the phone on the path and on a question. | The app stays in portrait and does not crash (`app.config.ts` orientation: portrait). | | not automated |
 | 5.3 | Android only: press the system Back button on a question after selecting an option. | The "¿Salir de la lección?" dialog, same as the on-screen control (`06` section 6.2 rule 9). | n/a | not automated |
 
+### Part 6 — Colours changed by `DQ-DEC-009` (5 minutes, light appearance, iPhone)
+
+Light appearance only; dark values did not change. These are judgements by eye: the ratios are already enforced by `tests/unit/contrast.test.ts`, and the emulator run confirms the new values are drawn, so what is asked here is whether they look right on the phone.
+
+| # | Do this | Expected (state) | iPhone | Android emulator (automated) |
+| --- | --- | --- | --- | --- |
+| 6.1 | Look at any primary button (**Continuar**, **Comenzar lección**, **Revisar respuesta**). | A deeper green (`#0E8760`) with a crisp white label, easy to read in daylight. | | drawn at `#0E8760` on every screen with an enabled primary button; `#1E8F67` absent there (pixel census, 4 light conditions) |
+| 6.2 | On "Crea tu cuenta" and on a question, look at unfocused text fields and unselected options. | Each boundary is clearly visible as a mid-grey line (`#948F88`), not faint. Note whether the lines under the lesson header, above the footer, and around the exit dialog look too heavy. | | drawn at `#948F88`; `#E5E0D8` absent on every screen (pixel census, 4 light conditions); looks not judged |
+| 6.3 | If step 2.5 produced the uncertain message, look at its border. | A darker amber (`#BC8600`), still reading as "caution", not brown. Write `not run` if 2.5 did not produce it. | | drawn at `#BC8600` (9 520 px), `#EAB308` absent — flow 08 (es, en) |
+| 6.4 | Compare the "¡Correcto!" border and the completion "✓" with the primary buttons. | They use `color.feedback.success` (`#1E8F67`, unchanged), a slightly lighter green than the buttons. Note whether the difference looks wrong; it is an open owner decision. | | `#1E8F67` found only on the correct-result and completion screens, as expected; difference not judged |
+
 ## 5. Timing
 
 | Part | iPhone | Emulator |
@@ -172,7 +183,8 @@ Delete and reinstall Expo Go again (emulator: `adb shell pm clear host.exp.expon
 | 3 — accessibility settings | 35 min | 15 min (no screen-reader rows) |
 | 4 — English, signed-out | 20 min | 15 min |
 | 5 — layout | 5 min | 5 min |
-| **Total** | **about 1 h 55 min** | **about 1 h 10 min** |
+| 6 — colours (`DQ-DEC-009`) | 5 min | automated |
+| **Total** | **about 2 h** | **about 1 h 10 min** |
 
 ## 6. After the run
 

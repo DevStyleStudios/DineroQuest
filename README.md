@@ -131,8 +131,8 @@ established. See `docs/supporting/OWNER_ACTIONS.md`.
 ## End-to-end tests (Android emulator)
 
 Development evidence only: **emulator-verified, not physical-device-verified**
-(`docs/11_TEST_STRATEGY.md` section 2.1). The tool choice, Maestro, is proposed
-in `DQ-DEC-008` and awaits owner approval.
+(`docs/11_TEST_STRATEGY.md` section 2.1). The tool choice, Maestro, was approved
+in `DQ-DEC-008` (2026-09-30). The suite runs locally; it is not a CI job.
 
 **Prerequisites (one-time):**
 

@@ -2,21 +2,78 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
-## DQ-DEC-008 — Maestro for Android emulator end-to-end flows (PROPOSED)
+## DQ-DEC-011 — Uncertain account-creation recovery accepted under `DQ-FLOW-004`
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-011` |
+| Date | 2026-09-30 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `03_USER_FLOWS.md` `DQ-FLOW-004` (reconcile an uncertain registration; proceed through sign-in or safe session restoration if the account exists); `08_DATA_FRESHNESS_CONTRACT.md` section 8.2 |
+| Affected IDs | `DQ-CAP-004`, `DQ-CAP-032`; `DQ-FLOW-004`; `DQ-SCR-005`; `DQ-STATE-071`, `DQ-STATE-072`, `DQ-STATE-074` |
+| Decision | Accept the recovery implemented in `DQ-AI-011` as the Slice 01 behaviour for a `signUp` request whose reply was lost. A transport failure (status 0) or a 504 on `signUp` is an unknown outcome, never a definite failure. Reconciliation reads the session and finishes registration by reads if one exists; otherwise it checks the account by signing in with the email and password still in the form, which creates nothing and reveals nothing the sign-in screen does not. Signed in → registration finishes. Invalid credentials → the neutral "not confirmed" outcome, and a new submission is enabled. Rate limit, network failure, failed session read, or offline → still unknown, with only another check offered. `signUp` is never repeated automatically, and the `DQ-STATE-074` "account created" notice is used only when `signUp` succeeded without a session. |
+| Alternatives considered | Keep the auth-js classification (a lost reply treated as a definite failure with a plain retry, and "Your account was created" shown without evidence); new copy only, with no account check. |
+| Rationale | After a lost reply the client cannot know whether the account exists. The check reads rather than guesses, and nothing in it can create a duplicate account or tell a learner an account exists that the app did not confirm. |
+| Consequences | The auth-js misclassification reported in `DQ-AI-010` is closed by this decision. The recovery's learner-facing message, `state.071.registrationNotConfirmed` in `COPY_DECK.md`, is **not** approved by this decision and remains pending. The one duplicate `/signup` observed during `DQ-AI-013` (cause not established) stays open for Step 7 observation. No capability status changes. |
+| Documents changed | This log; `AI_EXECUTION_LOG.md` (`DQ-AI-014`). No code change: the behaviour exists since `57f317d`. |
+| Follow-up requirements | Device QA observes registration under poor connectivity where practical; the pending copy needs the owner's approval. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-09-30. |
+
+## DQ-DEC-010 — Screen chrome joins the scroll content at the largest text sizes
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-010` |
+| Date | 2026-09-30 |
+| Status | APPROVED — deviation from `09_DESIGN_SYSTEM.md` sections 3 and 4, recorded under section 7 and linked from `10_DESIGN_HANDOFF.md` section 3 |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `09_DESIGN_SYSTEM.md` section 3 ("Lesson UI: Fixed progress context and primary action"), section 4 (fixed CTAs; layout at text scale keeps the primary action in view), section 7 (deviations); `04_SCREEN_STATE_MATRIX.md` `DQ-STATE-187`, `DQ-STATE-188` |
+| Affected IDs | `DQ-SCR-002`–`006`, `DQ-SCR-010`–`012`, `DQ-SCR-014`–`016` (every screen that uses the shared `Screen` header or footer); `DQ-STATE-060`, `DQ-STATE-187`, `DQ-STATE-188` |
+| Decision | When a screen's fixed header and footer would together take more than half of the height available to the screen (keyboard excluded), both are placed inside the scroll content instead — header first, footer last (`src/components/screenChrome.ts`, `MAX_FIXED_CHROME_SHARE = 0.5`). Below that share, the section 3 and section 4 fixed layout is unchanged. |
+| Reason | At the largest accessibility text sizes, a fixed progress line and wrapped buttons can leave the question, field, or explanation almost no room; `DQ-STATE-188` prohibits truncating explanations, errors, or warnings. |
+| Accessibility impact | Content is never squeezed out of view for large-text readers; every control stays present and reachable by scrolling, in reading order (header, content, footer). At those sizes the primary action is not always in view, which is the departure from section 4. |
+| Light/dark treatment | None: placement only; no token changes. |
+| Alternatives considered | Keep header and footer fixed at every size and accept a cramped or empty content area at the largest sizes. |
+| Consequences | Emulator runs at font scale 2.0 exercise the inline placement (`DQ-AI-013`, `DQ-AI-014`); confirmation at the iPhone's largest accessibility size remains for Step 7. |
+| Documents changed | This log; `10_DESIGN_HANDOFF.md` v0.3 section 3; `AI_EXECUTION_LOG.md` (`DQ-AI-014`). No code change: the behaviour exists since Step 6. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-09-30. |
+
+## DQ-DEC-009 — Light-appearance contrast tokens (`09_DESIGN_SYSTEM.md` v0.4)
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-009` |
+| Date | 2026-09-30 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `09_DESIGN_SYSTEM.md` section 2.1 ("All text/background and control states must meet WCAG 2.2 AA") and section 7; `11_TEST_STRATEGY.md` section 5.3 |
+| Affected IDs | Every active screen; `DQ-STATE-072` (uncertain status), `DQ-STATE-185`, `DQ-STATE-192` |
+| Decision | Darken three light-appearance tokens until they meet WCAG 2.2 AA, keeping each hue: `color.action.primary` so white button labels reach 4.5:1; `color.border.default` so control boundaries reach 3:1 against the page and the control's own fill (WCAG 1.4.11 applied even though the controls also carry text labels); and `color.action.secondary`, the uncertain-status boundary, to 3:1 likewise. |
+| Values | Computed by lowering OKLCH lightness with chroma and hue held, stopping at the first value that meets the threshold: `color.action.primary` `#1E8F67` → `#0E8760` (white label 4.05 → 4.51:1); `color.border.default` `#E5E0D8` → `#948F88` (canvas 1.23 → 3.00:1, raised 1.31 → 3.21:1); `color.action.secondary` `#EAB308` → `#BC8600` (raised 1.92 → 3.21:1, canvas 1.79 → 3.00:1). |
+| Alternatives considered | Dark label text on the existing green (no existing token reaches 4.5:1; a new token would be needed); record the pairs as accepted exceptions; treat the boundaries as exempt from 1.4.11 because every control has a text label. |
+| Rationale | Darkening the existing colours meets AA with the least visual change and no new token or treatment. |
+| Consequences | `tests/unit/contrast.test.ts` enforces these pairs as failures, not findings. `color.border.default` is also the divider under fixed headers, above fixed footers, and around the exit dialog, so those lines are darker too. `color.feedback.success` keeps `#1E8F67`, so the correct-result border and completion mark are a slightly lighter green than primary buttons. **Not covered:** the dark-appearance boundary `#48453E` (1.64–1.88:1) remains under 3:1 and needs its own decision. |
+| Documents changed | `09_DESIGN_SYSTEM.md` v0.4 section 2.1; `10_DESIGN_HANDOFF.md` v0.3; this log; `AI_EXECUTION_LOG.md` (`DQ-AI-014`). |
+| Follow-up requirements | Device QA judges the darker boundaries and the new green on the iPhone in light appearance; the owner decides the dark boundary and whether `color.feedback.success` should follow `color.action.primary`. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-09-30 (the approach; the exact values were computed under that approval and reported to him with this change set). |
+
+## DQ-DEC-008 — Maestro for Android emulator end-to-end flows
 
 | Field | Record |
 | --- | --- |
 | Decision ID | `DQ-DEC-008` |
 | Date | 2026-09-30 |
-| Status | **PROPOSED — PENDING OWNER APPROVAL.** Not authoritative until approved and linked from `11_TEST_STRATEGY.md`. |
-| Decision owner | Hector Davila — Product Owner (approval pending) |
+| Status | APPROVED — linked from `11_TEST_STRATEGY.md` section 14 (v0.3) |
+| Decision owner | Hector Davila — Product Owner |
 | Proposed by | Claude Code, `DQ-AI-013` (Slice 01 Step 6b), as the task instructed when no canonical authority names an E2E tool |
 | Governing documents | `11_TEST_STRATEGY.md` section 14 open decision 1 ("Whether an end-to-end automated suite is used in addition to manual device QA"); `06_ARCHITECTURE.md` section 5 (`tests/e2e/`) |
 | Scope | Development-only automated flows on an Android emulator: `tests/e2e/maestro/`, run by `scripts/e2e/android.mjs` (`npm run e2e:android`, `npm run e2e:android:matrix`). No application, schema, or release change. |
 | Proposal | Use Maestro (CLI 2.11.0) to drive the Slice 01 flows through Expo Go on an Android emulator, selecting elements by test ID and accessibility label. Record the results as **emulator-verified, not physical-device-verified**. Evidence media stay in git-ignored `e2e-evidence/`; a committed markdown report (`docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md`) carries the manifest and results. |
 | Alternatives considered | Detox and Appium were excluded by the task instruction. Maestro needs no native build, which fits the established Expo Go run path. |
 | Consequences if approved | `11_TEST_STRATEGY.md` section 14 decision 1 would be answered "yes, as development evidence"; section 2.1 still applies, so emulator results never substitute for Device, Two-account, or Accessibility verification on physical hardware. Maestro's anonymous analytics are disabled in every run by environment variable; one `--version` call during installation ran before that setting was applied. Expo Go itself initialises Firebase Crashlytics; that is Expo Go's own telemetry, present on the existing run path. |
-| Follow-up requirements | If approved: link this entry from `11_TEST_STRATEGY.md` section 14, and decide whether the authored-not-executed CI workflow (if any) is adopted. If rejected: delete `tests/e2e/maestro/`, `scripts/e2e/`, the two npm scripts, and the report. |
+| Follow-up requirements | Done: linked from `11_TEST_STRATEGY.md` section 14. CI: no CI workflow runs the suite; the owner decided on 2026-09-30 not to add one yet and to revisit after further green runs. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-09-30. |
 
 ## DQ-DEC-007 — Bilingual-by-design public positioning
 

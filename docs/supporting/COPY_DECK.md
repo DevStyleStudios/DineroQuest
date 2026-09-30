@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.6 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-29  
+**Version:** 0.7 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-30  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -61,7 +61,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-014.body` | Respondiste correctamente todas las preguntas. | You answered every question correctly. |
 | `DQ-SCR-014.next` | Ver mi siguiente lección | See my next lesson |
 | `DQ-SCR-015.title` | Este intento terminó | This attempt has ended |
-| `DQ-SCR-015.body` | Ya viste la explicación. Puedes empezar de nuevo cuando quieras. | You’ve seen the explanation. You can start again whenever you’re ready. |
+| `DQ-SCR-015.body` — shown only when one or more answers were correct (Product Owner, 2026-09-30); with zero correct the score line alone carries the retry invitation | Ya viste la explicación. Puedes empezar de nuevo cuando quieras. | You’ve seen the explanation. You can start again whenever you’re ready. |
 | `DQ-SCR-015.retry` | Intentar de nuevo | Try again |
 | `DQ-SCR-016.title` | Verificando tu resultado | Checking your result |
 | `DQ-SCR-016.body` | Estamos confirmando si se registró tu lección. | We’re confirming whether your lesson was recorded. |
@@ -156,6 +156,16 @@ ended attempt cannot resume). The unused `Cancel` entry was removed. These are
 product copy decisions, not bilingual or financial-content review: that review
 remains outstanding under `OA-004`.
 
+**Product Owner copy decisions, 2026-09-30.** Hector Davila confirmed the Claude
+Code wording of every entry marked ², in the table below and in the main table above
+(`DQ-SCR-012.incorrect`, `DQ-SCR-015.title`); they no longer await the owner's
+confirmation. He approved the three `DQ-AI-012` entries below as written, and
+ruled that `DQ-SCR-015.body` is not shown when the attempt ended with zero
+correct, because the zero-correct score line already invites a retry. The
+`DQ-AI-011` registration entry below was not part of these decisions and remains
+pending. As on 2026-09-29, none of this is bilingual or financial-content review;
+`OA-004` remains outstanding.
+
 | Key / state | Español | English |
 | --- | --- | --- |
 | `DQ-STATE-004` refreshing | Actualizando… | Updating… |
@@ -202,10 +212,11 @@ The registration surface's check action reuses `DQ-SCR-016.check`.
 | --- | --- | --- |
 | `DQ-STATE-071` registration not confirmed | No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo. | We couldn’t confirm an account with these details. You can try creating it again. |
 
-## Proposed additions — Slice 01 Step 6 (`DQ-AI-012`) · PENDING OWNER APPROVAL
+## Additions — Slice 01 Step 6 (`DQ-AI-012`) · APPROVED BY THE PRODUCT OWNER, 2026-09-30
 
-Written by Claude Code for three required states of `DQ-SCR-009` that had no entry.
-No bilingual or content review by a named human; `OA-004` remains outstanding.
+Written by Claude Code for three required states of `DQ-SCR-009` that had no entry;
+approved as written by Hector Davila on 2026-09-30. No bilingual or content review
+by a named human; `OA-004` remains outstanding.
 Every other Step 6 treatment reuses existing entries: loading uses `DQ-STATE-003`
 and its accessibility label; offline reconciliation on `DQ-SCR-016` uses
 `DQ-STATE-108`; field-error announcements read each field's existing label and

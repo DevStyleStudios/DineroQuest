@@ -1,6 +1,6 @@
 # DineroQuest Design Handoff
 
-**Version:** 0.2 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-09-10  
+**Version:** 0.3 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-09-30  
 **Editable design source:** [Canva Design Source Index](https://www.canva.com/d/KIpwg-6RfaG5YRz) in `DineroQuest — Product Design`.
 
 ## 1. Shared implementation treatment
@@ -37,7 +37,7 @@ For every row, the frame group name is the Screen ID and the source reference is
 | `DQ-SCR-012` Feedback | 018,026,037,038 / 011 | Fixed result/continue action; explanation scrolls at large text. | 155–158 / feedback / correct/incorrect icons required |
 | `DQ-SCR-013` Exit confirm | 019 / 012 | Modal; focus title; destructive-ish leave action secondary to continue. | pending / exit confirmation / none |
 | `DQ-SCR-014` Completion | 020–022,024,030,034 / 013 | Scrollable result; fixed next-step CTA; restrained celebration. | 160,162–163,072–073 / completion / success icon required |
-| `DQ-SCR-015` Restart attempt | 026 / 009–011 | Independent neutral retry surface; no heart/refill economy. | 156–158,161,107 / retry / incorrect icon |
+| `DQ-SCR-015` Restart attempt | 026 / 009–011 | Independent neutral retry surface; no heart/refill economy. With zero correct, the body line is omitted; the score line carries the retry invitation (`COPY_DECK.md` v0.7). | 156–158,161,107 / retry / incorrect icon |
 | `DQ-SCR-016` Reconciliation | 021,022,034,039 / 014 | Modal or independent interruption; non-dismissive while checking. | 072–073,090 / reconciliation / none |
 | `DQ-SCR-017` Profile | 001,002,008,015 / 016 | Scrollable summary; private stats grouped semantically. | loading, stale, 164–165 / profile / none |
 | `DQ-SCR-018` Edit profile | 001,008 / 016 | Keyboard-aware sheet/form; no time-zone control. | validation, pending / edit profile / none |
@@ -53,3 +53,10 @@ For every row, the frame group name is the Screen ID and the source reference is
 ## 3. Deliberate deviations and exclusions
 
 `DQ-SCR-027` is blocked; `DQ-SCR-028`–`030` are deferred and must not be designed as active MVP frames. DQ-CAP-027 refill and DQ-CAP-045 time-zone preference are deferred. Each Canva frame must record screen ID, relevant state coverage, Copy Deck keys, asset IDs, and any deviation record before engineering handoff.
+
+### 3.1 Recorded deviations and design-system changes
+
+| Record | Affected IDs | Treatment | Approval |
+| --- | --- | --- | --- |
+| `DQ-DEC-010` — deviation from `09` sections 3 and 4 | `DQ-SCR-002`–`006`, `010`–`012`, `014`–`016`; `DQ-STATE-060`, `187`, `188` | When the fixed header and footer would take more than half of the available height (largest text sizes, keyboard excluded), both join the scroll content — header first, footer last. Below that share the fixed layout is unchanged. Every control remains reachable by scrolling; the primary action is not always in view at those sizes. No light/dark difference. | Hector Davila — Product Owner, 2026-09-30 |
+| `DQ-DEC-009` — `09` v0.4 token change, not a deviation | Every active screen; `DQ-STATE-072`, `185`, `192` | Light values only: `color.action.primary` `#0E8760`, `color.border.default` `#948F88`, `color.action.secondary` `#BC8600`, each darkened from its v0.3 value to meet WCAG 2.2 AA. Dark values unchanged; the dark `color.border.default` boundary remains under 3:1, open for a decision. Any design-source frame that uses the v0.3 light values needs updating (not checked by Claude Code). | Hector Davila — Product Owner, 2026-09-30 |

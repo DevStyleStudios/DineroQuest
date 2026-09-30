@@ -10,4 +10,4 @@ Do not invent scope, change canonical status fields, or claim a verification res
 
 ## Authorized next task
 
-Execute **Step 1 only**: establish the local repository/environment record and CI skeleton described by the governing architecture and AI guide. Do not create Supabase migrations, application features, or lesson data; report the exact files changed, command output, unknowns, and any blocker before Step 2.
+Steps 1–6b are complete on `slice-01/step-1-environment` (see `AI_EXECUTION_LOG.md` through `DQ-AI-014`). The authorized task is **Step 7 device-QA support** (Product Owner, 2026-09-30): the owner runs `DEVICE_QA_CHECKLIST.md` and `TWO_ACCOUNT_QA_CHECKLIST.md` on physical devices; Claude Code prepares the local environment, records the owner's results exactly as reported, and fixes defects those results reveal in separate commits with regression tests. Claude Code does not execute device QA, fill a result the owner did not report, claim device, screen-reader, two-account, or localization verification, or change a status in `05_FEATURE_LEDGER.md`. No E2E CI workflow is added until the owner revisits that (`DQ-DEC-008`).
