@@ -16,6 +16,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-010` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the Step 3 registration lost-reply defect reported in `DQ-AI-009`, with a regression test; prepare a product-direction note and a Copy Deck review for the owner; record the owner's informal device observation accurately. Explicitly not authorized: Step 6 or 7, lesson content changes, capability-status changes, new scope (XP, streaks, hearts, refills, leagues, badges, animations, curriculum), push. | Completed within scope. Registration writes now classify a lost reply as an unknown outcome; reconciliation reads the profile and consent records first and writes only what is missing. Direction note and copy review delivered in the session report for owner review; nothing in them was implemented or approved. The owner's observation is recorded as informal, not as device QA. | Fix: one commit with `Assisted-by: Claude Code`; hash in the session report. The new regression suite failed 5/6 against the unfixed code and passes 6/6 after. Local checks: `npm run check` pass (`jest` **157/157**); `npm run bundle:check` pass; `supabase test db` **155/155** (no reset — the owner's local account was preserved); an uncommitted 10-check registration script against the local stack **10/10**, its two scratch accounts then deleted by email pattern. |
 | `DQ-AI-011` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the uncertain `signUp` outcome reported in `DQ-AI-010` with neutral bilingual copy and regression tests; apply the Product Owner's copy decisions of 2026-09-29 to the Copy Deck and UI. Explicitly not authorized: Step 6 or 7, lesson content, capability-status changes, recording specialist review, push. | Completed within scope in two commits: the authentication fix, then the copy changes. | Both commits carry `Assisted-by: Claude Code`; hashes in the session report. Checks are listed in the session notes. |
 | `DQ-AI-012` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6 only: audit, then fill gaps in, the loading, definite-failure, uncertain-outcome/reconciliation, offline write-blocked, unavailable-content, accessible, large-text, dark-mode, and reduced-motion treatments of `DQ-SCR-001`–`006`, `009`–`016`, and `026`; add a contrast check; turn the device and two-account checklists into runnable scripts. Explicitly not authorized: Step 7 or any recorded device result; migrations, schema, RLS, RPCs, seed, lesson content; token changes; resolving open owner copy items; capability-status changes; push. | Completed within scope. Coverage matrix below. Six code and test commits and one records commit; 141 new automated tests; three proposed Copy Deck entries; one token pair and three boundary pairs under WCAG AA recorded for owner decision; one layout deviation flagged for approval. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `npm run check` pass, `jest` **326/326**; `npm run bundle:check` pass; `supabase test db` **155/155** (no reset; the owner's account kept). |
+| `DQ-AI-013` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6b: automated Android emulator E2E for the Slice 01 loop and the Step 6 treatments — tooling, flows, device-condition matrix, automated accessibility checks, evidence; fix app defects only when clearly within specification. Explicitly not authorized: Step 7 or any physical-device result; schema, RLS, RPC, seed, or lesson content; prebuild, native directories, or EAS; recording emulator results as device evidence; push. | Completed within scope. Maestro proposed as `DQ-DEC-008` (pending approval). Final matrix all green; two app defects found and fixed in their own commits; one unexplained registration anomaly recorded. CI workflow not authored. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **329/329**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E 38/38 flow runs, 96/96 tour screens, 4/4 database cross-checks — emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -776,3 +777,103 @@ changed.**
 Pro Max and an Android emulator (about 1 h 55 min on the iPhone, 1 h 10 min on the emulator), with
 the section 3.1 evidence record and blank result columns; `TWO_ACCOUNT_QA_CHECKLIST.md` is a
 25-minute script. No result was filled in.
+
+### `DQ-AI-013` — Slice 01 Step 6b: Android emulator E2E
+
+**Result: COMPLETE for automation; nothing here is physical-device evidence.** Every automated
+result is recorded as *emulator-verified, not physical-device-verified* (`11_TEST_STRATEGY.md`
+section 2.1). The Step 6 commits were present and were tested.
+
+**Tool choice.** No canonical document names an E2E tool; `11_TEST_STRATEGY.md` section 14 leaves
+"whether an end-to-end automated suite is used" open, and `06_ARCHITECTURE.md` section 5 places
+E2E under `tests/e2e/`. Maestro was used, as the task instructed, and recorded as `DQ-DEC-008`,
+**PROPOSED — pending owner approval**. Detox and Appium were not used.
+
+**Environment, and what was changed on the machine.** Maestro CLI 2.11.0 was unzipped to
+`%USERPROFILE%\.maestro\maestro` (its documented Windows install); nothing was added to the system
+`PATH`. Java is Android Studio's bundled JDK 21 — no Java was installed. The existing AVD
+`Pixel_8` (Android 17, API 37, Google APIs Play Store image, density 420) was reused and always
+started with `-no-snapshot-save`, so the owner's saved emulator state is unchanged; Expo Go 57.0.9
+was installed into the running session from the Expo CLI's own APK cache. Docker Desktop and the
+local stack were already running from Step 6. The app runs in Expo Go with Metro, as established;
+no prebuild, native directory, EAS, or dev build was created. Metro is reached through
+`adb reverse tcp:8081` at `exp://127.0.0.1:8081`, so airplane mode cuts only the app's network (the
+Supabase API on the LAN address in `.env`) — `.env` was not changed and the iPhone setup is
+unaffected. Maestro's analytics are disabled by environment variable in every run; the one
+`maestro --version` call during installation ran before that was set, so one anonymous analytics
+event may have been sent then. Expo Go itself initialises Firebase Crashlytics; that is Expo Go's
+own telemetry on the existing run path.
+
+**What was built.** `tests/e2e/maestro/` — nine flows (onboarding and language; registration;
+"sign out" and sign-in restoration, where signing out is clearing Expo Go's data because Slice 01
+has no sign-out control; perfect completion and restart; first wrong answer and immediate retry;
+exit confirmation and resume; offline; a deterministic uncertain outcome; two accounts), shared
+subflows, and a 16-step accessibility tour. `scripts/e2e/android.mjs` applies device conditions
+over `adb`, runs the flows, dumps and checks the view hierarchy after every tour step, cross-checks
+the database for flows 8 and 9, deletes scratch accounts (`e2e%@example.test`), asserts the other
+accounts are untouched, restores every device setting, and writes a manifest and report.
+Elements are selected by test ID and accessibility label; the one exception is Expo Go's own
+unlabelled connection notice.
+
+**The uncertain outcome is induced, not faked.** Flow 8 pauses the local API gateway container
+(`docker pause`, always resumed in a `finally`) between selecting and submitting, so the submit and
+the client's immediate reconciliation read both get no reply until their 15-second aborts: an
+outcome the client genuinely cannot know. In both languages the screen showed only "Check again",
+never a resend; after the gateway resumed, the app's own pending check proved the answer was **not**
+recorded, the learner re-sent deliberately, and the database shows exactly one new answer and zero
+duplicate (attempt, question) pairs. This induces a request that never reached the server. The
+other case — a write that landed and lost its reply — was not induced end to end; it is covered by
+`registration-reliability`, `registration-uncertain-signup`, and `lesson-loop`.
+
+**Results (run `2026-09-30_10-59-12`, commit `0c72b71`, clean tree).** Every flow passed under every
+condition it ran in: flows 01–09 in Spanish and in English; flows 02 and 04–07 under largest text
+(`font_scale 2.0`), dark mode, reduced motion (animation scales 0), and dark + largest + Spanish.
+The tour reached all 16 screens in all six conditions with no touch target under 48 dp, no
+unlabelled control, no English in Spanish mode, no clipping suspect, and text + glyph on every
+result surface. Full grid: `docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md`; media in git-ignored
+`e2e-evidence/2026-09-30_10-59-12/`. 18 scratch accounts were created and deleted; other accounts
+1 before and 1 after.
+
+**App defects found by the flows, fixed in their own commits with regression tests.**
+1. `d3ce126` — "Try again" on `DQ-SCR-015` sent the learner back to the lesson start instead of the
+   new attempt's first question: establishing the new attempt cleared `ended`, and the still-mounted
+   attempt-ended screen's fallback `<Redirect>` overrode the controller's navigation. The new
+   test failed 1/2 on the unfixed code.
+2. `6b65a67` — text fields measured 46 dp tall: the 48pt floor was on the row, but only the input is
+   tappable and the border took 2 dp. The new assertion fails without the change.
+
+**Found, not an app defect, recorded.** During development one registration run produced a second
+`/signup` (422, duplicate) 73 seconds after a successful one, and the form was left on screen; the
+auth log shows exactly one successful signup and the profile and both consent rows were written.
+It did not reproduce in any later run (every registration in the final matrix passed). The cause
+was not established; it is listed for the owner rather than guessed at.
+
+**Tooling problems solved, not app defects.** Maestro's `hideKeyboard` sends Back on this setup
+(flows use the field's Enter key); Expo Go's first-run developer menu and its Close control, which
+at 2.0 font scale is off screen (closed with Back inside a guarded branch); Expo Go's "Cannot
+connect to Expo CLI" overlay during airplane mode (removed by `adb reverse`); one Maestro–adb socket
+error (one automatic retry, recorded when it happens — none in the final run); and elements below
+the fold at 2.0 font scale (scrolled to before asserting).
+
+**Could not automate, and why.** VoiceOver/TalkBack speech and focus landing (human listening);
+keyboard coverage of fields; the double-tap race on onboarding; the Refresh button's "up to date"
+line and the reconnection line (asserted in component tests, not E2E); visual colour judgement in
+dark mode; absence of animation (only that flows work with animations off); rotation; the Android
+Back control on a question; safe-area edges (screenshots only); two devices at once and same-account
+convergence; session expiry on demand; and the "write landed, reply lost" case (above).
+
+**CI workflow: not authored.** The task made it optional and conditional on a green, stable local
+suite. The suite has one fully green matrix run after the fixes above; one run is not evidence of
+stability, and the flow-8 gateway pause needs the database container on the runner. It is left for
+a later decision.
+
+**Records.** `DEVICE_QA_CHECKLIST.md` and `TWO_ACCOUNT_QA_CHECKLIST.md` carry the results in their
+**Android emulator (automated)** column; every iPhone cell is blank. `05_FEATURE_LEDGER.md` was not
+changed: the task allowed it to reference emulator evidence as "supported", and leaving it
+untouched is the more conservative reading while `DQ-DEC-008` is unapproved. **No capability
+status changed.**
+
+**Verification.** `npm run check` pass, `jest` **329/329** (326 at Step 6 + 3 regression tests);
+`npm run bundle:check` pass; `npx supabase test db` **155/155**, no reset; E2E final matrix: 38 flow
+runs passed of 38 (18 in the two baselines, 20 across the four other conditions), 96 tour screens
+checked of 96, 4 database cross-checks passed of 4.

@@ -143,3 +143,19 @@
 - **Nothing in Step 6 is verified on a device.** `jest` 326/326 (141 new), `bundle:check` pass,
   `supabase test db` 155/155 without a reset. None of that is device, screen-reader, localization,
   two-account, or specialist evidence. No capability status changed; Step 7 was not begun.
+- Slice 01 Step 6b (`DQ-AI-013`) — automated Android emulator E2E with Maestro, proposed as
+  `DQ-DEC-008` (pending owner approval). `tests/e2e/maestro/` holds nine flows (onboarding and
+  language, registration, sign-in restoration, perfect completion and restart, first wrong answer
+  and retry, exit confirmation, offline, an induced uncertain outcome, two accounts) and a
+  16-screen accessibility tour; `npm run e2e:android` and `npm run e2e:android:matrix` run them
+  under Spanish, English, largest text, dark mode, reduced motion, and dark + largest + Spanish,
+  check touch targets, labels, language, clipping, and non-colour results from the view hierarchy,
+  cross-check the database, and delete their scratch accounts. The final run passed 38 of 38 flow
+  runs and 96 of 96 tour screens (`docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md`). Two app
+  defects the flows found were fixed with regression tests: "Try again" after an ended attempt
+  returned to the lesson start instead of the new attempt (`d3ce126`), and text fields had a 46 dp
+  touch target (`6b65a67`). Emulator results fill the **Android emulator (automated)** columns of
+  the device and two-account checklists.
+- **Emulator-verified, not physical-device-verified.** None of this is Device, Two-account,
+  Accessibility, or Localization evidence (`11_TEST_STRATEGY.md` section 2.1). `jest` 329/329,
+  `bundle:check` pass, `supabase test db` 155/155 without a reset. No capability status changed.

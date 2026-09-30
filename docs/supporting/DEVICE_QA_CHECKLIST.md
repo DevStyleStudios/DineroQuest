@@ -1,6 +1,6 @@
 # Device QA Checklist
 
-**Status:** SCRIPT READY — NOT EXECUTED. No result below has been recorded.
+**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`).
 **Scope:** Controlled Slice 01 only (`CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md` section 7, "Device/simulator evidence").
 **Prepared by:** Claude Code, `DQ-AI-012` (Slice 01 Step 6). Claude Code wrote the script; it cannot run it or record a result (`11_TEST_STRATEGY.md` section 3.2 rule 6).
 
@@ -23,15 +23,15 @@ Fill one column per device before starting. An evidence record missing any field
 | Capability IDs covered | `DQ-CAP-001`–`005`, `011`–`018`, `020`–`022`, `026`, `030`, `032`–`037`, `039` (Slice 01 set) | same |
 | Acceptance criterion reference | Steps below, by number | same |
 | Verification type | Device; Accessibility; Localization | Development only — not device evidence |
-| Commit SHA (`git rev-parse --short HEAD`) | | |
+| Commit SHA (`git rev-parse --short HEAD`) | | `0c72b71` |
 | Build identifier and EAS profile | Expo Go + Metro dev server; no EAS profile | same |
 | Environment | development — local Supabase (`127.0.0.1:54321` on the PC, LAN address on devices) | same |
-| Platform and OS version | iOS | Android / API level |
-| Physical device model | iPhone 13 Pro Max | (emulator — AVD name) |
-| Account state | new (A, B) and existing (owner's account) | new (scratch) |
+| Platform and OS version | iOS | Android 17 / API 37 |
+| Physical device model | iPhone 13 Pro Max | none — emulator AVD `Pixel_8`, density 420 |
+| Account state | new (A, B) and existing (owner's account) | new scratch accounts per condition, deleted after the run |
 | Language | Spanish and English | Spanish and English |
-| Date | | |
-| Result (overall) | | |
+| Date | | 2026-09-30 |
+| Result (overall) | | every automated step passed; see the column below |
 | Recorded by (named human) | | Claude Code run — not a named human |
 
 ## 2. Setup on the PC (about 5 minutes)
@@ -77,31 +77,31 @@ Start fresh: delete Expo Go from the iPhone (press and hold › Remove App › D
 
 | # | Do this | Expected (state) | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 1.1 | Open the project. | Neutral startup, then "Elige tu idioma" with **Español** selected (`DQ-CAP-001` criterion 2). | | |
-| 1.2 | Tap **English**. | The screen switches to English; it does **not** move on (`DQ-STATE-007`, `DQ-CAP-001` criterion 3). | | |
-| 1.3 | Tap **Español**, then **Continuar**. | Onboarding: "Entiende el dinero en Estados Unidos, paso a paso." and the line "No damos consejos financieros personalizados." (`DQ-STATE-022`, `143`). | | |
-| 1.4 | Double-tap **Continuar** quickly. | One move to "Empecemos" — never two screens (`DQ-STATE-006`). | | |
-| 1.5 | On "Empecemos", tap **Crear cuenta**. | "Crea tu cuenta"; no error shown yet (`DQ-STATE-042`). The **Crear cuenta** button is unavailable and the line under it reads "Completa los campos obligatorios para continuar." (`DQ-STATE-059`). | | |
-| 1.6 | Tap **Nombre**. | The keyboard opens; the field, its label, and the **Crear cuenta** button stay visible (`DQ-STATE-060`). | | |
-| 1.7 | Type `Ana QA`, tap return; the cursor moves to **Correo electrónico**. Type `no-es-correo`, return; type `corta` in **Contraseña**. Tick the consent row. Tap **Crear cuenta**. | Messages appear under the email ("Escribe un correo electrónico válido.") and password ("Usa al menos 8 caracteres.") fields, each with a "!" mark and a thicker border — readable without colour (`DQ-STATE-056`, `191`). | | |
-| 1.8 | Fix: email `qa-ios-es@example.test`, password `qa-password-1`. Tap **Crear cuenta**. | The button shows "Enviando…" and cannot be pressed again (`DQ-STATE-005`, `006`); then the learning path. | | |
-| 1.9 | Look at the path. | "Tu camino de aprendizaje", unit "Presupuesto", lesson "Presupuesto: por dónde empezar" marked **Siguiente paso** with "→", and "Tu camino empieza aquí. Da el primer paso con esta lección." (`DQ-STATE-040`, `027`). | | |
-| 1.10 | Tap **Actualizar**. | "Actualizando…" appears, then "Tu camino está al día." (`DQ-STATE-004`, `118`). | | |
-| 1.11 | Tap the lesson. | Lesson start: title, description, "Unos 5 minutos · 3 preguntas", and the rule "Para completar esta lección, responde correctamente todas las preguntas en el mismo intento…" (`DQ-STATE-022`, `DQ-CAP-030`). | | |
-| 1.12 | Tap **Volver**, then open the lesson again. | Back to the path with no confirmation (nothing answered); the lesson opens again. | | |
-| 1.13 | Tap **Comenzar lección**. | "Pregunta 1 de 3" at the top, the question, four options, none selected. **Revisar respuesta** is unavailable and the line under it reads "Elige una respuesta para revisarla." (`DQ-STATE-043`, `059`, `166`). | | |
-| 1.14 | Tap **Ingreso** (a wrong answer). | The row shows a filled mark and thicker border; "Respuesta seleccionada: Ingreso" appears. **Nothing is sent** — no result yet (`DQ-STATE-026`). | | |
-| 1.15 | Tap **Salir de la lección** (top right). | "¿Salir de la lección?" dialog, with **Salir de la lección** and **Seguir en la lección** (`DQ-STATE-176`). Tap **Seguir en la lección**: you are back on the question with **Ingreso** still selected. | | |
-| 1.16 | Tap **Revisar respuesta**. | "No es la respuesta correcta. Veamos la idea clave." with "✗" and the explanation — text and mark, not only colour (`DQ-STATE-156`, `191`). | | |
-| 1.17 | Tap **Continuar**. | "Este intento terminó", "Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.", and two equal buttons: **Intentar de nuevo**, **Volver a mi camino** (`DQ-STATE-158`, `161`). No hearts, timers, or waiting. | | |
-| 1.18 | Tap **Intentar de nuevo**. | A new attempt at "Pregunta 1 de 3" with nothing selected (`DQ-DEC-001`). | | |
-| 1.19 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" and the explanation (`DQ-STATE-155`). | | |
-| 1.20 | Tap **Continuar**. Choose **Ahorro y pago de deudas**, **Revisar respuesta**. | "Pregunta 2 de 3", then "¡Correcto!". | | |
-| 1.21 | Tap **Salir de la lección**, then **Salir de la lección** in the dialog. | Back on the path. Nothing you submitted is lost. | | |
-| 1.22 | Open the lesson, tap **Comenzar lección**. | "Continúas donde te quedaste. Tus respuestas enviadas se guardaron." and "Pregunta 3 de 3" (`DQ-STATE-167`). | | |
-| 1.23 | Choose **Revisar tus gastos variables…**, **Revisar respuesta**, then **Continuar**. | "¡Lección completada!" with a static "✓", "Respondiste correctamente todas las preguntas." — no confetti or animation (`DQ-STATE-160`). | | |
-| 1.24 | Tap **Ver mi siguiente lección**. | The path, with the lesson **Completada** and "✓", and "¡Completaste todas las lecciones disponibles por ahora!" (`DQ-STATE-025`). "Tu camino se actualizó con tu progreso más reciente." may appear (`DQ-STATE-117`). | | |
-| 1.25 | Force-quit Expo Go and reopen the project. | Neutral startup, then the path still shows **Completada** (`DQ-CAP-021`, restoration). | | |
+| 1.1 | Open the project. | Neutral startup, then "Elige tu idioma" with **Español** selected (`DQ-CAP-001` criterion 2). | | pass — flow 01 (es, en) |
+| 1.2 | Tap **English**. | The screen switches to English; it does **not** move on (`DQ-STATE-007`, `DQ-CAP-001` criterion 3). | | pass — flow 01 (es, en) |
+| 1.3 | Tap **Español**, then **Continuar**. | Onboarding: "Entiende el dinero en Estados Unidos, paso a paso." and the line "No damos consejos financieros personalizados." (`DQ-STATE-022`, `143`). | | pass — flow 01 (es, en) |
+| 1.4 | Double-tap **Continuar** quickly. | One move to "Empecemos" — never two screens (`DQ-STATE-006`). | | not automated |
+| 1.5 | On "Empecemos", tap **Crear cuenta**. | "Crea tu cuenta"; no error shown yet (`DQ-STATE-042`). The **Crear cuenta** button is unavailable and the line under it reads "Completa los campos obligatorios para continuar." (`DQ-STATE-059`). | | pass — flow 02, all 6 conditions |
+| 1.6 | Tap **Nombre**. | The keyboard opens; the field, its label, and the **Crear cuenta** button stay visible (`DQ-STATE-060`). | | not automated (keyboard) |
+| 1.7 | Type `Ana QA`, tap return; the cursor moves to **Correo electrónico**. Type `no-es-correo`, return; type `corta` in **Contraseña**. Tick the consent row. Tap **Crear cuenta**. | Messages appear under the email ("Escribe un correo electrónico válido.") and password ("Usa al menos 8 caracteres.") fields, each with a "!" mark and a thicker border — readable without colour (`DQ-STATE-056`, `191`). | | pass — flow 02, all 6 conditions |
+| 1.8 | Fix: email `qa-ios-es@example.test`, password `qa-password-1`. Tap **Crear cuenta**. | The button shows "Enviando…" and cannot be pressed again (`DQ-STATE-005`, `006`); then the learning path. | | pass — flow 02, all 6 conditions |
+| 1.9 | Look at the path. | "Tu camino de aprendizaje", unit "Presupuesto", lesson "Presupuesto: por dónde empezar" marked **Siguiente paso** with "→", and "Tu camino empieza aquí. Da el primer paso con esta lección." (`DQ-STATE-040`, `027`). | | pass — flow 02, all 6 conditions |
+| 1.10 | Tap **Actualizar**. | "Actualizando…" appears, then "Tu camino está al día." (`DQ-STATE-004`, `118`). | | not automated |
+| 1.11 | Tap the lesson. | Lesson start: title, description, "Unos 5 minutos · 3 preguntas", and the rule "Para completar esta lección, responde correctamente todas las preguntas en el mismo intento…" (`DQ-STATE-022`, `DQ-CAP-030`). | | pass — flow 04, all 6 conditions |
+| 1.12 | Tap **Volver**, then open the lesson again. | Back to the path with no confirmation (nothing answered); the lesson opens again. | | not automated |
+| 1.13 | Tap **Comenzar lección**. | "Pregunta 1 de 3" at the top, the question, four options, none selected. **Revisar respuesta** is unavailable and the line under it reads "Elige una respuesta para revisarla." (`DQ-STATE-043`, `059`, `166`). | | pass — flow 04, all 6 conditions (reason text asserted) |
+| 1.14 | Tap **Ingreso** (a wrong answer). | The row shows a filled mark and thicker border; "Respuesta seleccionada: Ingreso" appears. **Nothing is sent** — no result yet (`DQ-STATE-026`). | | pass — every answer step asserts no result before the check |
+| 1.15 | Tap **Salir de la lección** (top right). | "¿Salir de la lección?" dialog, with **Salir de la lección** and **Seguir en la lección** (`DQ-STATE-176`). Tap **Seguir en la lección**: you are back on the question with **Ingreso** still selected. | | pass — flow 06, all 6 conditions |
+| 1.16 | Tap **Revisar respuesta**. | "No es la respuesta correcta. Veamos la idea clave." with "✗" and the explanation — text and mark, not only colour (`DQ-STATE-156`, `191`). | | pass — flow 05, all 6 conditions |
+| 1.17 | Tap **Continuar**. | "Este intento terminó", "Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.", and two equal buttons: **Intentar de nuevo**, **Volver a mi camino** (`DQ-STATE-158`, `161`). No hearts, timers, or waiting. | | pass — flow 05, all 6 conditions |
+| 1.18 | Tap **Intentar de nuevo**. | A new attempt at "Pregunta 1 de 3" with nothing selected (`DQ-DEC-001`). | | pass — flow 05, all 6 conditions, after fix `d3ce126` (it returned to lesson start before) |
+| 1.19 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" and the explanation (`DQ-STATE-155`). | | pass — flow 04, all 6 conditions |
+| 1.20 | Tap **Continuar**. Choose **Ahorro y pago de deudas**, **Revisar respuesta**. | "Pregunta 2 de 3", then "¡Correcto!". | | pass — flow 04, all 6 conditions |
+| 1.21 | Tap **Salir de la lección**, then **Salir de la lección** in the dialog. | Back on the path. Nothing you submitted is lost. | | pass — flow 06, all 6 conditions |
+| 1.22 | Open the lesson, tap **Comenzar lección**. | "Continúas donde te quedaste. Tus respuestas enviadas se guardaron." and "Pregunta 3 de 3" (`DQ-STATE-167`). | | pass — flow 06, all 6 conditions |
+| 1.23 | Choose **Revisar tus gastos variables…**, **Revisar respuesta**, then **Continuar**. | "¡Lección completada!" with a static "✓", "Respondiste correctamente todas las preguntas." — no confetti or animation (`DQ-STATE-160`). | | pass — flow 04, all 6 conditions |
+| 1.24 | Tap **Ver mi siguiente lección**. | The path, with the lesson **Completada** and "✓", and "¡Completaste todas las lecciones disponibles por ahora!" (`DQ-STATE-025`). "Tu camino se actualizó con tu progreso más reciente." may appear (`DQ-STATE-117`). | | pass — flow 04, all 6 conditions ("Completada" and all-complete; the 117 line not asserted) |
+| 1.25 | Force-quit Expo Go and reopen the project. | Neutral startup, then the path still shows **Completada** (`DQ-CAP-021`, restoration). | | pass — flow 04, all 6 conditions |
 
 ### Part 2 — Offline and uncertain outcome (15 minutes)
 
@@ -109,25 +109,25 @@ Use Control Center › Airplane Mode on the iPhone (Wi-Fi off too). The app is a
 
 | # | Do this | Expected (state) | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 2.1 | On the path, turn Airplane Mode **on**. | "Sin conexión. Estás viendo tu progreso guardado más reciente. Necesitas conexión para empezar una lección." Progress still shown; **Actualizar** is gone (`DQ-STATE-106`). | | |
-| 2.2 | Open the lesson. | "Necesitas conexión para empezar o terminar una lección." with **Intentar de nuevo** and **Volver**; there is no **Comenzar lección** control, and nothing starts (`DQ-STATE-108`). Lesson text is always re-read from the server, so it is not shown offline. | | |
-| 2.3 | Turn Airplane Mode **off**, go back to the path. | "Volviste a tener conexión. Estamos actualizando tu progreso…" briefly, then the offline notice is gone (`DQ-STATE-109`). | | |
-| 2.4 | Start the lesson again (**Intentar de nuevo** or **Comenzar lección**). Choose any option. Turn Airplane Mode **on**. | **Revisar respuesta** is unavailable and "Necesitas conexión para continuar. No se envió ningún cambio." is shown (`DQ-STATE-107`). Tap it anyway: nothing happens. | | |
-| 2.5 | Turn Airplane Mode **off**. Tap **Revisar respuesta**, and **immediately** turn Airplane Mode **on**. | If the reply was lost: "Estamos verificando lo que pasó. No intentes enviarlo de nuevo todavía." and only **Comprobar de nuevo** — never a resend (`DQ-STATE-072`). If the result arrived first, write `not run (reply arrived)`; it cannot be forced by hand. | | |
-| 2.6 | Turn Airplane Mode **off**; tap **Comprobar de nuevo**. | The recorded result is shown once, with "Esta respuesta ya estaba registrada. Te mostramos el resultado guardado." if applicable (`DQ-STATE-073`, `074`). No duplicate answer. | | |
+| 2.1 | On the path, turn Airplane Mode **on**. | "Sin conexión. Estás viendo tu progreso guardado más reciente. Necesitas conexión para empezar una lección." Progress still shown; **Actualizar** is gone (`DQ-STATE-106`). | | pass — flow 07, all 6 conditions |
+| 2.2 | Open the lesson. | "Necesitas conexión para empezar o terminar una lección." with **Intentar de nuevo** and **Volver**; there is no **Comenzar lección** control, and nothing starts (`DQ-STATE-108`). Lesson text is always re-read from the server, so it is not shown offline. | | pass — flow 07, all 6 conditions |
+| 2.3 | Turn Airplane Mode **off**, go back to the path. | "Volviste a tener conexión. Estamos actualizando tu progreso…" briefly, then the offline notice is gone (`DQ-STATE-109`). | | pass — flow 07, all 6 conditions (offline notice clears, Refresh returns; the 109 line not asserted) |
+| 2.4 | Start the lesson again (**Intentar de nuevo** or **Comenzar lección**). Choose any option. Turn Airplane Mode **on**. | **Revisar respuesta** is unavailable and "Necesitas conexión para continuar. No se envió ningún cambio." is shown (`DQ-STATE-107`). Tap it anyway: nothing happens. | | pass — flow 07, all 6 conditions |
+| 2.5 | Turn Airplane Mode **off**. Tap **Revisar respuesta**, and **immediately** turn Airplane Mode **on**. | If the reply was lost: "Estamos verificando lo que pasó. No intentes enviarlo de nuevo todavía." and only **Comprobar de nuevo** — never a resend (`DQ-STATE-072`). If the result arrived first, write `not run (reply arrived)`; it cannot be forced by hand. | | pass — flow 08 (es, en), induced by pausing the local API gateway rather than airplane mode |
+| 2.6 | Turn Airplane Mode **off**; tap **Comprobar de nuevo**. | The recorded result is shown once, with "Esta respuesta ya estaba registrada. Te mostramos el resultado guardado." if applicable (`DQ-STATE-073`, `074`). No duplicate answer. | | pass — flow 08 (es, en): the app's own check proved "not recorded"; a deliberate resend was recorded once (database 2 → 3 answers, 0 duplicates) |
 | 2.7 | Account entry offline: this needs the signed-out state, so run it in Part 4 (step 4.2). | — | | |
 
 ### Part 3 — Accessibility settings (35 minutes, account A, Spanish)
 
 | # | Do this | Expected (state) | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 3.1 | Settings › Display & Brightness › **Dark**. Return to the app. | Every surface is dark, with no white flash when moving between screens; text is readable (`DQ-STATE-192`). | | |
-| 3.2 | Settings › Accessibility › Display & Text Size › Larger Text › turn **Larger Accessibility Sizes** on and drag to the **largest** size. Return to the app. | (`DQ-STATE-187`, `188`) — check the next steps at this size. | | |
-| 3.3 | On the path, scroll the whole list. | No text cut off or overlapping; every lesson row and **Actualizar** reachable. | | |
-| 3.4 | Open the lesson and start it. On the question screen, scroll top to bottom. | Question, every option, and **Revisar respuesta** reachable; the progress line and **Salir de la lección** may move into the scrolling area at this size — that is intended. Nothing clipped. | | |
-| 3.5 | Answer (any), read the feedback, continue to the end or to "Este intento terminó". | The explanation is complete; every button reachable. | | |
-| 3.6 | Tap **Salir de la lección** on a question. | The whole dialog (title, text, both buttons) is readable by scrolling if needed. | | |
-| 3.7 | Settings › Accessibility › Motion › **Reduce Motion** on. Move between path, lesson start, question, and back. | Screens change without sliding; nothing is lost and nothing waits for an animation (`DQ-STATE-190`). | | |
+| 3.1 | Settings › Display & Brightness › **Dark**. Return to the app. | Every surface is dark, with no white flash when moving between screens; text is readable (`DQ-STATE-192`). | | pass — dark: flows 02, 04–07 and the 16-screen tour (colours not judged) |
+| 3.2 | Settings › Accessibility › Display & Text Size › Larger Text › turn **Larger Accessibility Sizes** on and drag to the **largest** size. Return to the app. | (`DQ-STATE-187`, `188`) — check the next steps at this size. | | applied — `font_scale 2.0` |
+| 3.3 | On the path, scroll the whole list. | No text cut off or overlapping; every lesson row and **Actualizar** reachable. | | pass — tour at 2.0: no target, label, or clipping finding |
+| 3.4 | Open the lesson and start it. On the question screen, scroll top to bottom. | Question, every option, and **Revisar respuesta** reachable; the progress line and **Salir de la lección** may move into the scrolling area at this size — that is intended. Nothing clipped. | | pass — flows 02, 04–07 at 2.0 (chrome joins the scroll content, as designed) |
+| 3.5 | Answer (any), read the feedback, continue to the end or to "Este intento terminó". | The explanation is complete; every button reachable. | | pass — flows 04–05 at 2.0 |
+| 3.6 | Tap **Salir de la lección** on a question. | The whole dialog (title, text, both buttons) is readable by scrolling if needed. | | pass — tour step 11 at 2.0 |
+| 3.7 | Settings › Accessibility › Motion › **Reduce Motion** on. Move between path, lesson start, question, and back. | Screens change without sliding; nothing is lost and nothing waits for an animation (`DQ-STATE-190`). | | pass — flows and tour with animation scales 0 (absence of motion not measured) |
 | 3.8 | Return Larger Text to its default. Keep Dark. Triple-click the side button: **VoiceOver on**. | — | | n/a (human) |
 | 3.9 | **(human)** Force-quit and reopen the app. Swipe right through the path. | VoiceOver speaks the title as a heading; each lesson as "título. estado" (for example "Presupuesto: por dónde empezar. Completada"), then "Abre la lección" (`DQ-STATE-185`). No name spoken before the path appears (`DQ-STATE-128`). | | n/a (human) |
 | 3.10 | **(human)** Open the lesson; start it. | Focus lands on the lesson title when it loads, then on the question when it opens. | | n/a (human) |
@@ -137,7 +137,7 @@ Use Control Center › Airplane Mode on the iPhone (Wi-Fi off too). The app is a
 | 3.14 | **(human)** Trigger "Este intento terminó" (answer wrong). | "Este intento terminó. …" and the score are spoken; focus is on the title. | | n/a (human) |
 | 3.15 | **(human)** Complete the lesson (Part 1 answers). | "Lección completada." is spoken; focus is on the title. | | n/a (human) |
 | 3.16 | **(human)** On a question, double-tap **Salir de la lección**. | Focus goes to "¿Salir de la lección?"; the question behind cannot be reached; the two-finger scrub gesture keeps you in the lesson (cancel). | | n/a (human) |
-| 3.17 | Triple-click: VoiceOver **off**. Reduce Motion **off**. Light appearance. | Settings restored. | | |
+| 3.17 | Triple-click: VoiceOver **off**. Reduce Motion **off**. Light appearance. | Settings restored. | | restored by the runner |
 
 ### Part 4 — English, new account B, and signed-out states (20 minutes)
 
@@ -145,21 +145,21 @@ Delete and reinstall Expo Go again (emulator: `adb shell pm clear host.exp.expon
 
 | # | Do this | Expected (state) | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 4.1 | Tap **English**, **Continue**, **Continue**. | "Let’s get started" with **Create account** and **Sign in**, all in English, no Spanish left on screen (`DQ-STATE-007`, `020`). | | |
-| 4.2 | Turn Airplane Mode **on**. | "You need a connection to create an account or sign in." Both buttons are unavailable, with that reason (`DQ-STATE-105`). Turn Airplane Mode **off**: both are available again. | | |
-| 4.3 | Tap **Create account**. Fill Name `Ben QA`, Email `qa-ios-en@example.test`, Password `qa-password-2`, choose **English** under "App language", tick consent. Tap **Create account**. | The English learning path, "Your path starts here. Take your first step with this lesson." — **none of account A's progress** (`DQ-STATE-040`, `128`). | | |
-| 4.4 | Open the lesson, **Start lesson**, answer **Fixed expense**, **Check answer**, **Continue**, then choose a wrong answer, **Check answer**, **Continue**. | "That’s right!", then "That’s not the right answer. Let’s look at the key idea.", then "This attempt has ended" and "You answered 1 of 3 questions correctly." (`DQ-STATE-155`, `156`, `158`). | | |
-| 4.5 | Tap **Back to my path**. | The lesson is **not** completed; still "Next step" (`DQ-STATE-161`). | | |
-| 4.6 | Delete and reinstall Expo Go; choose **English**; **Sign in** with account A (`qa-ios-es@example.test`). | The app switches to account A's language (Spanish) and shows A's path with the lesson **Completada** — B's attempt is not shown (`DQ-CAP-001` criterion 4, `DQ-STATE-128`). | | |
-| 4.7 | Sign in with a wrong password (reinstall first if already signed in). | "No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez." — neither field is blamed; the password is cleared, the email kept (`DQ-STATE-071`). | | |
+| 4.1 | Tap **English**, **Continue**, **Continue**. | "Let’s get started" with **Create account** and **Sign in**, all in English, no Spanish left on screen (`DQ-STATE-007`, `020`). | | pass — flow 01 (en) |
+| 4.2 | Turn Airplane Mode **on**. | "You need a connection to create an account or sign in." Both buttons are unavailable, with that reason (`DQ-STATE-105`). Turn Airplane Mode **off**: both are available again. | | pass — flow 07, all 6 conditions |
+| 4.3 | Tap **Create account**. Fill Name `Ben QA`, Email `qa-ios-en@example.test`, Password `qa-password-2`, choose **English** under "App language", tick consent. Tap **Create account**. | The English learning path, "Your path starts here. Take your first step with this lesson." — **none of account A's progress** (`DQ-STATE-040`, `128`). | | pass — flow 02 (en) |
+| 4.4 | Open the lesson, **Start lesson**, answer **Fixed expense**, **Check answer**, **Continue**, then choose a wrong answer, **Check answer**, **Continue**. | "That’s right!", then "That’s not the right answer. Let’s look at the key idea.", then "This attempt has ended" and "You answered 1 of 3 questions correctly." (`DQ-STATE-155`, `156`, `158`). | | pass — flow 05 (en) |
+| 4.5 | Tap **Back to my path**. | The lesson is **not** completed; still "Next step" (`DQ-STATE-161`). | | pass — flow 09 (es, en) |
+| 4.6 | Delete and reinstall Expo Go; choose **English**; **Sign in** with account A (`qa-ios-es@example.test`). | The app switches to account A's language (Spanish) and shows A's path with the lesson **Completada** — B's attempt is not shown (`DQ-CAP-001` criterion 4, `DQ-STATE-128`). | | pass — flows 03 and 09 (the language switch itself not asserted) |
+| 4.7 | Sign in with a wrong password (reinstall first if already signed in). | "No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez." — neither field is blamed; the password is cleared, the email kept (`DQ-STATE-071`). | | not automated |
 
 ### Part 5 — Layout and system (5 minutes)
 
 | # | Do this | Expected (state) | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 5.1 | On every screen visited, check the top and bottom edges. | No button under the notch/Dynamic Island, home indicator, or keyboard (`DQ-STATE-193`, `09` section 4). | | |
-| 5.2 | Rotate the phone on the path and on a question. | The app stays in portrait and does not crash (`app.config.ts` orientation: portrait). | | |
-| 5.3 | Android only: press the system Back button on a question after selecting an option. | The "¿Salir de la lección?" dialog, same as the on-screen control (`06` section 6.2 rule 9). | n/a | |
+| 5.1 | On every screen visited, check the top and bottom edges. | No button under the notch/Dynamic Island, home indicator, or keyboard (`DQ-STATE-193`, `09` section 4). | | not automated (screenshots in the evidence folder) |
+| 5.2 | Rotate the phone on the path and on a question. | The app stays in portrait and does not crash (`app.config.ts` orientation: portrait). | | not automated |
+| 5.3 | Android only: press the system Back button on a question after selecting an option. | The "¿Salir de la lección?" dialog, same as the on-screen control (`06` section 6.2 rule 9). | n/a | not automated |
 
 ## 5. Timing
 
