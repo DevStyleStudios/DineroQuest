@@ -443,9 +443,19 @@ const REPLACED_LIGHT = { borderDefault: '#E5E0D8', actionPrimary: '#1E8F67', act
 const SUCCESS_SCREENS = new Set(['feedback-correct', 'complete']);
 
 /**
- * Counts the pixels of the current screen that match each colour, within one step per
- * channel. `screencap` without `-p` writes a small header and then RGBA_8888 rows; the
- * header's length differs across Android versions, so it is taken from the buffer size.
+ * A drawn border or fill is a straight run of one colour; anti-aliased text and edges
+ * blend the page with a darker colour and can land, pixel by pixel, on any value in
+ * between — including a replaced token. Only horizontal runs at least this long count.
+ * On the emulator (density 420) a 1 dp border's edges run hundreds of pixels, while
+ * blend pixels matching a token were found only as single pixels.
+ */
+const MIN_RUN_PX = 16;
+
+/**
+ * Counts the pixels of the current screen, in horizontal runs of at least
+ * `MIN_RUN_PX`, that match each colour within one step per channel. `screencap`
+ * without `-p` writes a small header and then RGBA_8888 rows; the header's length
+ * differs across Android versions, so it is taken from the buffer size.
  */
 function colourCensus(colours) {
   const buffer = execFileSync(ADB, ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
@@ -454,9 +464,19 @@ function colourCensus(colours) {
   const offset = buffer.length - width * height * 4;
   const targets = Object.entries(colours).map(([name, hex]) => [name, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))]);
   const counts = Object.fromEntries(targets.map(([name]) => [name, 0]));
-  for (let i = offset; i < buffer.length; i += 4) {
-    for (const [name, [r, g, b]] of targets) {
-      if (Math.abs(buffer[i] - r) <= 1 && Math.abs(buffer[i + 1] - g) <= 1 && Math.abs(buffer[i + 2] - b) <= 1) counts[name] += 1;
+  for (const [name, [r, g, b]] of targets) {
+    for (let y = 0; y < height; y += 1) {
+      let run = 0;
+      for (let x = 0; x <= width; x += 1) {
+        const i = offset + (y * width + x) * 4;
+        const match = x < width && Math.abs(buffer[i] - r) <= 1 && Math.abs(buffer[i + 1] - g) <= 1 && Math.abs(buffer[i + 2] - b) <= 1;
+        if (match) {
+          run += 1;
+        } else {
+          if (run >= MIN_RUN_PX) counts[name] += run;
+          run = 0;
+        }
+      }
     }
   }
   return counts;
@@ -865,7 +885,7 @@ function renderReport(m) {
     const L = palettes.light;
     const R = REPLACED_LIGHT;
     lines.push('## Rendered light tokens (`DQ-DEC-009`)', '');
-    lines.push(`Pixels of each tour screen within one step per channel of the new light values (primary \`${L.actionPrimary}\`, boundary \`${L.borderDefault}\`, uncertain \`${L.actionSecondary}\`) and of the values they replaced (\`${R.actionPrimary}\`, \`${R.borderDefault}\`, \`${R.actionSecondary}\`). \`${R.actionPrimary}\` is still \`color.feedback.success\`, expected on the correct-result and completion screens. Dark conditions are not sampled; dark tokens did not change.`, '');
+    lines.push(`Pixels of each tour screen, in horizontal runs of at least ${MIN_RUN_PX} px (a drawn border or fill, not anti-aliasing), within one step per channel of the new light values (primary \`${L.actionPrimary}\`, boundary \`${L.borderDefault}\`, uncertain \`${L.actionSecondary}\`) and of the values they replaced (\`${R.actionPrimary}\`, \`${R.borderDefault}\`, \`${R.actionSecondary}\`). \`${R.actionPrimary}\` is still \`color.feedback.success\`, expected on the correct-result and completion screens. Dark conditions are not sampled; dark tokens did not change.`, '');
     for (const c of lightTours) {
       lines.push(`### ${c.label}`, '', '| Screen | Primary new / replaced | Boundary new / replaced | Uncertain new / replaced |', '| --- | --- | --- | --- |');
       for (const s of c.tour.filter((step) => step.colours)) {
