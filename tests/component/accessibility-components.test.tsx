@@ -300,3 +300,12 @@ describe('useAccessibilityFocus (DQ-FLOW-011)', () => {
     expect(focusEvents).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('TextField touch target (09 section 3; found by the emulator E2E run)', () => {
+  it('puts the 48pt floor on the input itself, which is what the learner taps', async () => {
+    await renderUi(<TextField label="Email" value="" onChangeText={() => {}} testID="email" />);
+    const style = StyleSheet.flatten(screen.getByTestId('email').props.style) as { minHeight?: number; height?: number };
+    expect(style.minHeight).toBe(48);
+    expect(style.height).toBeUndefined();
+  });
+});

@@ -202,8 +202,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     minHeight: MIN_TOUCH_TARGET,
   },
+  // The input itself is the touch target, not the row around it: the row's border
+  // made the input 46 dp tall on Android (found by the emulator E2E run,
+  // `DQ-AI-013`). The floor is on the input, so the row grows past 48 instead.
   input: {
     flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: space.md,
     fontSize: 16,
     lineHeight: 24,
