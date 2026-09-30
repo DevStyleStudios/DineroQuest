@@ -1,5 +1,6 @@
 /**
- * A modal confirmation with one destructive action and one subordinate cancel.
+ * A modal confirmation: staying is the primary action, the destructive action is
+ * secondary to it.
  *
  * Authority: `09_DESIGN_SYSTEM.md` section 3 (Modal/sheet/dialog: "receives focus on
  * title or destructive warning; blocks background accessibility; one clear dismissal
@@ -11,6 +12,12 @@
  * (`DQ-STATE-190`). The Android back control and the iOS accessibility escape gesture
  * both dismiss through `onRequestClose`, which is the cancel path, never the
  * destructive one.
+ *
+ * Order and emphasis (Step 7): `10_DESIGN_HANDOFF.md` `DQ-SCR-013` requires the
+ * "destructive-ish leave action secondary to continue", and Duolingo's quit dialog
+ * leads with "keep learning" (`DQ-DEC-012`, gap P-16). So the cancel action comes
+ * first as the primary button, and the destructive action follows in its outlined
+ * destructive treatment, still naming the consequence in its label.
  *
  * Step 6: focus is moved to the title each time the dialog opens, rather than relying
  * on it being the first element, and the card scrolls inside the safe area, so at the
@@ -90,9 +97,9 @@ export function ConfirmDialog({
           <AppText variant="body" style={styles.body}>
             {body}
           </AppText>
-          <Button label={confirmLabel} onPress={onConfirm} variant="destructive" testID={testID ? `${testID}-confirm` : undefined} />
+          <Button label={cancelLabel} onPress={onCancel} variant="primary" testID={testID ? `${testID}-cancel` : undefined} />
           <View style={styles.gap} />
-          <Button label={cancelLabel} onPress={onCancel} variant="tertiary" testID={testID ? `${testID}-cancel` : undefined} />
+          <Button label={confirmLabel} onPress={onConfirm} variant="destructive" testID={testID ? `${testID}-confirm` : undefined} />
         </View>
       </ScrollView>
     </Modal>

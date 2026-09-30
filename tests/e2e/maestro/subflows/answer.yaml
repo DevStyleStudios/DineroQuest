@@ -13,8 +13,9 @@ appId: host.exp.exponent
     file: tap.yaml
     env:
       TARGET: question-submit
-# The result renders below the options; at the largest text it is below the
-# fold and can be taller than the screen, so it is scrolled to, and partial
+# The result renders in the fixed feedback panel above Continue (Step 7). At the
+# largest text sizes that panel joins the scroll content (DQ-DEC-010), where it can
+# be below the fold and taller than the screen, so it is scrolled to, and partial
 # visibility is enough.
 - scrollUntilVisible:
     element:

@@ -1,0 +1,292 @@
+/**
+ * Step 7 Duolingo-parity treatments, rendered on the real lesson screens.
+ *
+ * Authority: `DQ-DEC-012`; `DUOLINGO_PARITY_GAP_ANALYSIS.md` gaps P-05–P-08, P-11–P-13,
+ * P-15, P-16, P-22; `10_DESIGN_HANDOFF.md` `DQ-SCR-012` ("Fixed result/continue
+ * action") and `DQ-SCR-013`; `DQ-FLOW-010`, `DQ-FLOW-011`; `09_DESIGN_SYSTEM.md`
+ * section 5 (haptics supplement only; reduced motion); `DQ-STATE-186`, `190`.
+ *
+ * The surroundings are replaced as in `step6-screens.test.tsx`: each test sets one
+ * lesson state and checks what the screen renders, locks, announces, and plays.
+ * `expo-haptics` and the reduced-motion preference are replaced so that the haptic and
+ * the motion decisions are observable.
+ *
+ * NOT DEVICE EVIDENCE. Whether a haptic is felt, or a motion looks right, is for
+ * `DEVICE_QA_CHECKLIST.md` Part 7.
+ */
+
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { resolveCopy, type CopyKey } from '@/i18n/copy';
+import { resetAnnouncements } from '@/lib/a11y';
+import { initialLessonState, type LastResult, type LessonState } from '@/features/attempt/lessonState';
+import type { LessonContent } from '@/services/lessons';
+
+let mockLessonState: LessonState = initialLessonState;
+let mockReducedMotion = true;
+const mockActions = {
+  loadContent: jest.fn(async () => undefined),
+  start: jest.fn(async () => null),
+  select: jest.fn(),
+  submit: jest.fn(async () => null),
+  reconcileAnswer: jest.fn(async () => null),
+  continueAfterFeedback: jest.fn(async () => null),
+  complete: jest.fn(async () => null),
+  reconcileCompletion: jest.fn(async () => null),
+  retry: jest.fn(async () => null),
+};
+
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(async () => undefined),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), dismissTo: jest.fn(), push: jest.fn() },
+  Redirect: () => null,
+  useLocalSearchParams: () => ({}),
+}));
+jest.mock('@/hooks/useConnectivity', () => ({ useConnectivity: () => ({ isOffline: false }) }));
+jest.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => mockReducedMotion }));
+jest.mock('@/i18n/LanguageProvider', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  useCopy: () => ({ t: (key: string) => require('@/i18n/copy').resolveCopy('en', key), language: 'en' }),
+}));
+jest.mock('@/features/attempt/LessonSessionProvider', () => ({
+  useLessonSession: () => ({ lessonId: 'budgeting-101', state: mockLessonState, actions: mockActions }),
+}));
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const LessonQuestionScreen = require('../../app/lesson/[id]/question').default as () => ReactElement;
+const LessonCompleteScreen = require('../../app/lesson/[id]/complete').default as () => ReactElement;
+const haptics = require('expo-haptics') as { notificationAsync: jest.Mock };
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+
+async function show(Screen: () => ReactElement): Promise<{ rerender: () => Promise<void> }> {
+  const tree = (): ReactElement => (
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <Screen />
+    </SafeAreaProvider>
+  );
+  const view = await render(tree());
+  return { rerender: async () => view.rerender(tree()) };
+}
+
+const en = (key: CopyKey): string => resolveCopy('en', key);
+const announced = AccessibilityInfo.announceForAccessibility as jest.Mock;
+
+const CONTENT: LessonContent = {
+  lessonId: 'budgeting-101',
+  unitId: 'budgeting',
+  title: 'Your first budget',
+  description: 'What a budget is.',
+  estimatedMinutes: 5,
+  contentVersion: 2,
+  totalQuestions: 3,
+  language: 'en',
+  questions: [
+    { id: 'q1', orderIndex: 0, prompt: 'First prompt?', options: ['A', 'B', 'C'] },
+    { id: 'q2', orderIndex: 1, prompt: 'Second prompt?', options: ['A', 'B', 'C'] },
+    { id: 'q3', orderIndex: 2, prompt: 'Third prompt?', options: ['A', 'B', 'C'] },
+  ],
+};
+
+const ACTIVE: LessonState = {
+  ...initialLessonState,
+  content: CONTENT,
+  contentStatus: 'ready',
+  attempt: { attemptId: 'attempt-1', contentVersion: 2, language: 'en', totalQuestions: 3 },
+};
+
+function answered(isCorrect: boolean, questionId = 'q1'): LastResult {
+  return {
+    questionId,
+    isCorrect,
+    explanation: 'Because budgets plan spending.',
+    attemptEnded: !isCorrect,
+    correctAnswers: isCorrect ? 1 : 0,
+    totalQuestions: 3,
+    isFinalQuestion: false,
+    alreadyAccepted: false,
+  };
+}
+
+function fillWidth(): unknown {
+  return StyleSheet.flatten(screen.getByTestId('question-progress-bar-fill', { includeHiddenElements: true }).props.style)
+    .width;
+}
+
+beforeEach(() => {
+  mockLessonState = initialLessonState;
+  mockReducedMotion = true;
+  haptics.notificationAsync.mockClear();
+  resetAnnouncements();
+});
+
+describe('question header (P-05, P-12)', () => {
+  it('the exit is a ✕ control labelled "Leave lesson", first in the header, with a 48 pt floor', async () => {
+    mockLessonState = ACTIVE;
+    await show(LessonQuestionScreen);
+    const header = screen.getByTestId('screen-header-content');
+    const exit = within(header).getByTestId('question-exit');
+    expect(exit.props.accessibilityLabel).toBe(en('scr013.leave'));
+    expect(exit.props.accessibilityRole).toBe('button');
+    expect(within(header).getAllByRole('button')[0]).toBe(exit);
+    const style = StyleSheet.flatten(exit.props.style);
+    expect(style.minWidth).toBeGreaterThanOrEqual(48);
+    expect(style.minHeight).toBeGreaterThanOrEqual(48);
+    // The glyph itself is hidden; the label speaks for it.
+    expect(within(header).queryByText('✕')).toBeNull();
+  });
+
+  it('the counter stays as text with its label; the bar is hidden from assistive technology', async () => {
+    mockLessonState = ACTIVE;
+    await show(LessonQuestionScreen);
+    expect(screen.getByLabelText('Lesson progress: 1 of 3')).toBeTruthy();
+    expect(screen.queryByTestId('question-progress-bar')).toBeNull();
+    expect(screen.getByTestId('question-progress-bar', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it.each([
+    ['before any answer', ACTIVE, '0%'],
+    ['while the first result is shown', { ...ACTIVE, selectedOptionIndex: 0, lastResult: answered(true) }, '33.33333333333333%'],
+    ['on the second question', { ...ACTIVE, currentQuestionIndex: 1, answeredQuestionIds: ['q1'] }, '33.33333333333333%'],
+    [
+      'while the second result is shown',
+      { ...ACTIVE, currentQuestionIndex: 1, answeredQuestionIds: ['q1'], selectedOptionIndex: 0, lastResult: answered(true, 'q2') },
+      '66.66666666666666%',
+    ],
+  ])('the bar fills by checked answers: %s', async (_name, state, width) => {
+    mockLessonState = state as LessonState;
+    await show(LessonQuestionScreen);
+    expect(fillWidth()).toBe(width);
+  });
+});
+
+describe('feedback panel (P-07, P-08, P-11)', () => {
+  it('result, explanation, and Continue sit together in the fixed footer, result first', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
+    await show(LessonQuestionScreen);
+    const footer = screen.getByTestId('screen-footer-content');
+    const panel = within(footer).getByTestId('question-feedback-panel');
+    expect(within(panel).getByTestId('question-result')).toBeTruthy();
+    expect(within(panel).getByText('Because budgets plan spending.')).toBeTruthy();
+    expect(within(panel).getByTestId('question-continue')).toBeTruthy();
+    // Nothing of the result is left in the scrolling body.
+    const texts = within(footer).getAllByText(/.+/).map((node) => node.props.children);
+    expect(texts.indexOf(en('scr012.incorrect'))).toBeLessThan(texts.indexOf(en('scr012.continue')));
+  });
+
+  it('no feedback panel before the answer is checked', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await show(LessonQuestionScreen);
+    expect(screen.queryByTestId('question-feedback-panel')).toBeNull();
+    expect(screen.getByTestId('question-submit')).toBeTruthy();
+  });
+});
+
+describe('options after checking (P-06, DQ-FLOW-010)', () => {
+  it.each([
+    [false, '✗'],
+    [true, '✓'],
+  ])('correct=%s: every option is locked, and the chosen one is marked %s', async (correct, mark) => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(correct) };
+    await show(LessonQuestionScreen);
+    for (const index of [0, 1, 2]) {
+      expect(screen.getByTestId(`question-option-${index}`).props.accessibilityState).toEqual(
+        expect.objectContaining({ disabled: true }),
+      );
+    }
+    await fireEvent.press(screen.getByTestId('question-option-0'));
+    expect(mockActions.select).not.toHaveBeenCalled();
+    const chosenMark = screen.getByTestId('question-option-1-mark', { includeHiddenElements: true });
+    expect(chosenMark.props.children).toBe(mark);
+    expect(chosenMark.props.accessibilityElementsHidden).toBe(true);
+    expect(screen.getByTestId('question-option-0-mark', { includeHiddenElements: true }).props.children).toBe('○');
+  });
+
+  it('options are locked while an answer is being checked, and open before it', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, submission: 'submitting' };
+    const view = await show(LessonQuestionScreen);
+    expect(screen.getByTestId('question-option-0').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await view.rerender();
+    expect(screen.getByTestId('question-option-0').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+  });
+});
+
+describe('announcement and haptic, once per result (P-22, DQ-STATE-186)', () => {
+  it.each([
+    [true, 'success', 'a11y.resultCorrect'],
+    [false, 'warning', 'a11y.resultIncorrect'],
+  ] as const)('correct=%s: one %s haptic and one announcement, not repeated on re-render', async (correct, type, key) => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(correct) };
+    const view = await show(LessonQuestionScreen);
+    const message = en(key).replace('[explanation]', 'Because budgets plan spending.');
+    expect(announced.mock.calls.filter(([m]) => m === message)).toHaveLength(1);
+    expect(haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(haptics.notificationAsync).toHaveBeenCalledWith(type);
+
+    await view.rerender();
+    expect(haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(announced.mock.calls.filter(([m]) => m === message)).toHaveLength(1);
+  });
+
+  it('no haptic before a result', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await show(LessonQuestionScreen);
+    expect(haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('a confirmed completion plays one success haptic (P-15)', async () => {
+    mockLessonState = {
+      ...ACTIVE,
+      completion: 'confirmed',
+      completionResult: { thresholdMet: true, repeat: false } as LessonState['completionResult'],
+    };
+    const view = await show(LessonCompleteScreen);
+    expect(haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(haptics.notificationAsync).toHaveBeenCalledWith('success');
+    await view.rerender();
+    expect(haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('a completion that is still pending plays nothing', async () => {
+    mockLessonState = { ...ACTIVE, completion: 'submitting' };
+    await show(LessonCompleteScreen);
+    expect(haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('motion (P-13, DQ-STATE-190)', () => {
+  let timing: jest.SpyInstance;
+  beforeEach(() => {
+    timing = jest.spyOn(Animated, 'timing');
+  });
+  afterEach(() => timing.mockRestore());
+
+  it('under reduced motion nothing animates, and the content is fully shown', async () => {
+    mockReducedMotion = true;
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(true) };
+    await show(LessonQuestionScreen);
+    expect(timing).not.toHaveBeenCalled();
+    expect(StyleSheet.flatten(screen.getByTestId('question-feedback-panel').props.style).opacity).toBe(1);
+    expect(fillWidth()).toBe('33.33333333333333%');
+  });
+
+  it('with motion allowed, the question, the panel, and the bar animate, and Continue works at once', async () => {
+    mockReducedMotion = false;
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(true) };
+    await show(LessonQuestionScreen);
+    expect(timing.mock.calls.length).toBeGreaterThanOrEqual(3);
+    for (const [, config] of timing.mock.calls) {
+      expect((config as { duration: number }).duration).toBeLessThanOrEqual(250);
+    }
+    await fireEvent.press(screen.getByTestId('question-continue'));
+    expect(mockActions.continueAfterFeedback).toHaveBeenCalledTimes(1);
+  });
+});

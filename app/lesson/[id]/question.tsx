@@ -25,16 +25,31 @@
  * question's prompt (it stayed on the continue control before). The progress header
  * wraps at large text sizes instead of squeezing the exit control, and the options
  * are a labelled radio group.
+ *
+ * Step 7 (`DQ-DEC-012`, gaps P-05–P-13 and P-22 in `DUOLINGO_PARITY_GAP_ANALYSIS.md`):
+ * - Header: a ✕ exit control at the top left, labelled "Salir de la lección", then a
+ *   progress bar filled by answered questions, with the counter kept as text.
+ * - Feedback: the result, its explanation, and **Continuar** form one panel in the
+ *   fixed footer (`10_DESIGN_HANDOFF.md` `DQ-SCR-012` "Fixed result/continue
+ *   action"). Screen-reader order stays result, explanation, then continue.
+ * - The options lock once the answer is checked, and the chosen one is marked ✓ or ✗.
+ * - The next question and the feedback panel enter with a short motion, and none at
+ *   all under the reduced-motion preference. No control waits on it.
+ * - Each result is announced and accompanied by a haptic exactly once, keyed by
+ *   question, because the footer re-mounts when large text moves it inline
+ *   (`DQ-DEC-010`).
  */
 
 import { router, Redirect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, View } from 'react-native';
+import { Animated, BackHandler, View } from 'react-native';
 
 import { AnswerResult } from '@/components/AnswerResult';
 import { Button } from '@/components/Button';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { IconButton } from '@/components/IconButton';
+import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
@@ -42,6 +57,10 @@ import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { ENTER_OFFSET, useEnterMotion } from '@/hooks/useEnterMotion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { announce } from '@/lib/a11y';
+import { answerResultHaptic } from '@/lib/haptics';
 import { fillCopy } from '@/i18n/copy';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
@@ -50,6 +69,7 @@ import { space } from '@/theme/tokens';
 export default function LessonQuestionScreen(): ReactNode {
   const { t } = useCopy();
   const { isOffline } = useConnectivity();
+  const reduceMotion = useReducedMotion();
   const { lessonId, state, actions } = useLessonSession();
   const [confirmingExit, setConfirmingExit] = useState(false);
 
@@ -61,6 +81,27 @@ export default function LessonQuestionScreen(): ReactNode {
   // not while a result is shown, because `AnswerResult` takes focus then.
   const promptRef = useRef<View | null>(null);
   useAccessibilityFocus(promptRef, question === undefined || result !== null ? null : `question:${question.id}`);
+
+  const questionMotion = useEnterMotion(question === undefined ? null : `question:${question.id}`, reduceMotion);
+  const panelMotion = useEnterMotion(result === null ? null : `result:${result.questionId}`, reduceMotion);
+
+  // One announcement and one haptic per result, however often the panel re-mounts.
+  // Keyed by attempt as well as question, so a retry's answer to the same question
+  // is announced again.
+  const signalledResult = useRef<string | null>(null);
+  const attemptId = state.attempt?.attemptId ?? null;
+  useEffect(() => {
+    if (result === null) return;
+    const resultKey = `${attemptId ?? ''}:${result.questionId}`;
+    if (signalledResult.current === resultKey) return;
+    signalledResult.current = resultKey;
+    announce(
+      fillCopy(t(result.isCorrect ? 'a11y.resultCorrect' : 'a11y.resultIncorrect'), {
+        explanation: result.explanation,
+      }),
+    );
+    answerResultHaptic(result.isCorrect);
+  }, [attemptId, result, t]);
 
   // `DQ-FLOW-012`: confirmation only after meaningful interaction.
   const interacted =
@@ -98,19 +139,27 @@ export default function LessonQuestionScreen(): ReactNode {
   const total = content.questions.length;
   const submitting = state.submission === 'submitting';
   const uncertain = state.submission === 'unknown' || state.submission === 'reconciling';
+  const locked = result !== null || submitting || uncertain;
+
+  // The bar fills as answers are checked: the current question counts once its
+  // result is shown, before the learner continues.
+  const answered =
+    state.answeredQuestionIds.length +
+    (result !== null && !state.answeredQuestionIds.includes(result.questionId) ? 1 : 0);
 
   const header = (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
-      <AppText
-        variant="label"
-        style={{ flexGrow: 1, flexShrink: 1 }}
-        accessibilityLabel={fillCopy(t('a11y.lessonProgress'), { current, total })}
-        testID="question-progress"
-      >
-        {fillCopy(t('scr011.progress'), { current, total })}
-      </AppText>
-      <View>
-        <Button label={t('scr013.leave')} onPress={requestExit} variant="tertiary" testID="question-exit" />
+    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.sm }}>
+      <IconButton glyph="✕" label={t('scr013.leave')} onPress={requestExit} testID="question-exit" />
+      <View style={{ flex: 1, rowGap: space.xs }}>
+        <ProgressBar value={total === 0 ? 0 : answered / total} testID="question-progress-bar" />
+        <AppText
+          variant="label"
+          tone="secondary"
+          accessibilityLabel={fillCopy(t('a11y.lessonProgress'), { current, total })}
+          testID="question-progress"
+        >
+          {fillCopy(t('scr011.progress'), { current, total })}
+        </AppText>
       </View>
     </View>
   );
@@ -118,14 +167,29 @@ export default function LessonQuestionScreen(): ReactNode {
   let footer: ReactNode;
   if (result !== null) {
     footer = (
-      <Button
-        label={t('scr012.continue')}
-        loadingLabel={t('state.005.submitting')}
-        // Continuing from the final answer sends the completion (`DQ-STATE-005`).
-        loading={state.completion === 'submitting' || state.completion === 'reconciling'}
-        onPress={() => void actions.continueAfterFeedback().then(go)}
-        testID="question-continue"
-      />
+      <Animated.View
+        testID="question-feedback-panel"
+        style={{
+          opacity: panelMotion,
+          transform: [{ translateY: panelMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }],
+        }}
+      >
+        <AnswerResult
+          testID="question-result"
+          correct={result.isCorrect}
+          heading={result.isCorrect ? t('scr012.correct') : t('scr012.incorrect')}
+          explanation={result.explanation}
+          note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
+        />
+        <Button
+          label={t('scr012.continue')}
+          loadingLabel={t('state.005.submitting')}
+          // Continuing from the final answer sends the completion (`DQ-STATE-005`).
+          loading={state.completion === 'submitting' || state.completion === 'reconciling'}
+          onPress={() => void actions.continueAfterFeedback().then(go)}
+          testID="question-continue"
+        />
+      </Animated.View>
     );
   } else if (uncertain) {
     // `DQ-STATE-072`: never a plain resubmit. Only an authoritative check.
@@ -173,22 +237,34 @@ export default function LessonQuestionScreen(): ReactNode {
         <StatusMessage message={t('state.167.resumed')} tone="info" testID="question-resumed" />
       ) : null}
 
-      <View ref={promptRef} accessible accessibilityRole="header" style={{ marginBottom: space.lg }} testID="question-prompt">
-        <AppText variant="h2">{question.prompt}</AppText>
-      </View>
+      <Animated.View
+        style={{
+          opacity: questionMotion,
+          transform: [{ translateX: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }],
+        }}
+      >
+        <View ref={promptRef} accessible accessibilityRole="header" style={{ marginBottom: space.lg }} testID="question-prompt">
+          <AppText variant="h2">{question.prompt}</AppText>
+        </View>
 
-      <View accessibilityRole="radiogroup" accessibilityLabel={question.prompt}>
-        {question.options.map((option, index) => (
-          <ChoiceRow
-            key={`${question.id}:${index}`}
-            role="radio"
-            label={option}
-            selected={state.selectedOptionIndex === index}
-            onPress={() => actions.select(index)}
-            testID={`question-option-${index}`}
-          />
-        ))}
-      </View>
+        <View accessibilityRole="radiogroup" accessibilityLabel={question.prompt}>
+          {question.options.map((option, index) => {
+            const chosen = state.selectedOptionIndex === index;
+            return (
+              <ChoiceRow
+                key={`${question.id}:${index}`}
+                role="radio"
+                label={option}
+                selected={chosen}
+                locked={locked}
+                result={chosen && result !== null ? (result.isCorrect ? 'correct' : 'incorrect') : undefined}
+                onPress={() => actions.select(index)}
+                testID={`question-option-${index}`}
+              />
+            );
+          })}
+        </View>
+      </Animated.View>
 
       {/* The selected option is restated in text, not only by the row's mark. */}
       {selectedLabel !== null && result === null ? (
@@ -214,19 +290,6 @@ export default function LessonQuestionScreen(): ReactNode {
           message={t(lessonCopyKeyForErrorCode(state.submissionError.code, 'answer'))}
           tone={statusToneForErrorCode(state.submissionError.code)}
           testID="question-failed"
-        />
-      ) : null}
-
-      {result !== null ? (
-        <AnswerResult
-          testID="question-result"
-          correct={result.isCorrect}
-          heading={result.isCorrect ? t('scr012.correct') : t('scr012.incorrect')}
-          explanation={result.explanation}
-          announcement={fillCopy(t(result.isCorrect ? 'a11y.resultCorrect' : 'a11y.resultIncorrect'), {
-            explanation: result.explanation,
-          })}
-          note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
         />
       ) : null}
 

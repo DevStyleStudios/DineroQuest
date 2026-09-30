@@ -120,7 +120,7 @@ const USED_PAIRS: UsedPair[] = [
     foreground: 'feedbackError',
     background: 'surfaceSubtle',
     threshold: LARGE_OR_NON_TEXT,
-    usedBy: 'destructive button border while pressed',
+    usedBy: 'destructive button border while pressed; ✗ mark and border on a chosen, checked option (Step 7)',
   },
   {
     foreground: 'feedbackSuccess',
@@ -135,6 +135,12 @@ const USED_PAIRS: UsedPair[] = [
     usedBy: 'correct-result border',
   },
   {
+    foreground: 'feedbackSuccess',
+    background: 'surfaceSubtle',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'border of a chosen option checked as correct (Step 7, DQ-DEC-012 P-06)',
+  },
+  {
     foreground: 'actionPrimary',
     background: 'surfaceRaised',
     threshold: LARGE_OR_NON_TEXT,
@@ -144,7 +150,7 @@ const USED_PAIRS: UsedPair[] = [
     foreground: 'actionPrimary',
     background: 'surfaceSubtle',
     threshold: LARGE_OR_NON_TEXT,
-    usedBy: 'selected option border, recommended path row border',
+    usedBy: 'selected option border, recommended path row border, lesson progress fill on its track (Step 7)',
   },
   ...SURFACES.map((background) => ({
     foreground: 'focusRing' as const,

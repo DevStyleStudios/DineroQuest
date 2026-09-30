@@ -30,6 +30,7 @@ import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { announce } from '@/lib/a11y';
+import { completionHaptic } from '@/lib/haptics';
 import { completionNotRecordedCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
@@ -52,6 +53,16 @@ export default function LessonCompleteScreen(): ReactNode {
   useEffect(() => {
     if (confirmed) announce(t('a11y.lessonComplete'));
   }, [confirmed, t]);
+
+  // Step 7 (`DQ-DEC-012`, gap P-15): a success haptic once the server has confirmed the
+  // completion — a supplement to the announced, written, and ✓-marked confirmation,
+  // never a substitute (`09` section 5). Once per confirmation.
+  const hapticPlayed = useRef(false);
+  useEffect(() => {
+    if (!confirmed || hapticPlayed.current) return;
+    hapticPlayed.current = true;
+    completionHaptic();
+  }, [confirmed]);
 
   // Once confirmed, back leaves to the path; it can never resubmit (`06` 6.2 rule 3).
   useEffect(() => {

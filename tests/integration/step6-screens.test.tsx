@@ -226,7 +226,7 @@ describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
     expect(
       screen.getAllByLabelText('First prompt?').some((node) => node.props.accessibilityRole === 'radiogroup'),
     ).toBe(true);
-    expect(screen.getByTestId('question-option-2').props.accessibilityState).toEqual({ checked: true, selected: true });
+    expect(screen.getByTestId('question-option-2').props.accessibilityState).toEqual(expect.objectContaining({ checked: true, selected: true, disabled: false }));
     expect(screen.getByTestId('question-selected')).toBeTruthy();
   });
 

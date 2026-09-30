@@ -200,6 +200,27 @@ describe('ConfirmDialog (DQ-SCR-013, DQ-STATE-176, DQ-STATE-188)', () => {
     expect(screen.getByTestId('dialog').props.accessibilityViewIsModal).toBe(true);
   });
 
+  it('staying is the first, primary action; leaving follows as the destructive one (10 DQ-SCR-013)', async () => {
+    await renderUi(
+      <ConfirmDialog
+        visible
+        title="Leave the lesson?"
+        body="b"
+        confirmLabel="Leave lesson"
+        cancelLabel="Stay in the lesson"
+        onConfirm={() => {}}
+        onCancel={() => {}}
+        testID="dialog"
+      />,
+    );
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((b) => b.props.accessibilityLabel)).toEqual(['Stay in the lesson', 'Leave lesson']);
+    const stay = StyleSheet.flatten(screen.getByTestId('dialog-cancel').props.style);
+    const leave = StyleSheet.flatten(screen.getByTestId('dialog-confirm').props.style);
+    expect(stay.backgroundColor).toBe(palettes.light.actionPrimary);
+    expect(leave.borderColor).toBe(palettes.light.feedbackError);
+  });
+
   it('the cancel choice is the one that keeps the learner in the lesson', async () => {
     const onCancel = jest.fn();
     const onConfirm = jest.fn();
@@ -225,11 +246,11 @@ describe('AnswerResult (DQ-STATE-155, DQ-STATE-156, DQ-STATE-191)', () => {
   it.each([
     [true, '✓', 'That’s right!'],
     [false, '✗', 'That’s not the right answer.'],
-  ])('correct=%s: announced, focused, and carried by heading and glyph as well as colour', async (correct, glyph, heading) => {
-    await renderUi(
-      <AnswerResult correct={correct} heading={heading} explanation="Because." announcement={`${heading} Because.`} />,
-    );
-    expect(announced).toHaveBeenCalledWith(`${heading} Because.`);
+  ])('correct=%s: focused, and carried by heading and glyph as well as colour', async (correct, glyph, heading) => {
+    await renderUi(<AnswerResult correct={correct} heading={heading} explanation="Because." />);
+    // Step 7: the question screen announces each result once; this component must not,
+    // because a re-mount of the fixed footer would announce it again (DQ-DEC-010).
+    expect(announced).not.toHaveBeenCalled();
     expect(focusEvents).toHaveBeenCalledWith(expect.anything(), 'focus');
     expect(screen.getByText(heading)).toBeTruthy();
     expect(screen.queryByText(glyph)).toBeNull();

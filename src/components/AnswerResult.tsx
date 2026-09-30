@@ -13,16 +13,22 @@
  * by a glyph, as well as by the border colour. The glyph is hidden from assistive
  * technology because the heading already says it.
  *
- * Announcement and focus: the result and its explanation are announced once, in the
- * learner's language, and focus is moved to the result heading so that the continue
- * action is reached after them. No motion is involved.
+ * Focus: moved to the result heading when the result appears, so that the continue
+ * action is reached after the result and its explanation.
+ *
+ * Step 7: the result sits in the screen's fixed footer, above **Continuar**
+ * (`10_DESIGN_HANDOFF.md` `DQ-SCR-012` "Fixed result/continue action"; `DQ-DEC-012`
+ * gap P-07). At the largest text sizes that footer joins the scroll content
+ * (`DQ-DEC-010`), which re-mounts this component. So it announces nothing itself: the
+ * question screen announces each result once, keyed by question, and a re-mount only
+ * puts focus back on the heading.
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from './Text';
-import { announce, moveAccessibilityFocus } from '@/lib/a11y';
+import { moveAccessibilityFocus } from '@/lib/a11y';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { radius, space } from '@/theme/tokens';
 
@@ -30,8 +36,6 @@ type AnswerResultProps = {
   correct: boolean;
   heading: string;
   explanation: string;
-  /** The full localized announcement, e.g. "Correct. <explanation>". */
-  announcement: string;
   /** Shown when the result came back from reconciliation (`DQ-STATE-073`). */
   note?: string;
   testID?: string;
@@ -41,7 +45,6 @@ export function AnswerResult({
   correct,
   heading,
   explanation,
-  announcement,
   note,
   testID,
 }: AnswerResultProps): ReactNode {
@@ -49,9 +52,8 @@ export function AnswerResult({
   const headingRef = useRef<View | null>(null);
 
   useEffect(() => {
-    announce(announcement);
     moveAccessibilityFocus(headingRef.current);
-  }, [announcement]);
+  }, []);
 
   return (
     <View
@@ -91,7 +93,7 @@ export function AnswerResult({
 }
 
 const styles = StyleSheet.create({
-  container: { borderWidth: 2, borderRadius: radius.md, padding: space.lg, marginTop: space.lg },
+  container: { borderWidth: 2, borderRadius: radius.md, padding: space.lg, marginBottom: space.md },
   headingRow: { flexDirection: 'row', alignItems: 'flex-start' },
   glyph: { width: space.xxl },
   heading: { flex: 1 },

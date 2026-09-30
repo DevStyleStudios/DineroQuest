@@ -40,6 +40,18 @@ type ChoiceRowProps = {
   accessibilityHint?: string;
   /** The row's host element, for moving screen-reader focus to it. */
   targetRef?: RefObject<View | null>;
+  /**
+   * The answer has been checked: the row can no longer be changed (`DQ-FLOW-010`: an
+   * accepted answer is not withdrawn). Announced as disabled.
+   */
+  locked?: boolean;
+  /**
+   * On the chosen row after checking, the server's result, drawn as a ✓ or ✗ mark and
+   * a success or error border (`DQ-DEC-012`, gap P-06). The same result is already
+   * stated in text by the feedback panel and announced, so the mark is hidden from
+   * assistive technology and never the only signal.
+   */
+  result?: 'correct' | 'incorrect';
   testID?: string;
 };
 
@@ -51,30 +63,45 @@ export function ChoiceRow({
   detail,
   accessibilityHint,
   targetRef,
+  locked = false,
+  result,
   testID,
 }: ChoiceRowProps): ReactNode {
   const { colors } = useAppTheme();
+  const resultColor =
+    result === 'correct' ? colors.feedbackSuccess : result === 'incorrect' ? colors.feedbackError : null;
+  const mark =
+    result === 'correct'
+      ? '✓'
+      : result === 'incorrect'
+        ? '✗'
+        : selected
+          ? role === 'radio'
+            ? '◉'
+            : '✓'
+          : role === 'radio'
+            ? '○'
+            : '□';
 
   return (
     <Pressable
       ref={targetRef}
       testID={testID}
       onPress={onPress}
+      disabled={locked}
       accessibilityRole={role}
       accessibilityLabel={label}
       // `checked` is what a screen reader reads out. Without it the row announces
       // as an unlabelled control and the selection is invisible to the learner.
-      accessibilityState={{ checked: selected, selected }}
+      accessibilityState={{ checked: selected, selected, disabled: locked }}
       accessibilityHint={accessibilityHint}
       style={({ pressed }) => [
         styles.row,
         {
           backgroundColor: selected ? colors.surfaceSubtle : colors.surfaceRaised,
-          borderColor: pressed
-            ? colors.focusRing
-            : selected
-              ? colors.actionPrimary
-              : colors.borderDefault,
+          borderColor:
+            resultColor ??
+            (pressed ? colors.focusRing : selected ? colors.actionPrimary : colors.borderDefault),
           borderWidth: selected ? 2 : 1,
         },
       ]}
@@ -82,11 +109,12 @@ export function ChoiceRow({
       <View style={styles.markColumn}>
         <AppText
           variant="bodyStrong"
-          tone={selected ? 'primary' : 'muted'}
+          tone={result === 'incorrect' ? 'error' : selected ? 'primary' : 'muted'}
           accessibilityElementsHidden
           importantForAccessibility="no"
+          testID={testID === undefined ? undefined : `${testID}-mark`}
         >
-          {selected ? (role === 'radio' ? '◉' : '✓') : role === 'radio' ? '○' : '□'}
+          {mark}
         </AppText>
       </View>
       <View style={styles.textColumn}>

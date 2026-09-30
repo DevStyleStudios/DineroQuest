@@ -35,7 +35,19 @@ tags:
 - assertVisible: ${MAESTRO_T_INCORRECT}
 - assertVisible:
     id: question-result
+# Step 7 (DQ-DEC-012): the result is part of the feedback panel, and the options
+# are locked once the answer is checked (DQ-FLOW-010).
+- assertVisible:
+    id: question-feedback-panel
 - takeScreenshot: 05-1-incorrect
+- scrollUntilVisible:
+    element:
+      id: question-option-0
+    direction: UP
+    timeout: 20000
+- assertVisible:
+    id: question-option-0
+    enabled: false
 - runFlow:
     file: ../subflows/tap.yaml
     env:
