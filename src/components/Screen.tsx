@@ -35,9 +35,14 @@
  * more than half the available height, they are placed inside the scroll content
  * (header first, footer last) so nothing is squeezed out of view. See
  * `screenChrome.ts`; at ordinary sizes the fixed layout above is unchanged.
+ *
+ * REVEALING NEW CONTENT (Step 7). `scrollToEndKey`: each time it changes to a new
+ * non-null value, the scroll body is scrolled to its end once, so content appended
+ * below the fold — a result's explanation — is brought into view. Immediate under
+ * reduced motion (`DQ-STATE-190`); it never blocks a control.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -49,6 +54,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chromePlacement } from './screenChrome';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { MAX_CONTENT_WIDTH, OUTER_GUTTER, space } from '@/theme/tokens';
 
@@ -61,6 +67,8 @@ type ScreenProps = {
   variant?: 'content' | 'form' | 'static' | 'list';
   /** Announced region label for the surface as a whole. */
   accessibilityLabel?: string;
+  /** When this changes to a new non-null value, scroll the body to its end once. */
+  scrollToEndKey?: string | null;
 };
 
 /** Vertical padding the fixed header adds around its content (`styles.header`). */
@@ -76,9 +84,27 @@ export function Screen({
   header,
   variant = 'content',
   accessibilityLabel,
+  scrollToEndKey = null,
 }: ScreenProps): ReactNode {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
+  const reduceMotion = useReducedMotion();
+
+  // The new content may not be laid out on the first frame, so the scroll is also
+  // repeated when the content size next changes, until one has happened.
+  const scrollRef = useRef<ScrollView | null>(null);
+  const pendingReveal = useRef(false);
+  useEffect(() => {
+    if (scrollToEndKey === null) return;
+    pendingReveal.current = true;
+    const frame = requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: !reduceMotion }));
+    return () => cancelAnimationFrame(frame);
+  }, [scrollToEndKey, reduceMotion]);
+  const revealIfPending = (): void => {
+    if (!pendingReveal.current) return;
+    pendingReveal.current = false;
+    scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+  };
 
   // `09` section 4: max(bottom inset, 16).
   const bottomPadding = Math.max(insets.bottom, space.lg);
@@ -159,6 +185,8 @@ export function Screen({
             <View style={styles.flex}>{children}</View>
           ) : (
             <ScrollView
+              ref={scrollRef}
+              onContentSizeChange={revealIfPending}
               style={styles.flex}
               contentContainerStyle={[
                 styles.scrollContent,

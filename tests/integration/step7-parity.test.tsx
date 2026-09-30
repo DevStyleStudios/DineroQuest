@@ -17,7 +17,7 @@
 
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { resolveCopy, type CopyKey } from '@/i18n/copy';
@@ -168,17 +168,50 @@ describe('question header (P-05, P-12)', () => {
 });
 
 describe('feedback panel (P-07, P-08, P-11)', () => {
-  it('result, explanation, and Continue sit together in the fixed footer, result first', async () => {
+  it('the result heading and Continue are one panel in the fixed footer, result first', async () => {
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
     await show(LessonQuestionScreen);
     const footer = screen.getByTestId('screen-footer-content');
     const panel = within(footer).getByTestId('question-feedback-panel');
     expect(within(panel).getByTestId('question-result')).toBeTruthy();
-    expect(within(panel).getByText('Because budgets plan spending.')).toBeTruthy();
     expect(within(panel).getByTestId('question-continue')).toBeTruthy();
-    // Nothing of the result is left in the scrolling body.
     const texts = within(footer).getAllByText(/.+/).map((node) => node.props.children);
     expect(texts.indexOf(en('scr012.incorrect'))).toBeLessThan(texts.indexOf(en('scr012.continue')));
+  });
+
+  it('the explanation is in the scrolling body, not the footer, so a long one cannot push Continue out of view', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
+    await show(LessonQuestionScreen);
+    const footer = screen.getByTestId('screen-footer-content');
+    expect(within(footer).queryByText('Because budgets plan spending.')).toBeNull();
+    const explanation = screen.getByTestId('question-explanation');
+    expect(within(explanation).getByText('Because budgets plan spending.')).toBeTruthy();
+    // Reading order: explanation, then the result heading, then Continue.
+    const all = screen.getAllByText(/.+/).map((node) => node.props.children);
+    expect(all.indexOf('Because budgets plan spending.')).toBeLessThan(all.indexOf(en('scr012.incorrect')));
+  });
+
+  it('when a result arrives the body scrolls to reveal the explanation, once per result', async () => {
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
+    const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
+    try {
+      mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+      const view = await show(LessonQuestionScreen);
+      expect(scrollToEnd).not.toHaveBeenCalled();
+      mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
+      await view.rerender();
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      // Reduced motion (the default here): no animated scroll.
+      expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
+      await view.rerender();
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      scrollToEnd.mockRestore();
+      raf.mockRestore();
+    }
   });
 
   it('no feedback panel before the answer is checked', async () => {

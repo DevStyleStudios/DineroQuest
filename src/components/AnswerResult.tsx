@@ -16,9 +16,12 @@
  * Focus: moved to the result heading when the result appears, so that the continue
  * action is reached after the result and its explanation.
  *
- * Step 7: the result sits in the screen's fixed footer, above **Continuar**
- * (`10_DESIGN_HANDOFF.md` `DQ-SCR-012` "Fixed result/continue action"; `DQ-DEC-012`
- * gap P-07). At the largest text sizes that footer joins the scroll content
+ * Step 7: the result heading sits in the screen's fixed footer, above **Continuar**
+ * (`10_DESIGN_HANDOFF.md` `DQ-SCR-012` "Fixed result/continue action; explanation
+ * scrolls at large text"; `DQ-DEC-012` gap P-07). The lesson passes no explanation
+ * here: it is shown in the scrolling body, because a long explanation in the footer
+ * would push the whole chrome inline at ordinary text sizes and take **Continuar** out
+ * of view. At the largest text sizes that footer joins the scroll content
  * (`DQ-DEC-010`), which re-mounts this component. So it announces nothing itself: the
  * question screen announces each result once, keyed by question, and a re-mount only
  * puts focus back on the heading.
@@ -35,7 +38,8 @@ import { radius, space } from '@/theme/tokens';
 type AnswerResultProps = {
   correct: boolean;
   heading: string;
-  explanation: string;
+  /** Omitted when the explanation is shown elsewhere on the surface. */
+  explanation?: string;
   /** Shown when the result came back from reconciliation (`DQ-STATE-073`). */
   note?: string;
   testID?: string;
@@ -85,9 +89,11 @@ export function AnswerResult({
           {note}
         </AppText>
       )}
-      <AppText variant="body" style={styles.explanation}>
-        {explanation}
-      </AppText>
+      {explanation === undefined ? null : (
+        <AppText variant="body" style={styles.explanation}>
+          {explanation}
+        </AppText>
+      )}
     </View>
   );
 }

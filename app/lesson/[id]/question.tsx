@@ -29,9 +29,14 @@
  * Step 7 (`DQ-DEC-012`, gaps P-05–P-13 and P-22 in `DUOLINGO_PARITY_GAP_ANALYSIS.md`):
  * - Header: a ✕ exit control at the top left, labelled "Salir de la lección", then a
  *   progress bar filled by answered questions, with the counter kept as text.
- * - Feedback: the result, its explanation, and **Continuar** form one panel in the
- *   fixed footer (`10_DESIGN_HANDOFF.md` `DQ-SCR-012` "Fixed result/continue
- *   action"). Screen-reader order stays result, explanation, then continue.
+ * - Feedback: the result heading and **Continuar** form one panel in the fixed footer,
+ *   and the explanation follows the options in the scrolling body, which scrolls to
+ *   reveal it (`10_DESIGN_HANDOFF.md` `DQ-SCR-012` "Fixed result/continue action;
+ *   explanation scrolls at large text"). Keeping the long explanation out of the
+ *   footer keeps **Continuar** in view at ordinary text sizes; with it in the footer
+ *   the chrome passed half the screen and went inline (`DQ-DEC-010`). Screen-reader
+ *   order is explanation, result, continue; the result's announcement includes the
+ *   explanation, and focus moves to the result before the continue action.
  * - The options lock once the answer is checked, and the chosen one is marked ✓ or ✗.
  * - The next question and the feedback panel enter with a short motion, and none at
  *   all under the reduced-motion preference. No control waits on it.
@@ -64,12 +69,14 @@ import { answerResultHaptic } from '@/lib/haptics';
 import { fillCopy } from '@/i18n/copy';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
-import { space } from '@/theme/tokens';
+import { useAppTheme } from '@/theme/useAppTheme';
+import { radius, space } from '@/theme/tokens';
 
 export default function LessonQuestionScreen(): ReactNode {
   const { t } = useCopy();
   const { isOffline } = useConnectivity();
   const reduceMotion = useReducedMotion();
+  const { colors } = useAppTheme();
   const { lessonId, state, actions } = useLessonSession();
   const [confirmingExit, setConfirmingExit] = useState(false);
 
@@ -178,7 +185,6 @@ export default function LessonQuestionScreen(): ReactNode {
           testID="question-result"
           correct={result.isCorrect}
           heading={result.isCorrect ? t('scr012.correct') : t('scr012.incorrect')}
-          explanation={result.explanation}
           note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
         />
         <Button
@@ -232,7 +238,13 @@ export default function LessonQuestionScreen(): ReactNode {
     state.selectedOptionIndex === null ? null : question.options[state.selectedOptionIndex] ?? null;
 
   return (
-    <Screen variant="content" header={header} footer={footer} accessibilityLabel={question.prompt}>
+    <Screen
+      variant="content"
+      header={header}
+      footer={footer}
+      accessibilityLabel={question.prompt}
+      scrollToEndKey={result === null ? null : `result:${attemptId ?? ''}:${result.questionId}`}
+    >
       {state.resumed ? (
         <StatusMessage message={t('state.167.resumed')} tone="info" testID="question-resumed" />
       ) : null}
@@ -291,6 +303,22 @@ export default function LessonQuestionScreen(): ReactNode {
           tone={statusToneForErrorCode(state.submissionError.code)}
           testID="question-failed"
         />
+      ) : null}
+
+      {result !== null ? (
+        <View
+          testID="question-explanation"
+          style={{
+            marginTop: space.lg,
+            padding: space.lg,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: colors.borderDefault,
+            backgroundColor: colors.surfaceRaised,
+          }}
+        >
+          <AppText variant="body">{result.explanation}</AppText>
+        </View>
       ) : null}
 
       <ConfirmDialog
