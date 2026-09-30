@@ -144,6 +144,7 @@ describe('registration (DQ-SCR-005)', () => {
     await show(<RegisterScreen />);
     expect(screen.queryByRole('alert', { name: en('validation.required') })).toBeNull();
     expect(screen.getByTestId('register-submit').props.accessibilityHint).toBe(en('state.059.submissionUnavailable'));
+    expect(screen.getByTestId('register-submit-reason', { includeHiddenElements: true }).props.children).toBe(en('state.059.submissionUnavailable'));
   });
 
   it('offline, creating an account is unavailable with the connection reason (DQ-STATE-105/107)', async () => {

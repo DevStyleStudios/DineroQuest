@@ -147,6 +147,8 @@ export default function LessonQuestionScreen(): ReactNode {
         onPress={() => {}}
         disabled
         disabledReason={isOffline ? t('state.107.offlineWriteBlocked') : t('state.043.noSelection')}
+        // Offline, the visible reason is the offline status message on the screen.
+        showReason={!isOffline}
         testID="question-submit"
       />
     );

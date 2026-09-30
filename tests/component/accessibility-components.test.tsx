@@ -141,6 +141,21 @@ describe('Button (DQ-STATE-059, DQ-STATE-176)', () => {
     expect(button.props.accessibilityHint).toBe('Choose an answer to check it.');
   });
 
+  it('writes the reason under the control when asked, hidden from the reader who hears it as the hint', async () => {
+    await renderUi(
+      <Button label="Check answer" onPress={() => {}} disabled disabledReason="Choose an answer to check it." showReason testID="b" />,
+    );
+    const reason = screen.getByTestId('b-reason', { includeHiddenElements: true });
+    expect(reason.props.children).toBe('Choose an answer to check it.');
+    expect(reason.props.accessibilityElementsHidden).toBe(true);
+    expect(colorOf('Choose an answer to check it.')).toBe(palettes.light.textSecondary);
+  });
+
+  it('does not repeat the reason where the surface already shows it', async () => {
+    await renderUi(<Button label="Sign in" onPress={() => {}} disabled disabledReason="You need a connection." testID="b" />);
+    expect(screen.queryByTestId('b-reason', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('exposes the pending state and its label while loading', async () => {
     await renderUi(<Button label="Check answer" loadingLabel="Sending…" loading onPress={() => {}} testID="b" />);
     const button = screen.getByTestId('b');

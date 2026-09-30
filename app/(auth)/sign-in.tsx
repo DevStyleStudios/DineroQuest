@@ -142,6 +142,7 @@ export default function SignInScreen(): ReactNode {
               variant="primary"
               disabled
               disabledReason={disabledReason}
+              showReason={!isOffline}
               testID="signin-submit"
             />
           ) : (

@@ -16,9 +16,12 @@
  *
  * `disabledReason` is required whenever `disabled` is true. `DQ-STATE-059`
  * prohibits "presenting a disabled control with no legible reason", so the reason
- * is not optional: it is rendered next to the control by the calling surface and
- * attached here as the accessibility hint. Making it a required prop is what stops
- * that rule being forgotten.
+ * is not optional: it is always the accessibility hint, and it must also be visible.
+ * Where the surface already shows the same reason in a status message (offline, a
+ * changed lesson, a result still being checked), that message is the visible reason.
+ * Where it does not (no answer selected, required fields missing), the caller passes
+ * `showReason` and the reason is written under the control (Step 6: before, it was
+ * only in the hint, which a sighted learner never sees).
  *
  * Loading uses no spinner animation. `DQ-STATE-190` requires meaning to survive
  * reduced motion, and `09` section 5 forbids animation-only feedback, so the
@@ -64,6 +67,8 @@ type ButtonProps =
       /** When true, `disabledReason` must say why, in the learner's language. */
       disabled: true;
       disabledReason: string;
+      /** Write the reason under the control; see the note above. */
+      showReason?: boolean;
       accessibilityHint?: string;
       testID?: string;
     };
@@ -84,38 +89,56 @@ export function Button(props: ButtonProps): ReactNode {
   const inert = disabled || loading;
   const shownLabel = loading && loadingLabel !== undefined ? loadingLabel : label;
 
+  const visibleReason = props.disabled === true && props.showReason === true ? props.disabledReason : null;
+
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={inert}
-      accessibilityRole="button"
-      // `DQ-STATE-185`: every control is labelled. The busy and disabled states
-      // are exposed to assistive technology rather than implied visually.
-      accessibilityLabel={shownLabel}
-      accessibilityState={{ disabled: inert, busy: loading }}
-      accessibilityHint={disabled ? props.disabledReason : accessibilityHint}
-      style={({ pressed }) => [
-        styles.base,
-        variantSurface(variant, colors, { pressed, disabled }),
-      ]}
-    >
-      <View style={styles.labelRow}>
+    <View>
+      <Pressable
+        testID={testID}
+        onPress={onPress}
+        disabled={inert}
+        accessibilityRole="button"
+        // `DQ-STATE-185`: every control is labelled. The busy and disabled states
+        // are exposed to assistive technology rather than implied visually.
+        accessibilityLabel={shownLabel}
+        accessibilityState={{ disabled: inert, busy: loading }}
+        accessibilityHint={disabled ? props.disabledReason : accessibilityHint}
+        style={({ pressed }) => [
+          styles.base,
+          variantSurface(variant, colors, { pressed, disabled }),
+        ]}
+      >
+        <View style={styles.labelRow}>
+          <AppText
+            variant="bodyStrong"
+            tone={
+              disabled
+                ? 'muted'
+                : variant === 'primary'
+                  ? 'onAction'
+                  : 'primary'
+            }
+            style={styles.label}
+          >
+            {shownLabel}
+          </AppText>
+        </View>
+      </Pressable>
+      {visibleReason === null ? null : (
+        // Hidden from assistive technology: the same text is already the hint, and
+        // hearing it twice is noise (`DQ-STATE-186`).
         <AppText
-          variant="bodyStrong"
-          tone={
-            disabled
-              ? 'muted'
-              : variant === 'primary'
-                ? 'onAction'
-                : 'primary'
-          }
-          style={styles.label}
+          variant="caption"
+          tone="secondary"
+          style={styles.reason}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          testID={testID === undefined ? undefined : `${testID}-reason`}
         >
-          {shownLabel}
+          {visibleReason}
         </AppText>
-      </View>
-    </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -172,4 +195,5 @@ const styles = StyleSheet.create({
   // `09` section 2.2: Spanish labels often need 20–35% more width than English,
   // and a button wraps rather than truncating.
   label: { textAlign: 'center' },
+  reason: { textAlign: 'center', marginTop: space.xs },
 });

@@ -197,6 +197,7 @@ export default function RegisterScreen(): ReactNode {
               variant="primary"
               disabled
               disabledReason={disabledReason}
+              showReason={!isOffline}
               testID="register-submit"
             />
           ) : (

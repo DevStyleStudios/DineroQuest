@@ -182,6 +182,8 @@ describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
     const submit = screen.getByTestId('question-submit');
     expect(submit.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     expect(submit.props.accessibilityHint).toBe(en('state.043.noSelection'));
+    // Legible, not only spoken (DQ-STATE-059).
+    expect(screen.getByTestId('question-submit-reason', { includeHiddenElements: true }).props.children).toBe(en('state.043.noSelection'));
     await fireEvent.press(submit);
     expect(mockActions.submit).not.toHaveBeenCalled();
   });
@@ -194,7 +196,9 @@ describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
     expect(submit.props.accessibilityHint).toBe(en('state.107.offlineWriteBlocked'));
     await fireEvent.press(submit);
     expect(mockActions.submit).not.toHaveBeenCalled();
+    // The visible reason is the offline status message, not a second copy of it.
     expect(screen.getByTestId('question-offline')).toBeTruthy();
+    expect(screen.queryByTestId('question-submit-reason', { includeHiddenElements: true })).toBeNull();
   });
 
   it('while submitting, the control is busy and a second press sends nothing more (DQ-STATE-005/006)', async () => {
