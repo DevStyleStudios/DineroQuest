@@ -146,6 +146,28 @@ const USED_PAIRS: UsedPair[] = [
     threshold: LARGE_OR_NON_TEXT,
     usedBy: 'focused field border, pressed borders',
   })),
+  // Boundaries. WCAG 1.4.11 asks 3:1 of the visual information needed to identify a
+  // component. Whether these boundaries are that information is a judgement for the
+  // owner and the accessibility reviewer: every such control also has a persistent
+  // text label, and the uncertain status also has its "?" marker and its message.
+  {
+    foreground: 'borderDefault',
+    background: 'surfaceCanvas',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'unfocused text-field and option boundary against the page',
+  },
+  {
+    foreground: 'borderDefault',
+    background: 'surfaceRaised',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'unselected option and path-row boundary on its own surface',
+  },
+  {
+    foreground: 'actionSecondary',
+    background: 'surfaceRaised',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'uncertain-outcome status border (DQ-STATE-072)',
+  },
 ];
 
 /**
@@ -159,6 +181,14 @@ const KNOWN_FAILURES: Array<{ scheme: ColorScheme; foreground: Role; background:
   // needs a darker action token, a dedicated on-action text token, or a different
   // button treatment — each a design-system decision.
   { scheme: 'light', foreground: 'onAction', background: 'actionPrimary' },
+  // `color.border.default` is a quiet divider by design; as a control boundary it is
+  // 1.23–1.31:1 in light and 1.64–1.88:1 in dark.
+  { scheme: 'light', foreground: 'borderDefault', background: 'surfaceCanvas' },
+  { scheme: 'light', foreground: 'borderDefault', background: 'surfaceRaised' },
+  { scheme: 'dark', foreground: 'borderDefault', background: 'surfaceCanvas' },
+  { scheme: 'dark', foreground: 'borderDefault', background: 'surfaceRaised' },
+  // `color.action.secondary` #EAB308 on white is 1.92:1 in light; 9.81:1 in dark.
+  { scheme: 'light', foreground: 'actionSecondary', background: 'surfaceRaised' },
 ];
 
 function isKnownFailure(scheme: ColorScheme, pair: UsedPair): boolean {
@@ -198,9 +228,14 @@ describe('recorded failures for owner decision', () => {
       expect(pair).toBeDefined();
       const ratio = contrastRatio(resolve(failure.foreground, failure.scheme), resolve(failure.background, failure.scheme));
       expect(ratio).toBeLessThan(pair?.threshold ?? 0);
-      expect(Number(ratio.toFixed(2))).toBe(4.05);
     },
   );
+});
+
+describe('the recorded primary-button ratio', () => {
+  it('is 4.05:1 in light appearance', () => {
+    expect(Number(contrastRatio(palettes.light.surfaceRaised, palettes.light.actionPrimary).toFixed(2))).toBe(4.05);
+  });
 });
 
 describe('the error token is not used as body text', () => {
