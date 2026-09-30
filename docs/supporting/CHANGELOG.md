@@ -121,3 +121,25 @@
   its start control is disabled); singular/plural minutes and questions in both languages;
   `DQ-SCR-012` incorrect feedback and the `DQ-SCR-015` title no longer say "Close" or "pause"; the
   unused `Cancel` string was removed. Not bilingual or specialist review (`OA-004` outstanding).
+- Slice 01 Step 6 (`DQ-AI-012`) — state and accessibility treatments for `DQ-SCR-001`–`006`,
+  `009`–`016`, and `026`, after an audit recorded as a coverage matrix in `AI_EXECUTION_LOG.md`.
+  Shared components: loading is stated in text, marked busy, and announced once; screen-reader focus
+  moves to new content (the next question after **Continue**, a loaded lesson, the path, the
+  attempt-ended and completion titles, the exit dialog's title); every failing form field is
+  announced in reading order with focus to the first; a disabled control's reason is visible, not
+  only spoken; the exit dialog and error boundary scroll at the largest text; and at the largest
+  sizes fixed header and footer join the scroll content instead of squeezing it (flagged as a design
+  deviation pending approval). Reduced motion now applies to every navigator, and the navigator's
+  background follows the dark-mode tokens. The learning path states reconnection while the
+  pending-result check and re-read run (`DQ-STATE-109`) and says whether a refresh changed anything
+  (`117`–`119`); the reconciliation surface states that it is offline; a lesson opened offline
+  shows `DQ-STATE-108`. Error, status, and destructive-label text moved to `color.text.primary`
+  because the error token is under 4.5:1 as light-mode body text. An automated contrast check
+  covers every used token pair in both appearances; white on `color.action.primary` (4.05:1, every
+  primary button) and three boundary pairs are under AA and recorded for the owner, not changed.
+  Three Copy Deck entries proposed (v0.6), pending approval. `DEVICE_QA_CHECKLIST.md` and
+  `TWO_ACCOUNT_QA_CHECKLIST.md` are now step-by-step scripts with blank result columns. No
+  migration, schema, RLS, RPC, seed, lesson content, or token changed.
+- **Nothing in Step 6 is verified on a device.** `jest` 326/326 (141 new), `bundle:check` pass,
+  `supabase test db` 155/155 without a reset. None of that is device, screen-reader, localization,
+  two-account, or specialist evidence. No capability status changed; Step 7 was not begun.

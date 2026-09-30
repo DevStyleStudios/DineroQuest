@@ -15,6 +15,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-009` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Resolve the two `DQ-AI-007` leftovers in a separate commit, then Slice 01 Step 5 only: path → lesson → select → deliberate submit → server feedback → terminal first-wrong with immediate retry, or perfect completion → reconciled path, with the loading, definite-error, uncertain-outcome, offline, unavailable-content, accessibility, large-text, dark-mode, and reduced-motion treatments those screens need. Explicitly not authorized: more lessons, XP, levels, badges, streak UI, refills, analytics, profile/settings, password recovery, production configuration, Step 6 as a work package, push. | Completed within scope. Leftovers committed as `29257ee`. Step 5: six screens and two route layouts, a lesson service layer, a server-mirroring lesson reducer and controller, account-scoped path reads, pending-reconciliation handling, three new shared components, 27 proposed Copy Deck entries, six new test suites. No migration, seed, RLS, or RPC change. Step 6 not begun. | Two commits on `slice-01/step-1-environment`, both with `Assisted-by: Claude Code`; hashes in the session report. Local checks: `npm run check` pass (`tsc --noEmit`; `eslint .`; `jest` **151/151**); typecheck also passes without generated route types, as in CI; `npm run bundle:check` pass; `supabase db reset` + `supabase test db` **155/155**; a local 28-check script against the running stack **28/28**. Three deliberately planted defects were each caught by the new suites. |
 | `DQ-AI-010` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the Step 3 registration lost-reply defect reported in `DQ-AI-009`, with a regression test; prepare a product-direction note and a Copy Deck review for the owner; record the owner's informal device observation accurately. Explicitly not authorized: Step 6 or 7, lesson content changes, capability-status changes, new scope (XP, streaks, hearts, refills, leagues, badges, animations, curriculum), push. | Completed within scope. Registration writes now classify a lost reply as an unknown outcome; reconciliation reads the profile and consent records first and writes only what is missing. Direction note and copy review delivered in the session report for owner review; nothing in them was implemented or approved. The owner's observation is recorded as informal, not as device QA. | Fix: one commit with `Assisted-by: Claude Code`; hash in the session report. The new regression suite failed 5/6 against the unfixed code and passes 6/6 after. Local checks: `npm run check` pass (`jest` **157/157**); `npm run bundle:check` pass; `supabase test db` **155/155** (no reset — the owner's local account was preserved); an uncommitted 10-check registration script against the local stack **10/10**, its two scratch accounts then deleted by email pattern. |
 | `DQ-AI-011` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Fix the uncertain `signUp` outcome reported in `DQ-AI-010` with neutral bilingual copy and regression tests; apply the Product Owner's copy decisions of 2026-09-29 to the Copy Deck and UI. Explicitly not authorized: Step 6 or 7, lesson content, capability-status changes, recording specialist review, push. | Completed within scope in two commits: the authentication fix, then the copy changes. | Both commits carry `Assisted-by: Claude Code`; hashes in the session report. Checks are listed in the session notes. |
+| `DQ-AI-012` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6 only: audit, then fill gaps in, the loading, definite-failure, uncertain-outcome/reconciliation, offline write-blocked, unavailable-content, accessible, large-text, dark-mode, and reduced-motion treatments of `DQ-SCR-001`–`006`, `009`–`016`, and `026`; add a contrast check; turn the device and two-account checklists into runnable scripts. Explicitly not authorized: Step 7 or any recorded device result; migrations, schema, RLS, RPCs, seed, lesson content; token changes; resolving open owner copy items; capability-status changes; push. | Completed within scope. Coverage matrix below. Six code and test commits and one records commit; 141 new automated tests; three proposed Copy Deck entries; one token pair and three boundary pairs under WCAG AA recorded for owner decision; one layout deviation flagged for approval. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `npm run check` pass, `jest` **326/326**; `npm run bundle:check` pass; `supabase test db` **155/155** (no reset; the owner's account kept). |
 
 ## Session notes
 
@@ -643,3 +644,135 @@ is recorded; `OA-004` remains outstanding.
 | `supabase test db` | **155/155**; no reset, the owner's local account kept |
 
 No capability status changed, no lesson content changed, and Step 6 was not begun.
+
+### `DQ-AI-012` — Slice 01 Step 6
+
+**Method.** Step 6 began as an audit of the Step 3 and Step 5 screens against every required
+state ID in handoff section 2 that `04_SCREEN_STATE_MATRIX.md` assigns to an in-scope screen, and
+against the handoff section 5 accessibility rules. Most treatments already existed. The matrix below
+is the audit result and the review artifact; only the gaps it found were changed, and shared
+components were fixed in preference to per-screen patches. Server authority is unchanged: no
+treatment lets the client decide correctness, completion, progress, or ownership, and no write is
+re-sent blindly.
+
+**Coverage matrix — required states.** `P` = present from Steps 3/5 (file; existing suite).
+`S6` = added or completed in Step 6 (test). `part` = partial, with the remainder stated. Device
+behaviour of every row still needs `DEVICE_QA_CHECKLIST.md`.
+
+| State(s) | Screens (per `04`) | Status | Where / test |
+| --- | --- | --- | --- |
+| `001`, `002` startup, session validation | 001; protected layouts | P + S6 | Neutral surface, no account content (`app/index.tsx`; `session-resolution`, `route-guards`). S6: loading announced once, titles are headers (`LoadingStatus`; `screen-scaffold`). |
+| `003` initial loading | 009, 010, protected layouts | P + S6 | S6: text + busy + one announcement; focus moves to the title when content arrives (`step6-screens`). |
+| `004` refresh | 009, 016 | P | "Updating…" caption; busy check control. |
+| `005`, `006` pending write, duplicate | 002, 003, 005, 006, 010–012, 014 | P + S6 | Single-flight in controller and registration (`single-flight`, `lesson-loop`). S6: language and onboarding continue once per intent; onboarding shows the pending state (`step6-entry-screens`). |
+| `007` language refresh | 002, 005 | P | Live switch before commit. |
+| `020`–`027`, `040` ready and path states | 001, 004, 009, 011 | P + S6 | `pathModel` (`path-model`). S6: options are a radio group labelled by the prompt. |
+| `042`, `055`, `059` form states | 005, 006, 011 | P + S6 | S6: the disabled control's reason is written on screen where no status message already states it (`step6-screens`, `step6-entry-screens`). |
+| `043` no selection | 011 | P + S6 | As above: "Choose an answer to check it." visible. |
+| `056`, `057` validation, consent | 005, 006 | P + S6 | S6: every failing field announced in reading order, focus to the first, the error is the field's hint, consent error uses the shared `FieldError` (`accessibility-components`, `step6-entry-screens`). |
+| `058` unsaved changes | 013 | P | Exit confirmation. |
+| `060` keyboard open | 005, 006 | P + S6, device | Keyboard-avoiding view; S6: fixed chrome joins the scroll content when it would take over half the space left by the keyboard (`screen-scaffold`). |
+| `070`–`074` write outcomes | 005, 006, 010–012, 014, 016 | P + S6 | `registration-*`, `lesson-loop`. S6: offline on `DQ-SCR-016` makes the check unavailable with its reason (`step6-screens`). |
+| `090`, `092`–`095` errors, retry | 001, 009, 010, 011, 014, 016 | P | Error taxonomy (`error-taxonomy`). |
+| `096` blocking failure | 026 | P + S6 | S6: announced, header title, capped column, scrolls (`step6-entry-screens`). |
+| `105` offline unauthenticated | 001, 004, 005, 006 | P | Entry actions unavailable with reason (S6 test added). |
+| `106` offline read-only | 009, 016 | P + S6 | Path labelled offline (P). S6 on 016: offline stated, check unavailable. |
+| `107` offline write blocked | 005, 006, 011, 014, 015 | P | Nothing sent (S6 tests assert no call). |
+| `108` offline lesson | 010, 011, 014, 015, 016 | P + S6 | S6: a lesson opened offline shows the 108 copy instead of 107's "No changes were sent" (`step6-screens`). |
+| `109` reconnection | 009, 016 | S6 / part | S6 on 009: reconciliation read first, then the path re-read, with a stated line meanwhile (`refresh-and-reconnect`, `step6-screens`). Part on 016: the pending reference is resolved by the mounted path's hook, but the reconciliation surface itself still waits for **Check again**. |
+| `115` stale | 009 | P | Last-known path kept, "earlier information" stated. |
+| `116` progress discrepancy | 009, 014, 016 | P | The client holds no local progress; an unresolved result is stated (`072` copy). |
+| `117`, `119` updated / another device | 009 | S6 | Any refresh that changes what the path shows says so (`refresh-and-reconnect`, `step6-screens`). |
+| `118` unchanged | 009 | S6 | Said only after a refresh the learner asked for; background no-change refreshes stay silent. |
+| `125`–`128` session | 001, 004, 006, protected layouts | P | `accountStateReady` gate; no private content before confirmation (`session-resolution`, `route-guards`). |
+| `140`–`143` content | 003, 009, 010 | P | `141` server gap from `DQ-AI-009` remains (needs a server change). |
+| `155`, `156` results | 012 | P + S6 | Text + glyph + border; announced; focus to result (P). S6: after **Continue**, focus moves to the next prompt (`DQ-FLOW-011`, open since `DQ-AI-009`). |
+| `158`, `161` attempt ended | 015 | P + S6 | S6: title and server score announced; focus to the title. |
+| `160` completion | 014 | P + S6 | Announced (P); S6: focus to the title. |
+| `166`, `176` attempt active, exit | 011, 013 | P + S6 | S6: dialog moves focus to its title on open and scrolls inside the safe area. |
+| `185` screen reader | all | P + S6, device | Roles, labels, states (P). S6: headers on 001/026 titles, focusable headings, field hints, radio-group label. Spoken output unverified. |
+| `186` announcements | all | P + S6 | S6: loading, attempt ended, field errors, 026, 109/117/118. |
+| `187`, `188`, `189` text size | all | P + S6, device | No fixed heights or scaling limits (P). S6: adaptive chrome, dialog and 026 scroll, lesson header wraps. |
+| `190` reduced motion | all | P + S6 | Lesson stack only (P). S6: every stack (`motion-and-appearance`). |
+
+The global surfaces `DQ-SCR-024` and `DQ-SCR-025` are not in this step's screen list and remain
+embedded treatments (per-screen offline notices; expiry routes to account entry with its notice).
+
+**Coverage matrix — handoff section 5 rules by screen.** `P` present before Step 6; `S6` gap closed
+in Step 6; `dev` needs device confirmation; `—` not applicable.
+
+| Rule | 001 | 002 | 003 | 004 | 005 | 006 | 009 | 010 | 011/012 | 013 | 014 | 015 | 016 | 026 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Scalable text, no clipping | P,dev | P,dev | P,dev | P,dev | S6,dev | S6,dev | P,dev | S6,dev | S6,dev | S6,dev | S6,dev | S6,dev | S6,dev | S6,dev |
+| 48pt targets | — | P | P | P | P | P | P | P | P | P | P | P | P | P |
+| Labels, roles, states | S6 | P | P | P | S6 | S6 | S6 | S6 | S6 | S6 | S6 | S6 | P | S6 |
+| Announcements | S6 | P | — | P | S6 | S6 | S6 | S6 | P,S6 | — | P | S6 | P | S6 |
+| Non-colour feedback | P | P | — | P | P | P | P | P | P | P | P | P | P | P |
+| Focus after navigation/feedback | dev | dev | dev | dev | S6 | S6 | S6 | S6 | S6 | S6 | S6 | S6 | dev | dev |
+| Reduced motion | S6 | S6 | S6 | S6 | S6 | S6 | P | S6 | P | P | P | P | P | P |
+| Dark mode (tokens only) | P,S6 | P,S6 | P,S6 | P,S6 | P,S6 | P,S6 | P,S6 | P,S6 | P,S6 | P | P,S6 | P,S6 | P,S6 | P |
+| Safe areas | P | P | P | P | P | P | P | P | P | S6 | P | P | P | P |
+| Keyboard-aware form | — | — | — | — | P,S6 | P,S6 | — | — | — | — | — | — | — | — |
+| No private content during resolution | P | — | — | P | — | P | P | P | P | — | P | P | P | P |
+
+"Dark mode S6" is the navigator theme: before it, transitions drew the library's light background
+behind dark screens. "48pt" is `minHeight` 48 on every control (`accessibility-components`); an
+emulator run can measure it. "Focus … dev" means the screen relies on the platform's own focus
+move after navigation, which only a device run shows.
+
+**Contrast (automated, `tests/unit/contrast.test.ts`).** Every token pair the components use, in
+both appearances. Dark appearance: every text pair passes AA. Under AA and **recorded for the
+owner, not changed** (`09` section 7):
+
+| Pair | Ratio | Needs | Used by |
+| --- | --- | --- | --- |
+| Light: white (`onAction`) on `color.action.primary` `#1E8F67` | 4.05:1 | 4.5:1 | Every primary button label. No token reaches 4.5:1 on that fill (`color.text.primary` 3.49:1). |
+| `color.border.default` on canvas / raised | light 1.23 / 1.31:1; dark 1.88 / 1.64:1 | 3:1 if WCAG 1.4.11 applies | Unfocused text-field and option boundaries. Each control also has a persistent text label. |
+| Light: `color.action.secondary` `#EAB308` on raised | 1.92:1 (dark 9.81:1) | 3:1 if 1.4.11 applies | Uncertain-status border; the status also has its "?" marker and message. |
+
+One failure was fixed without a token change: `color.feedback.error` as body text measured
+3.36–3.59:1 in light appearance, so error, status, and destructive-label text now use
+`color.text.primary`; the error colour stays on markers, glyphs, and borders, where 3:1 applies and
+is met.
+
+**Needs an owner decision, not resolved here.**
+1. The primary-button contrast above, and whether the two boundary pairs fall under 1.4.11.
+2. **Layout deviation, flagged under `09` section 7:** at the largest text sizes, when fixed
+   header + footer would take more than half the available height, they are placed inside the
+   scroll content. This departs from `09` section 3 ("Fixed progress context and primary action")
+   only at those sizes, to satisfy `DQ-STATE-188`. It needs an approving human and a
+   `10_DESIGN_HANDOFF.md` link to stand; until then it is Claude Code's interpretation.
+3. Three proposed Copy Deck entries (`DQ-STATE-109`, `117`, `118`), pending approval.
+4. Still open from earlier sessions and **not** touched: the Claude Code-worded copy from
+   `DQ-AI-011` awaiting confirmation (marked ² in the deck, and `state.071.registrationNotConfirmed`);
+   the repeated "start again" wording on `DQ-SCR-015` with zero correct; and the auth-js `signUp`
+   misclassification reported in `DQ-AI-010` for an owner decision (`DQ-AI-011` implemented a
+   recovery under `DQ-FLOW-004`; no owner decision on it is recorded).
+
+**Other interpretations, flagged.** Loading is announced once per chain of loading surfaces
+(de-duplicated), which is how "announce loading sparingly" was read. `DQ-STATE-118` is stated only
+after a learner-requested refresh. On `DQ-SCR-016` offline, the read-only check is disabled rather
+than left to fail. Screen-reader focus is moved to a surface's title when its content replaces a
+loading line, and to the next prompt after **Continue**; after other navigations the platform's own
+focus behaviour is relied on.
+
+**Verification.**
+
+| Check | Result |
+| --- | --- |
+| `npm run check` (final code commit) | pass: `tsc`, `eslint`, `jest` **326/326** in 23 suites (185 before; 141 new) |
+| `npm run check` on each code commit's staged tree | pass (268, 273, 316, 325, 326; the contrast-only commit ran its suite, 53/53) |
+| `npm run bundle:check` | pass (Android export) |
+| `npx supabase test db` | **155/155**; no `db reset`. Docker Desktop and the stack were started; the database volume was kept; `auth.users` 1 and `profiles` 1 |
+| Planted defects | Focus hook removed from the question screen; error text returned to the error colour; the path re-read before reconciliation. Each failed the new suites (4 failures), then was reverted. |
+
+No scratch account was created: no Step 6 change touched a service or the database. **Not verified,
+and not claimed:** anything on a device, VoiceOver or TalkBack output, focus landing, largest-text
+layout, keyboard behaviour, dark-mode rendering, reduced motion, localization, two-account
+isolation, specialist review, or beta readiness. **No status in `05_FEATURE_LEDGER.md` was
+changed.**
+
+**Step 7 prepared, not begun.** `DEVICE_QA_CHECKLIST.md` is now a numbered script for the iPhone 13
+Pro Max and an Android emulator (about 1 h 55 min on the iPhone, 1 h 10 min on the emulator), with
+the section 3.1 evidence record and blank result columns; `TWO_ACCOUNT_QA_CHECKLIST.md` is a
+25-minute script. No result was filled in.
