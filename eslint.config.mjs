@@ -103,4 +103,18 @@ export default tseslint.config(
       },
     },
   },
+
+  // Node-run tooling scripts (the E2E runner). These globals exist in Node; declaring
+  // them is not suppressing a rule.
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+      },
+    },
+  },
 );

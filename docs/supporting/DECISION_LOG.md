@@ -2,6 +2,22 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-008 — Maestro for Android emulator end-to-end flows (PROPOSED)
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-008` |
+| Date | 2026-09-30 |
+| Status | **PROPOSED — PENDING OWNER APPROVAL.** Not authoritative until approved and linked from `11_TEST_STRATEGY.md`. |
+| Decision owner | Hector Davila — Product Owner (approval pending) |
+| Proposed by | Claude Code, `DQ-AI-013` (Slice 01 Step 6b), as the task instructed when no canonical authority names an E2E tool |
+| Governing documents | `11_TEST_STRATEGY.md` section 14 open decision 1 ("Whether an end-to-end automated suite is used in addition to manual device QA"); `06_ARCHITECTURE.md` section 5 (`tests/e2e/`) |
+| Scope | Development-only automated flows on an Android emulator: `tests/e2e/maestro/`, run by `scripts/e2e/android.mjs` (`npm run e2e:android`, `npm run e2e:android:matrix`). No application, schema, or release change. |
+| Proposal | Use Maestro (CLI 2.11.0) to drive the Slice 01 flows through Expo Go on an Android emulator, selecting elements by test ID and accessibility label. Record the results as **emulator-verified, not physical-device-verified**. Evidence media stay in git-ignored `e2e-evidence/`; a committed markdown report (`docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md`) carries the manifest and results. |
+| Alternatives considered | Detox and Appium were excluded by the task instruction. Maestro needs no native build, which fits the established Expo Go run path. |
+| Consequences if approved | `11_TEST_STRATEGY.md` section 14 decision 1 would be answered "yes, as development evidence"; section 2.1 still applies, so emulator results never substitute for Device, Two-account, or Accessibility verification on physical hardware. Maestro's anonymous analytics are disabled in every run by environment variable; one `--version` call during installation ran before that setting was applied. Expo Go itself initialises Firebase Crashlytics; that is Expo Go's own telemetry, present on the existing run path. |
+| Follow-up requirements | If approved: link this entry from `11_TEST_STRATEGY.md` section 14, and decide whether the authored-not-executed CI workflow (if any) is adopted. If rejected: delete `tests/e2e/maestro/`, `scripts/e2e/`, the two npm scripts, and the report. |
+
 ## DQ-DEC-007 — Bilingual-by-design public positioning
 
 | Field | Record |

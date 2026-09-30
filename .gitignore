@@ -53,3 +53,7 @@ npm-debug.log*
 
 expo-env.d.ts
 # @end expo-cli
+
+# Android emulator E2E evidence (screenshots, hierarchy dumps, Maestro logs).
+# The committed record is docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md.
+e2e-evidence/

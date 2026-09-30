@@ -10,7 +10,9 @@
     "test": "jest --passWithNoTests",
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:types": "npx --yes supabase gen types typescript --local --schema public > src/types/database.ts",
-    "bundle:check": "expo export --platform android --output-dir .expo/bundle-check --no-minify"
+    "bundle:check": "expo export --platform android --output-dir .expo/bundle-check --no-minify",
+    "e2e:android": "node --no-warnings scripts/e2e/android.mjs",
+    "e2e:android:matrix": "node --no-warnings scripts/e2e/android.mjs --matrix --report docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md"
   },
   "engines": {
     "node": ">=20.19.4"

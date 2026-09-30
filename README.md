@@ -128,6 +128,54 @@ established. See `docs/supporting/OWNER_ACTIONS.md`.
 
 ---
 
+## End-to-end tests (Android emulator)
+
+Development evidence only: **emulator-verified, not physical-device-verified**
+(`docs/11_TEST_STRATEGY.md` section 2.1). The tool choice, Maestro, is proposed
+in `DQ-DEC-008` and awaits owner approval.
+
+**Prerequisites (one-time):**
+
+- Android SDK with an emulator image (this machine: AVD `Pixel_8`, Android 17).
+- Java 17 or newer. Android Studio's bundled JDK is used if `JAVA_HOME` is unset
+  (`C:\Program Files\Android\Android Studio\jbr`).
+- Maestro CLI, from its release zip, unzipped to `%USERPROFILE%\.maestro\maestro`
+  (or set `MAESTRO_HOME`). Nothing else is installed, and nothing is added to the
+  system `PATH`.
+- Docker Desktop and the local Supabase stack (`npx supabase start`). Never
+  `supabase db reset`: the runner deletes only its own scratch accounts.
+
+**Each run:**
+
+1. Start the emulator: `%LOCALAPPDATA%\Android\Sdk\emulator\emulator -avd Pixel_8`.
+2. Start Metro: `npx expo start`. If Expo Go is missing from the emulator, the
+   runner installs it from the Expo CLI's APK cache. The runner opens the project
+   at `exp://127.0.0.1:8081` through `adb reverse`, so airplane mode cuts only the
+   app's own network (the Supabase API on the LAN address in `.env`) while Expo
+   Go keeps its link to Metro. `.env` needs no change and the iPhone setup is
+   unaffected; `E2E_APP_URL` overrides the project URL if it ever must differ.
+3. Run one of:
+   - `npm run e2e:android` — Spanish baseline, core flows.
+   - `npm run e2e:android:matrix` — every device condition (Spanish, English,
+     largest text, dark mode, reduced motion, dark + largest + Spanish), all
+     flows, and the accessibility tour; writes
+     `docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md`.
+   - `node scripts/e2e/android.mjs --conditions dark --flows 02,04 --tour` for
+     a subset.
+
+The runner changes emulator settings over `adb` (font scale, night mode,
+animation scales, airplane mode) and restores them at the end. Flow 8 pauses the
+local API gateway container for a few seconds to create an uncertain outcome, and
+always resumes it. Screenshots, view-hierarchy dumps, and Maestro logs land in
+`e2e-evidence/<run>/` (git-ignored) with `manifest.json` and `report.md`.
+
+Flows live in `tests/e2e/maestro/flows/`, shared steps in `subflows/`, and the
+screen-by-screen accessibility tour in `tour/`. Elements are selected by test ID
+and accessibility label, never by screen position, except for closing Expo Go's
+own unlabelled connection toast.
+
+---
+
 ## Contributing rules that are not negotiable
 
 1. Work happens on a `slice-01/...` branch. Do not push or merge to `main`
