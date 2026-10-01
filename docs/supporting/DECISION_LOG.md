@@ -2,6 +2,32 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-017 — Interaction & Visual Polish Pass 01, and a three-part completion standard
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-017` |
+| Date | 2026-10-01 |
+| Status | APPROVED — direction; the system, tokens, dependencies, and copy await the decisions in `POLISH_PASS_01_PROPOSAL.md` section 6 |
+| Decision owner | Hector Davila — Product Owner |
+| Basis | Owner real-device QA of `9b1b79e`: energy visibility 3/10, energy-loss immediacy 3/10, wrong-answer feedback 7/10, re-queue transition 5/10, zero-energy behaviour 6/10, countdown freshness PASS, background/foreground refresh PASS, overall "strongly prototype-like". |
+| Decision | Before the next vertical-slice feature, a dedicated polish pass on, in order: energy feedback and visibility; correct/incorrect feedback; wrong-answer → feedback → re-queued-question choreography; lesson shell; a DineroQuest-native personality/feedback layer; a motion and haptic system. Duolingo is a reference for interaction principles and quality only — no proprietary asset, illustration, character, shape, branded animation, or branding is copied. Claude Code first returns a gap analysis, proposed system, acceptance criteria, and owner decisions; no implementation before then. |
+| Completion standard | User-facing interaction work is complete only when it passes **A.** functional correctness, **B.** real-device QA, and **C.** experiential QA — not because automated tests pass. Targets for this pass: owner ratings ≥ 8/10 on the five dimensions above, and the product no longer reasonably described as "prototype-y". |
+| Documents changed | `POLISH_PASS_01_PROPOSAL.md` (proposal); this log. `11_TEST_STRATEGY.md` to carry the standard on approval of D12. |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-10-01. |
+
+## DQ-DEC-016 — Pre-device-QA checkpoint after energy
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-016` |
+| Date | 2026-10-01 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Decision | (1) The renumbering of the energy states to `DQ-STATE-195`–`199` is accepted; no existing state ID is reused. (2) The ⚡ energy symbol is kept temporarily; `OA-008` stays open for the final energy visual treatment. (3) `9b1b79e` is the pre-device-QA baseline, and, after the owner's QA, the pre-polish baseline — preserved as branch `backup/pre-polish-01-9b1b79e` and tag `pre-polish-01-9b1b79e`. (4) No further product implementation until the next step is authorized. |
+| Documents changed | This log; `AI_EXECUTION_LOG.md` (`DQ-AI-018`). |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-10-01. |
+
 ## DQ-DEC-015 — Energy replaces the one-mistake attempt
 
 | Field | Record |
