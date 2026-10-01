@@ -6,9 +6,16 @@
  * entry, never reused from the path); `DQ-STATE-003`, `005`, `006`, `022`, `070`–`072`,
  * `090`, `093`, `095`, `108`, `140`–`142`, `166`, `167`, `185`–`193`.
  *
- * The perfect-score rule is stated here, before it matters (`DQ-FLOW-013`: "The
- * learner must be able to know the rule before it matters ... communicated on
- * `DQ-SCR-010` at lesson start").
+ * The rule is stated here, before it matters (`DQ-FLOW-013`: "The learner must be
+ * able to know the rule before it matters ... communicated on `DQ-SCR-010` at lesson
+ * start"). Under `DQ-DEC-015` it is the energy rule: each answer uses 1, a mistake 1
+ * more, and missed questions come back at the end.
+ *
+ * Energy (`DQ-DEC-015`): the balance is shown (`DQ-STATE-195`); at 0 starting is
+ * unavailable with the reason stated and the notice gives the time to the next unit
+ * (`DQ-STATE-196`), and the notice changes when energy is back (`DQ-STATE-197`). An
+ * open attempt with nothing left to answer is still finished at 0 — the server allows
+ * it, so the start control stays available when the server has not refused.
  *
  * Leaving from here needs no confirmation: nothing has been answered
  * (`DQ-FLOW-012`, "exit before meaningful interaction").
@@ -22,6 +29,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { EnergyMeter } from '@/components/EnergyMeter';
+import { EnergyNotice } from '@/components/EnergyNotice';
 import { LoadingStatus } from '@/components/LoadingStatus';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
@@ -30,6 +39,7 @@ import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { useEnergy } from '@/hooks/useEnergy';
 import { fillCopy } from '@/i18n/copy';
 import { minutesCopyKey, questionsCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
@@ -39,7 +49,8 @@ import { space } from '@/theme/tokens';
 export default function LessonStartScreen(): ReactNode {
   const { t, language } = useCopy();
   const { isOffline } = useConnectivity();
-  const { lessonId, state, actions } = useLessonSession();
+  const { lessonId, userId, state, actions } = useLessonSession();
+  const energy = useEnergy(userId);
 
   // `08` section 5.1: a fresh read on every entry.
   useEffect(() => {
@@ -70,8 +81,13 @@ export default function LessonStartScreen(): ReactNode {
   // again, and an enabled control would imply the attempt had been resolved.
   const versionBlocked = state.startStatus === 'failed' && state.startError?.code === 'CONTENT_VERSION_MISMATCH';
 
+  // `DQ-STATE-196`: refused at 0, and energy has not come back since.
+  const refusedForEnergy = state.startStatus === 'failed' && state.startError?.code === 'ALLOWANCE_EXHAUSTED';
+  const outOfEnergy = refusedForEnergy ? energy.energy === null || energy.blocked : energy.blocked;
+
   let startBlockedReason: string | null = null;
   if (isOffline) startBlockedReason = t('state.108.offlineLesson');
+  else if (outOfEnergy && refusedForEnergy) startBlockedReason = t('energy.outTitle');
   else if (versionBlocked) startBlockedReason = t('state.141.versionChanged');
   else if (state.pendingUnresolved) startBlockedReason = t('state.072.stillChecking');
 
@@ -150,8 +166,29 @@ export default function LessonStartScreen(): ReactNode {
             })}`}
           </AppText>
 
-          {/* The perfect-score rule, before it matters (`DQ-CAP-030`). */}
+          {energy.energy !== null ? (
+            <EnergyMeter
+              balance={energy.energy.balance}
+              max={energy.energy.max}
+              accessibilityLabel={fillCopy(t('energy.a11y'), { n: energy.energy.balance, max: energy.energy.max })}
+              testID="lesson-start-energy"
+            />
+          ) : null}
+
+          {/* The rule, before it matters (`DQ-CAP-030`, `DQ-DEC-015`). */}
           <StatusMessage message={t('scr010.rule')} tone="info" testID="lesson-start-rule" />
+
+          {outOfEnergy ? (
+            <EnergyNotice
+              kind="out"
+              title={t('energy.outTitle')}
+              body={t('energy.outBody')}
+              nextLine={energy.minutesToNext === null ? null : fillCopy(t('energy.next'), { minutes: energy.minutesToNext })}
+              testID="lesson-start-out-of-energy"
+            />
+          ) : energy.refilled ? (
+            <EnergyNotice kind="refilled" message={t('energy.refilled')} testID="lesson-start-energy-refilled" />
+          ) : null}
 
           {isOffline ? (
             <StatusMessage message={t('state.108.offlineLesson')} tone="offline" testID="lesson-start-offline" />
@@ -170,7 +207,7 @@ export default function LessonStartScreen(): ReactNode {
             <StatusMessage message={t('state.072.outcomeUnknown')} tone="uncertain" testID="lesson-start-unknown" />
           ) : null}
 
-          {state.startStatus === 'failed' && state.startError !== null ? (
+          {state.startStatus === 'failed' && state.startError !== null && !refusedForEnergy ? (
             <StatusMessage
               message={t(lessonCopyKeyForErrorCode(state.startError.code, 'lesson'))}
               tone={statusToneForErrorCode(state.startError.code)}

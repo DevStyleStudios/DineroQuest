@@ -22,6 +22,7 @@ import { createContext, useContext, useMemo, useRef, useSyncExternalStore, type 
 
 import { defaultReconcileDeps } from '@/hooks/usePendingReconciliation';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { seedEnergy } from '@/hooks/useEnergy';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { newIdempotencyKey } from '@/lib/idempotency';
 import { writePendingReconciliation } from '@/lib/localStore';
@@ -37,7 +38,7 @@ import {
 import { createLessonController, type LessonController } from './lessonController';
 import { createLessonStore, type LessonState, type LessonStore } from './lessonState';
 
-type LessonSessionValue = { lessonId: string; state: LessonState; actions: LessonController };
+type LessonSessionValue = { lessonId: string; userId: string; state: LessonState; actions: LessonController };
 
 const LessonSessionContext = createContext<LessonSessionValue | null>(null);
 
@@ -81,13 +82,17 @@ export function LessonSessionProvider({
             queryKey: queryKeys.learningPathForAccount(live.current.userId),
           });
         },
+        onEnergy: (energy) => seedEnergy(queryClient, live.current.userId, energy),
+        onEnergyStale: () => {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.energy(live.current.userId) });
+        },
       }),
     [lessonId, queryClient, store],
   );
 
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
 
-  const value = useMemo(() => ({ lessonId, state, actions }), [lessonId, state, actions]);
+  const value = useMemo(() => ({ lessonId, userId, state, actions }), [lessonId, userId, state, actions]);
   return <LessonSessionContext.Provider value={value}>{children}</LessonSessionContext.Provider>;
 }
 

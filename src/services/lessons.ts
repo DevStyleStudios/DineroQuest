@@ -22,6 +22,13 @@
  * RPC results are jsonb and are validated here with explicit schemas. A reply that
  * does not match is `UNKNOWN`, never coerced: guessing the shape of an answer result
  * would be guessing correctness.
+ *
+ * ENERGY (`DQ-DEC-015`, migration `202610010002`). The server owns the balance and the
+ * refill clock. `getEnergy` reads them; the attempt operations carry the settled
+ * values in their replies; a write refused at 0 is `ALLOWANCE_EXHAUSTED` (`06`
+ * section 10.1). The server also owns the question queue: every attempt reply names
+ * the `next` item — a question and its round — and a missed question comes back
+ * later as a higher round. The client asks what it is told to ask.
  */
 
 import { z } from 'zod';
@@ -159,6 +166,62 @@ export async function getLearningPath(
 
 const statusOnly = z.object({ status: z.string() });
 
+const energyShape = z.object({
+  balance: z.number().int().nonnegative(),
+  max: z.number().int().positive(),
+  next_refill_at: z.string().nullable(),
+  server_now: z.string(),
+});
+
+/** The server's energy, settled at `serverNow` (`DQ-DEC-015`). */
+export type EnergySnapshot = {
+  balance: number;
+  max: number;
+  /** When the next unit is due, by the server's clock; null at the maximum. */
+  nextRefillAt: string | null;
+  /** The server's time when it settled these values, for skew-free countdowns. */
+  serverNow: string;
+};
+
+function toEnergy(e: z.infer<typeof energyShape>): EnergySnapshot {
+  return { balance: e.balance, max: e.max, nextRefillAt: e.next_refill_at, serverNow: e.server_now };
+}
+
+const nextShape = z.object({ question_id: z.string(), round: z.number().int().positive() }).nullable();
+
+/** The item the server will accept next: a question and its round (1 on the first pass). */
+export type NextItem = { questionId: string; round: number };
+
+function toNext(n: z.infer<typeof nextShape> | undefined): NextItem | null {
+  return n === null || n === undefined ? null : { questionId: n.question_id, round: n.round };
+}
+
+const energyReply = z.object({ status: z.literal('ok'), energy: energyShape });
+
+/** The caller's energy. A read: a failure leaves energy unknown (`DQ-STATE-199`). */
+export async function getEnergy(): Promise<ServiceResult<EnergySnapshot>> {
+  const operation = 'rpc:get_energy';
+  const client = getSupabaseClient();
+  if (client === null) return fail(errorFor('SERVER_UNAVAILABLE', { detail: `${operation}:unconfigured` }));
+
+  const timeout = withTimeout();
+  try {
+    const { data, error } = await client.rpc('get_energy').abortSignal(timeout.signal);
+    if (error !== null) return fail(mapReadError(error, operation));
+
+    const status = statusOf(data);
+    if (status !== 'ok') return fail(attemptStatusError(status, operation));
+
+    const parsed = energyReply.safeParse(data);
+    if (!parsed.success) return fail(errorFor('UNKNOWN', { detail: `${operation}:shape` }));
+    return ok(toEnergy(parsed.data.energy));
+  } catch (thrown) {
+    return fail(mapThrownRead(thrown, operation));
+  } finally {
+    timeout.done();
+  }
+}
+
 const lessonContentReply = z.object({
   status: z.literal('ok'),
   lesson: z.object({
@@ -256,7 +319,9 @@ const attemptReply = z.object({
     correct_answers: z.number().int(),
     wrong_answers: z.number().int(),
     answered_question_ids: z.array(z.string()),
+    next: nextShape,
   }),
+  energy: energyShape.optional(),
 });
 
 export type AttemptSnapshot = {
@@ -265,10 +330,15 @@ export type AttemptSnapshot = {
   language: Language;
   contentVersion: number;
   totalQuestions: number;
+  /** Questions answered correctly so far — each counts once. */
   correctAnswers: number;
+  /** Questions with at least one recorded answer, in the order first answered. */
   answeredQuestionIds: string[];
+  /** What the server will accept next; null when every question is answered correctly. */
+  next: NextItem | null;
   /** True when the server returned an existing open attempt (`DQ-STATE-167`). */
   resumed: boolean;
+  energy: EnergySnapshot | null;
 };
 
 /**
@@ -309,7 +379,9 @@ export async function startLessonAttempt(
       totalQuestions: a.total_questions,
       correctAnswers: a.correct_answers,
       answeredQuestionIds: a.answered_question_ids,
+      next: toNext(a.next),
       resumed: parsed.data.status === 'resumed',
+      energy: parsed.data.energy === undefined ? null : toEnergy(parsed.data.energy),
     });
   } catch (thrown) {
     return fail(mapThrownWrite(thrown, operation));
@@ -329,13 +401,19 @@ const answerReply = z.object({
   // DQ-DEC-013: present once the answer is recorded; optional so that a result from
   // an older server, or one rebuilt during reconciliation, still parses.
   correct_option_index: z.number().int().nonnegative().nullable().optional(),
+  round: z.number().int().positive(),
+  next: nextShape,
+  energy: energyShape,
 });
 
 export type AnswerResult = {
   /** The server's evaluation. The client has no way to compute this. */
   isCorrect: boolean;
   explanation: string;
-  /** True when this answer ended the attempt (`DQ-DEC-001`). */
+  /**
+   * True only for an attempt the server ended under the earlier one-mistake rule
+   * (`DQ-DEC-001`). Under `DQ-DEC-015` a wrong answer never ends an attempt.
+   */
   attemptEnded: boolean;
   correctAnswers: number;
   totalQuestions: number;
@@ -347,12 +425,19 @@ export type AnswerResult = {
    * (`DQ-DEC-013`); null when the server did not supply it.
    */
   correctOptionIndex: number | null;
+  /** The round this answer was for: 1 on the first pass, higher when re-asked. */
+  round: number;
+  /** What the server will accept next; null when every question is answered correctly. */
+  next: NextItem | null;
+  /** The energy after this answer (unchanged for a repeat). */
+  energy: EnergySnapshot;
 };
 
 export async function submitAnswer(input: {
   attemptId: string;
   questionId: string;
   selectedOptionIndex: number;
+  round: number;
 }): Promise<ServiceResult<AnswerResult>> {
   const operation = 'rpc:submit_answer';
   const client = getSupabaseClient();
@@ -365,6 +450,7 @@ export async function submitAnswer(input: {
         p_attempt_id: input.attemptId,
         p_question_id: input.questionId,
         p_selected_option_index: input.selectedOptionIndex,
+        p_round: input.round,
       })
       .abortSignal(timeout.signal);
     if (error !== null) return fail(mapWriteError(error, operation));
@@ -386,6 +472,9 @@ export async function submitAnswer(input: {
       isFinalQuestion: r.is_final_question,
       alreadyAccepted: r.status === 'already_answered',
       correctOptionIndex: r.correct_option_index ?? null,
+      round: r.round,
+      next: toNext(r.next),
+      energy: toEnergy(r.energy),
     });
   } catch (thrown) {
     return fail(mapThrownWrite(thrown, operation));
@@ -460,8 +549,13 @@ const attemptStatusReply = z.object({
   wrong_answers: z.number().int(),
   total_questions: z.number().int(),
   answered_question_ids: z.array(z.string()),
+  answers: z.array(z.object({ question_id: z.string(), round: z.number().int(), is_correct: z.boolean() })),
+  next: nextShape,
   lesson_completed: z.boolean(),
+  energy: energyShape,
 });
+
+export type RecordedAnswer = { questionId: string; round: number; isCorrect: boolean };
 
 export type AttemptStatus = {
   attemptId: string;
@@ -472,7 +566,11 @@ export type AttemptStatus = {
   correctAnswers: number;
   totalQuestions: number;
   answeredQuestionIds: string[];
+  /** Every recorded (question, round), so an unknown submission resolves by round. */
+  answers: RecordedAnswer[];
+  next: NextItem | null;
   lessonCompleted: boolean;
+  energy: EnergySnapshot;
 };
 
 /**
@@ -506,7 +604,10 @@ export async function getAttemptStatus(attemptId: string): Promise<ServiceResult
       correctAnswers: s.correct_answers,
       totalQuestions: s.total_questions,
       answeredQuestionIds: s.answered_question_ids,
+      answers: s.answers.map((a) => ({ questionId: a.question_id, round: a.round, isCorrect: a.is_correct })),
+      next: toNext(s.next),
       lessonCompleted: s.lesson_completed,
+      energy: toEnergy(s.energy),
     });
   } catch (thrown) {
     return fail(mapThrownRead(thrown, operation));
@@ -539,6 +640,9 @@ function contentStatusError(status: string | null, operation: string) {
       return errorFor('PERMISSION_DENIED', { detail: `${operation}:profile_not_found` });
     case 'validation_failed':
       return errorFor('VALIDATION_FAILED', { detail: `${operation}:validation_failed` });
+    case 'out_of_energy':
+      // `DQ-DEC-015`: the gate. `06` section 10.1's ALLOWANCE_EXHAUSTED is this case.
+      return errorFor('ALLOWANCE_EXHAUSTED', { detail: `${operation}:out_of_energy` });
     default:
       return errorFor('UNKNOWN', { detail: `${operation}:status_${status ?? 'absent'}` });
   }
@@ -558,6 +662,13 @@ function attemptStatusError(status: string | null, operation: string) {
       // The server holds fewer answers than the client believed. Reconciled by the
       // caller through `getAttemptStatus`; the taxonomy has no closer code.
       return errorFor('VALIDATION_FAILED', { detail: `${operation}:attempt_incomplete` });
+    case 'question_not_expected':
+      // The client asked something other than the server's `next` item: it is behind
+      // the server. Reconciled by the caller through `getAttemptStatus`, like
+      // `attempt_incomplete`.
+      return errorFor('VALIDATION_FAILED', { detail: `${operation}:question_not_expected` });
+    case 'out_of_energy':
+      return errorFor('ALLOWANCE_EXHAUSTED', { detail: `${operation}:out_of_energy` });
     case 'content_version_mismatch':
       return errorFor('CONTENT_VERSION_MISMATCH', { detail: `${operation}:content_version_mismatch` });
     case 'not_authenticated':

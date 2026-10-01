@@ -7,15 +7,21 @@
  * server returned. `submission: "unknown"` is a first-class state, not an error
  * case, because `DQ-STATE-072` requires it."
  *
- * This file honours that literally. It has no access to a correct option — the
- * client never receives one — and every correctness, attempt-ended, final-question,
- * and completion fact below is copied from a server response. The only things it
- * computes are positional: which question comes next, from the list of question
- * identifiers the SERVER says were answered.
+ * This file honours that literally. It never decides correctness — the client is never
+ * sent a correct option before it has answered — and every correctness, final-question,
+ * and completion fact below is copied from a server response.
  *
- * Differences from the section 8.1 sketch, each forced by `DQ-DEC-006`:
- *   - no `serverRemainingAllowance`: there is no account-level allowance, and the
- *     per-attempt allowance is expressed by the server as `attemptEnded`;
+ * WHAT IS ASKED NEXT (`DQ-DEC-015`). A wrong answer no longer ends the attempt: the
+ * question comes back after the first pass, until it is answered correctly. The server
+ * owns that queue and names the next item — a question and its round — in every
+ * attempt reply. This reducer holds that item and nothing else; it does not order,
+ * count, or re-ask anything itself.
+ *
+ * Energy is not held here. It is account state shared by the path and the lesson, so
+ * it lives in the query cache (`useEnergy`), seeded from the replies by the controller.
+ *
+ * Differences from the section 8.1 sketch:
+ *   - no `serverRemainingAllowance`: energy is in the query cache (above);
  *   - `lastResult` carries the explanation text itself rather than an
  *     `explanationKey`, because `submit_answer` returns localized curriculum text
  *     from the database, not an interface-copy key (`06` section 11 rule 2);
@@ -34,6 +40,7 @@ import type {
   AttemptSnapshot,
   CompletionResult,
   LessonContent,
+  NextItem,
 } from '@/services/lessons';
 
 /** Transient write status. `unknown` is `DQ-STATE-072`; `reconciling` is its read. */
@@ -61,10 +68,17 @@ export type LessonState = {
   attempt: AttemptRef | null;
   /** The server returned an existing open attempt (`DQ-STATE-167`). */
   resumed: boolean;
-  /** Question identifiers the server has recorded answers for, in this attempt. */
+  /** Question identifiers the server has recorded an answer for, in this attempt. */
   answeredQuestionIds: string[];
-  /** Index into `content.questions` of the question on screen. */
+  /** Questions the server has recorded as answered correctly — each counts once. */
+  correctAnswers: number;
+  /**
+   * Index into `content.questions` of the question on screen: the server's `next`
+   * item. Equal to the number of questions when the server named none.
+   */
   currentQuestionIndex: number;
+  /** The round of the question on screen: 1 on the first pass, higher when re-asked. */
+  currentRound: number;
   /** Local only, never persisted, never authoritative (`08` section 7.2). */
   selectedOptionIndex: number | null;
 
@@ -75,17 +89,14 @@ export type LessonState = {
   /** Exactly what `submit_answer` returned for the question on screen. */
   lastResult: LastResult | null;
 
-  /** The server ended the attempt on an incorrect answer (`DQ-DEC-001`). */
-  ended: { correctAnswers: number; totalQuestions: number } | null;
-
   completion: WritePhase | 'confirmed';
   completionKey: string | null;
   completionError: AppError | null;
   /**
    * Reconciliation proved the completion was NOT recorded; it may be sent again.
-   * Only ever set after `get_attempt_status` read every answer in the attempt as
-   * recorded (see `reconcileCompletionInFlight`), so it also means the server has
-   * confirmed the answers are saved — which the completion surface may then say.
+   * Only ever set after `get_attempt_status` read every question as answered correctly
+   * (see `reconcileCompletionInFlight`), so it also means the server has confirmed the
+   * answers are saved — which the completion surface may then say.
    */
   completionNotRecorded: boolean;
   completionResult: CompletionResult | null;
@@ -103,19 +114,27 @@ export const initialLessonState: LessonState = {
   attempt: null,
   resumed: false,
   answeredQuestionIds: [],
+  correctAnswers: 0,
   currentQuestionIndex: 0,
+  currentRound: 1,
   selectedOptionIndex: null,
   submission: 'idle',
   submissionError: null,
   submissionNotAccepted: false,
   lastResult: null,
-  ended: null,
   completion: 'idle',
   completionKey: null,
   completionError: null,
   completionNotRecorded: false,
   completionResult: null,
   completionReconciled: false,
+};
+
+/** The server's view of the queue, as an authoritative read returns it. */
+export type QueueSnapshot = {
+  next: NextItem | null;
+  correctAnswers: number;
+  answeredQuestionIds: string[];
 };
 
 export type LessonAction =
@@ -134,8 +153,8 @@ export type LessonAction =
   | { type: 'submitUnknown'; error: AppError }
   | { type: 'submitReconciling' }
   | { type: 'submitNotAccepted' }
+  | { type: 'queueResynced'; queue: QueueSnapshot }
   | { type: 'advanced' }
-  | { type: 'attemptEnded'; correctAnswers: number; totalQuestions: number }
   | { type: 'completionRequested'; idempotencyKey: string }
   | { type: 'completionAccepted'; result: CompletionResult; reconciled: boolean }
   | { type: 'completionFailed'; error: AppError }
@@ -144,16 +163,30 @@ export type LessonAction =
   | { type: 'completionNotRecorded' }
   | { type: 'attemptCleared' };
 
-/** Positional only: the first question, in lesson order, the server has no answer for. */
-export function firstUnansweredIndex(content: LessonContent, answered: readonly string[]): number {
-  const done = new Set(answered);
-  const index = content.questions.findIndex((q) => !done.has(q.id));
+/** Positional only: where the server's `next` question sits in the lesson. */
+export function indexOfNext(content: LessonContent, next: NextItem | null): number {
+  if (next === null) return content.questions.length;
+  const index = content.questions.findIndex((q) => q.id === next.questionId);
   return index === -1 ? content.questions.length : index;
 }
 
 /** Whether a write the learner cannot see the result of is in flight or unresolved. */
 function writeBusy(phase: WritePhase | 'confirmed'): boolean {
   return phase === 'submitting' || phase === 'unknown' || phase === 'reconciling';
+}
+
+/** Point the surface at the server's next item, clearing the previous question's state. */
+function atNext(state: LessonState, next: NextItem | null): LessonState {
+  return {
+    ...state,
+    currentQuestionIndex: state.content === null ? 0 : indexOfNext(state.content, next),
+    currentRound: next?.round ?? 1,
+    selectedOptionIndex: null,
+    lastResult: null,
+    submission: 'idle',
+    submissionError: null,
+    submissionNotAccepted: false,
+  };
 }
 
 export function lessonReducer(state: LessonState, action: LessonAction): LessonState {
@@ -171,9 +204,8 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       return { ...state, startStatus: 'submitting', startError: null };
     case 'attemptEstablished': {
       const { snapshot } = action;
-      const content = state.content;
       return {
-        ...state,
+        ...atNext(state, snapshot.next),
         startStatus: 'idle',
         startError: null,
         attempt: {
@@ -184,14 +216,7 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         },
         resumed: snapshot.resumed && snapshot.answeredQuestionIds.length > 0,
         answeredQuestionIds: snapshot.answeredQuestionIds,
-        currentQuestionIndex:
-          content === null ? 0 : firstUnansweredIndex(content, snapshot.answeredQuestionIds),
-        selectedOptionIndex: null,
-        submission: 'idle',
-        submissionError: null,
-        submissionNotAccepted: false,
-        lastResult: null,
-        ended: null,
+        correctAnswers: snapshot.correctAnswers,
         completion: 'idle',
         completionKey: null,
         completionError: null,
@@ -230,10 +255,13 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         submission: 'idle',
         submissionError: null,
         submissionNotAccepted: false,
+        correctAnswers: action.result.correctAnswers,
         lastResult: { ...action.result, questionId: action.questionId },
       };
     case 'submitFailed':
-      // The selection survives a definite failure (`DQ-FLOW-010` recovery rules).
+      // The selection survives a definite failure (`DQ-FLOW-010` recovery rules),
+      // including a refusal at 0 energy: the learner continues at the same question,
+      // with the same choice, once energy returns (`DQ-DEC-015`).
       return { ...state, submission: 'failed', submissionError: action.error };
     case 'submitUnknown':
       return { ...state, submission: 'unknown', submissionError: action.error };
@@ -241,29 +269,22 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       return { ...state, submission: 'reconciling' };
     case 'submitNotAccepted':
       return { ...state, submission: 'idle', submissionError: null, submissionNotAccepted: true };
+    case 'queueResynced':
+      // The server's queue moved on without this surface (another device, or a reply
+      // that never arrived). Follow it.
+      return {
+        ...atNext(state, action.queue.next),
+        answeredQuestionIds: action.queue.answeredQuestionIds,
+        correctAnswers: action.queue.correctAnswers,
+      };
 
     case 'advanced': {
       if (state.lastResult === null || state.content === null) return state;
       const answered = state.answeredQuestionIds.includes(state.lastResult.questionId)
         ? state.answeredQuestionIds
         : [...state.answeredQuestionIds, state.lastResult.questionId];
-      return {
-        ...state,
-        answeredQuestionIds: answered,
-        currentQuestionIndex: firstUnansweredIndex(state.content, answered),
-        selectedOptionIndex: null,
-        lastResult: null,
-        resumed: false,
-        submission: 'idle',
-        submissionError: null,
-        submissionNotAccepted: false,
-      };
+      return { ...atNext(state, state.lastResult.next), answeredQuestionIds: answered, resumed: false };
     }
-    case 'attemptEnded':
-      return {
-        ...state,
-        ended: { correctAnswers: action.correctAnswers, totalQuestions: action.totalQuestions },
-      };
 
     case 'completionRequested':
       return {
@@ -299,16 +320,9 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       };
 
     case 'attemptCleared':
-      // A retry starts a NEW attempt (`DQ-DEC-001`); nothing of the old one carries
-      // over. `ended` is kept until the server establishes the new attempt (which
-      // resets it), so the retry surface stays put — with its message — if the retry
-      // itself fails.
-      return {
-        ...initialLessonState,
-        content: state.content,
-        contentStatus: state.contentStatus,
-        ended: state.ended,
-      };
+      // An attempt the server ended under the earlier one-mistake rule (`DQ-DEC-001`)
+      // cannot continue; nothing of it carries over. Starting again creates a new one.
+      return { ...initialLessonState, content: state.content, contentStatus: state.contentStatus };
   }
 }
 

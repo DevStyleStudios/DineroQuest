@@ -55,7 +55,16 @@ jest.mock('@/i18n/LanguageProvider', () => ({
   useCopy: () => ({ t: (key: string) => require('@/i18n/copy').resolveCopy('en', key), language: 'en' }),
 }));
 jest.mock('@/features/attempt/LessonSessionProvider', () => ({
-  useLessonSession: () => ({ lessonId: 'budgeting-101', state: mockLessonState, actions: mockActions }),
+  useLessonSession: () => ({ lessonId: 'budgeting-101', userId: 'user-a', state: mockLessonState, actions: mockActions }),
+}));
+jest.mock('@/hooks/useEnergy', () => ({
+  useEnergy: () => ({
+    energy: { balance: 25, max: 25, nextRefillAt: null, serverNow: '2026-10-01T12:00:00Z' },
+    blocked: false,
+    minutesToNext: null,
+    refilled: false,
+    refresh: jest.fn(),
+  }),
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -107,12 +116,15 @@ function answered(isCorrect: boolean, questionId = 'q1', correctOptionIndex: num
     questionId,
     isCorrect,
     explanation: 'Because budgets plan spending.',
-    attemptEnded: !isCorrect,
+    attemptEnded: false,
     correctAnswers: isCorrect ? 1 : 0,
     totalQuestions: 3,
     isFinalQuestion: false,
     alreadyAccepted: false,
     correctOptionIndex,
+    round: 1,
+    next: { questionId: 'q2', round: 1 },
+    energy: { balance: 24, max: 25, nextRefillAt: null, serverNow: '2026-10-01T12:00:00Z' },
   };
 }
 
@@ -154,14 +166,23 @@ describe('question header (P-05, P-12)', () => {
 
   it.each([
     ['before any answer', ACTIVE, '0%'],
-    ['while the first result is shown', { ...ACTIVE, selectedOptionIndex: 0, lastResult: answered(true) }, '33.33333333333333%'],
-    ['on the second question', { ...ACTIVE, currentQuestionIndex: 1, answeredQuestionIds: ['q1'] }, '33.33333333333333%'],
+    ['while the first result is shown', { ...ACTIVE, selectedOptionIndex: 0, correctAnswers: 1, lastResult: answered(true) }, '33.33333333333333%'],
+    ['on the second question', { ...ACTIVE, currentQuestionIndex: 1, answeredQuestionIds: ['q1'], correctAnswers: 1 }, '33.33333333333333%'],
     [
       'while the second result is shown',
-      { ...ACTIVE, currentQuestionIndex: 1, answeredQuestionIds: ['q1'], selectedOptionIndex: 0, lastResult: answered(true, 'q2') },
+      {
+        ...ACTIVE,
+        currentQuestionIndex: 1,
+        answeredQuestionIds: ['q1'],
+        correctAnswers: 2,
+        selectedOptionIndex: 0,
+        lastResult: answered(true, 'q2'),
+      },
       '66.66666666666666%',
     ],
-  ])('the bar fills by checked answers: %s', async (_name, state, width) => {
+    // DQ-DEC-015: a missed question fills its share only when it is answered correctly.
+    ['after a mistake', { ...ACTIVE, selectedOptionIndex: 0, correctAnswers: 0, lastResult: answered(false) }, '0%'],
+  ])('the bar fills by questions answered correctly: %s', async (_name, state, width) => {
     mockLessonState = state as LessonState;
     await show(LessonQuestionScreen);
     expect(fillWidth()).toBe(width);
@@ -328,7 +349,7 @@ describe('motion (P-13, DQ-STATE-190)', () => {
 
   it('under reduced motion nothing animates, and the content is fully shown', async () => {
     mockReducedMotion = true;
-    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(true) };
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, correctAnswers: 1, lastResult: answered(true) };
     await show(LessonQuestionScreen);
     expect(timing).not.toHaveBeenCalled();
     expect(StyleSheet.flatten(screen.getByTestId('question-feedback-panel').props.style).opacity).toBe(1);

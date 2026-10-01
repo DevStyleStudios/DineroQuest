@@ -1,0 +1,139 @@
+/**
+ * The learner's energy, from the query cache.
+ *
+ * Authority: `DQ-DEC-015`; `08_DATA_FRESHNESS_CONTRACT.md` (energy is server-
+ * authoritative, refreshed on entry, on foreground return, and after each write, and
+ * the countdown uses the server's `next_refill_at`); `DQ-STATE-195`–`DQ-STATE-199`.
+ *
+ * Shared by the path and the lesson, so it lives here rather than in either feature
+ * (`06_ARCHITECTURE.md` section 5 rule 3). The lesson controller seeds the entry from
+ * the replies that carry energy (`seedEnergy`), so the balance on screen is always one
+ * the server returned — never one this client computed.
+ *
+ * THE COUNTDOWN USES THE SERVER'S CLOCK. Each snapshot carries `serverNow`. The
+ * difference between it and the device clock at receipt is the skew, and the time
+ * until the next unit is `nextRefillAt − (device now + skew)`. A device clock that is
+ * wrong by hours still shows the right number of minutes, and changing it cannot make
+ * energy arrive sooner: the server refills from its own time. When the due time
+ * passes, energy is read again; the balance shown changes only when the server says.
+ *
+ * UNKNOWN IS NOT EMPTY (`DQ-STATE-199`). When the read fails and nothing is cached,
+ * `energy` is null: no balance is shown, no gate is claimed, and writes rely on the
+ * server's answer.
+ *
+ * Under the reduced-motion and screen-reader settings nothing animates here: the
+ * minutes are text, updated at most every 15 seconds.
+ */
+
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { queryKeys } from '@/lib/queryKeys';
+import { getEnergy, type EnergySnapshot } from '@/services/lessons';
+
+/** A snapshot and the device time it arrived, for the skew. */
+export type EnergyEntry = { snapshot: EnergySnapshot; receivedAt: number };
+
+class EnergyReadError extends Error {}
+
+const TICK_MS = 15_000;
+
+/** Put a server-returned snapshot in the cache. */
+export function seedEnergy(queryClient: QueryClient, userId: string, snapshot: EnergySnapshot): void {
+  const entry: EnergyEntry = { snapshot, receivedAt: Date.now() };
+  queryClient.setQueryData(queryKeys.energy(userId), entry);
+}
+
+/** Milliseconds until the next unit by the server's clock; null at the maximum. */
+export function msUntilNextUnit(entry: EnergyEntry, deviceNow: number): number | null {
+  const { nextRefillAt, serverNow } = entry.snapshot;
+  if (nextRefillAt === null) return null;
+  const skew = Date.parse(serverNow) - entry.receivedAt;
+  return Date.parse(nextRefillAt) - (deviceNow + skew);
+}
+
+/** Whole minutes to show; never 0 while a unit is still due. */
+export function minutesUntil(ms: number): number {
+  return Math.max(1, Math.ceil(ms / 60_000));
+}
+
+export type EnergyState = {
+  /** Null when energy is unknown (`DQ-STATE-199`). */
+  energy: EnergySnapshot | null;
+  /** The server says the balance is 0 (`DQ-STATE-196`). */
+  blocked: boolean;
+  /** Minutes until the next unit, while one is due. */
+  minutesToNext: number | null;
+  /** Energy came back while this surface was blocked (`DQ-STATE-197`). */
+  refilled: boolean;
+  refresh: () => void;
+};
+
+export function useEnergy(userId: string | null): EnergyState {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.energy(userId ?? ''),
+    enabled: userId !== null,
+    refetchOnMount: 'always',
+    queryFn: async (): Promise<EnergyEntry> => {
+      const result = await getEnergy();
+      // Thrown, so a failed refetch keeps the last server value on screen.
+      if (!result.ok) throw new EnergyReadError(result.error.code);
+      return { snapshot: result.data, receivedAt: Date.now() };
+    },
+  });
+
+  // Foreground return re-reads, as the path does. Nothing polls in the background.
+  const { refetch } = query;
+  useEffect(() => {
+    if (userId === null) return;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void refetch();
+    });
+    return () => subscription.remove();
+  }, [refetch, userId]);
+
+  const entry = query.data ?? null;
+  const [deviceNow, setDeviceNow] = useState(() => Date.now());
+  const msLeft = entry === null ? null : msUntilNextUnit(entry, deviceNow);
+  const blocked = entry !== null && entry.snapshot.balance === 0;
+
+  // Remembered for this mount only: the surface was blocked and the server now reports
+  // energy again.
+  const wasBlocked = useRef(false);
+  const [refilled, setRefilled] = useState(false);
+  useEffect(() => {
+    if (blocked) {
+      wasBlocked.current = true;
+      setRefilled(false);
+    } else if (wasBlocked.current && entry !== null) {
+      wasBlocked.current = false;
+      setRefilled(true);
+    }
+  }, [blocked, entry]);
+
+  // Read again when the next unit is due. While blocked, also refresh the minutes.
+  useEffect(() => {
+    if (entry === null || userId === null) return;
+    const ms = msUntilNextUnit(entry, Date.now());
+    if (ms === null) return;
+    const due = setTimeout(
+      () => void queryClient.invalidateQueries({ queryKey: queryKeys.energy(userId) }),
+      Math.max(ms, 0) + 500,
+    );
+    const tick = blocked ? setInterval(() => setDeviceNow(Date.now()), TICK_MS) : null;
+    return () => {
+      clearTimeout(due);
+      if (tick !== null) clearInterval(tick);
+    };
+  }, [blocked, entry, queryClient, userId]);
+
+  return {
+    energy: entry?.snapshot ?? null,
+    blocked,
+    minutesToNext: msLeft === null ? null : minutesUntil(msLeft),
+    refilled,
+    refresh: () => void refetch(),
+  };
+}

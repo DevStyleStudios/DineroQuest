@@ -18,8 +18,9 @@
  * shown is whatever `submit_answer` returned; this screen has no way to know the
  * correct option and makes no judgement of its own.
  *
- * No timer, countdown, or time limit exists anywhere on this surface (`DQ-CAP-016`
- * criterion 4).
+ * No question timer or time limit exists on this surface (`DQ-CAP-016` criterion 4).
+ * The only time shown is when the next unit of energy is due, and only while out of
+ * energy (`09_DESIGN_SYSTEM.md` section 5 energy exception, `DQ-DEC-015`).
  *
  * Step 6: `DQ-FLOW-011` — after continuing, screen-reader focus moves to the next
  * question's prompt (it stayed on the continue control before). The progress header
@@ -43,8 +44,19 @@
  * - The next question and the feedback panel enter with a short motion, and none at
  *   all under the reduced-motion preference. No control waits on it.
  * - Each result is announced and accompanied by a haptic exactly once, keyed by
- *   question, because the footer re-mounts when large text moves it inline
+ *   question and round, because the footer re-mounts when large text moves it inline
  *   (`DQ-DEC-010`).
+ *
+ * Energy (`DQ-DEC-015`):
+ * - The header shows the server's balance (`DQ-STATE-195`); nothing when it is unknown
+ *   (`DQ-STATE-199`), in which case the server's answer to a submission decides.
+ * - At 0 the selection is kept, **Revisar respuesta** is unavailable with the reason
+ *   stated, and the notice gives the time until the next unit (`DQ-STATE-196`). When the
+ *   server reports energy again the notice says so and the learner continues at the
+ *   same question (`DQ-STATE-197`). Nothing here counts down energy itself.
+ * - A wrong answer no longer ends the attempt: the server returns the question after
+ *   the first pass, marked "Repasemos esta pregunta" (`DQ-STATE-198`). The progress bar
+ *   fills by questions answered correctly.
  */
 
 import { router, Redirect } from 'expo-router';
@@ -55,6 +67,8 @@ import { AnswerResult } from '@/components/AnswerResult';
 import { Button } from '@/components/Button';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { EnergyMeter } from '@/components/EnergyMeter';
+import { EnergyNotice } from '@/components/EnergyNotice';
 import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
@@ -64,6 +78,7 @@ import { useLessonSession } from '@/features/attempt/LessonSessionProvider';
 import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { useEnergy } from '@/hooks/useEnergy';
 import { ENTER_OFFSET, useEnterMotion } from '@/hooks/useEnterMotion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { announce } from '@/lib/a11y';
@@ -79,7 +94,8 @@ export default function LessonQuestionScreen(): ReactNode {
   const { isOffline } = useConnectivity();
   const reduceMotion = useReducedMotion();
   const { colors } = useAppTheme();
-  const { lessonId, state, actions } = useLessonSession();
+  const { lessonId, userId, state, actions } = useLessonSession();
+  const energy = useEnergy(userId);
   const [confirmingExit, setConfirmingExit] = useState(false);
 
   const content = state.content;
@@ -88,20 +104,21 @@ export default function LessonQuestionScreen(): ReactNode {
 
   // Focus follows the question, not the render: it moves once per new question, and
   // not while a result is shown, because `AnswerResult` takes focus then.
+  // Keyed by round as well: a missed question asked again is a new item to focus,
+  // animate, and announce, even when it is the same question as the one before.
+  const itemKey = question === undefined ? null : `question:${question.id}:${state.currentRound}`;
   const promptRef = useRef<View | null>(null);
-  useAccessibilityFocus(promptRef, question === undefined || result !== null ? null : `question:${question.id}`);
+  useAccessibilityFocus(promptRef, result !== null ? null : itemKey);
 
-  const questionMotion = useEnterMotion(question === undefined ? null : `question:${question.id}`, reduceMotion);
-  const panelMotion = useEnterMotion(result === null ? null : `result:${result.questionId}`, reduceMotion);
+  const questionMotion = useEnterMotion(itemKey, reduceMotion);
+  const panelMotion = useEnterMotion(result === null ? null : `result:${result.questionId}:${result.round}`, reduceMotion);
 
   // One announcement and one haptic per result, however often the panel re-mounts.
-  // Keyed by attempt as well as question, so a retry's answer to the same question
-  // is announced again.
   const signalledResult = useRef<string | null>(null);
   const attemptId = state.attempt?.attemptId ?? null;
   useEffect(() => {
     if (result === null) return;
-    const resultKey = `${attemptId ?? ''}:${result.questionId}`;
+    const resultKey = `${attemptId ?? ''}:${result.questionId}:${result.round}`;
     if (signalledResult.current === resultKey) return;
     signalledResult.current = resultKey;
     announce(
@@ -150,11 +167,13 @@ export default function LessonQuestionScreen(): ReactNode {
   const uncertain = state.submission === 'unknown' || state.submission === 'reconciling';
   const locked = result !== null || submitting || uncertain;
 
-  // The bar fills as answers are checked: the current question counts once its
-  // result is shown, before the learner continues.
-  const answered =
-    state.answeredQuestionIds.length +
-    (result !== null && !state.answeredQuestionIds.includes(result.questionId) ? 1 : 0);
+  // The bar fills by questions answered correctly, as the server counts them; a
+  // missed question fills its share only when it is answered correctly later.
+  const answered = state.correctAnswers;
+
+  // `DQ-STATE-196`: the server says 0, or refused this answer at 0 — whichever is known.
+  const refusedForEnergy = state.submission === 'failed' && state.submissionError?.code === 'ALLOWANCE_EXHAUSTED';
+  const outOfEnergy = result === null && (energy.blocked || (refusedForEnergy && energy.energy === null));
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.sm }}>
@@ -170,6 +189,14 @@ export default function LessonQuestionScreen(): ReactNode {
           {fillCopy(t('scr011.progress'), { current, total })}
         </AppText>
       </View>
+      {energy.energy !== null ? (
+        <EnergyMeter
+          balance={energy.energy.balance}
+          max={energy.energy.max}
+          accessibilityLabel={fillCopy(t('energy.a11y'), { n: energy.energy.balance, max: energy.energy.max })}
+          testID="question-energy"
+        />
+      ) : null}
     </View>
   );
 
@@ -212,15 +239,21 @@ export default function LessonQuestionScreen(): ReactNode {
         testID="question-check"
       />
     );
-  } else if (state.selectedOptionIndex === null || isOffline) {
+  } else if (state.selectedOptionIndex === null || isOffline || outOfEnergy) {
     footer = (
       <Button
         label={t('scr011.submit')}
         onPress={() => {}}
         disabled
-        disabledReason={isOffline ? t('state.107.offlineWriteBlocked') : t('state.043.noSelection')}
-        // Offline, the visible reason is the offline status message on the screen.
-        showReason={!isOffline}
+        disabledReason={
+          isOffline
+            ? t('state.107.offlineWriteBlocked')
+            : outOfEnergy
+              ? t('energy.outTitle')
+              : t('state.043.noSelection')
+        }
+        // Offline or out of energy, the visible reason is the notice on the screen.
+        showReason={!isOffline && !outOfEnergy}
         testID="question-submit"
       />
     );
@@ -245,7 +278,7 @@ export default function LessonQuestionScreen(): ReactNode {
       header={header}
       footer={footer}
       accessibilityLabel={question.prompt}
-      scrollToEndKey={result === null ? null : `result:${attemptId ?? ''}:${result.questionId}`}
+      scrollToEndKey={result === null ? null : `result:${attemptId ?? ''}:${result.questionId}:${result.round}`}
     >
       {state.resumed ? (
         <StatusMessage message={t('state.167.resumed')} tone="info" testID="question-resumed" />
@@ -258,6 +291,12 @@ export default function LessonQuestionScreen(): ReactNode {
         }}
       >
         <View ref={promptRef} accessible accessibilityRole="header" style={{ marginBottom: space.lg }} testID="question-prompt">
+          {state.currentRound > 1 ? (
+            // `DQ-STATE-198`: read before the prompt, as part of it.
+            <AppText variant="label" tone="secondary" style={{ marginBottom: space.xs }} testID="question-reasked">
+              {t('scr011.reasked')}
+            </AppText>
+          ) : null}
           <AppText variant="h2">{question.prompt}</AppText>
         </View>
 
@@ -305,7 +344,21 @@ export default function LessonQuestionScreen(): ReactNode {
         <StatusMessage message={t('state.071.answerNotRecorded')} tone="info" testID="question-not-recorded" />
       ) : null}
 
-      {state.submission === 'failed' && state.submissionError !== null ? (
+      {outOfEnergy ? (
+        <EnergyNotice
+          kind="out"
+          title={t('energy.outTitle')}
+          body={t('energy.outBody')}
+          nextLine={energy.minutesToNext === null ? null : fillCopy(t('energy.next'), { minutes: energy.minutesToNext })}
+          testID="question-out-of-energy"
+        />
+      ) : null}
+
+      {result === null && !outOfEnergy && energy.refilled ? (
+        <EnergyNotice kind="refilled" message={t('energy.refilled')} testID="question-energy-refilled" />
+      ) : null}
+
+      {state.submission === 'failed' && state.submissionError !== null && !refusedForEnergy ? (
         <StatusMessage
           message={t(lessonCopyKeyForErrorCode(state.submissionError.code, 'answer'))}
           tone={statusToneForErrorCode(state.submissionError.code)}

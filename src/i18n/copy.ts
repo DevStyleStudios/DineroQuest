@@ -125,12 +125,14 @@ export type CopyKey =
   | 'scr014.title'
   | 'scr014.body'
   | 'scr014.next'
-  | 'scr015.title'
-  | 'scr015.body'
-  | 'scr015.score'
-  | 'scr015.scoreZero'
-  | 'scr015.retry'
+  // Approved for DQ-SCR-015 and still used by DQ-SCR-016; DQ-SCR-015 itself is retired.
   | 'scr015.backToPath'
+  | 'scr011.reasked'
+  | 'energy.a11y'
+  | 'energy.outTitle'
+  | 'energy.outBody'
+  | 'energy.next'
+  | 'energy.refilled'
   | 'scr016.title'
   | 'scr016.body'
   | 'scr016.check'
@@ -248,7 +250,7 @@ const es: Record<CopyKey, string> = {
   'scr009.status.unavailable': 'No disponible en este idioma',
   'scr010.start': 'Comenzar lección',
   'scr010.rule':
-    'Para completar esta lección, responde correctamente todas las preguntas en el mismo intento. Si te equivocas, podrás volver a intentarlo de inmediato.',
+    'Cada respuesta usa 1 de energía y un error usa 1 más. Las preguntas que falles volverán al final.',
   'scr010.minutes.one': 'Alrededor de [minutes] minuto',
   'scr010.minutes.other': 'Unos [minutes] minutos',
   'scr010.questions.one': '[total] pregunta',
@@ -266,12 +268,13 @@ const es: Record<CopyKey, string> = {
   'scr014.title': '¡Lección completada!',
   'scr014.body': 'Respondiste correctamente todas las preguntas.',
   'scr014.next': 'Ver mi siguiente lección',
-  'scr015.title': 'Este intento terminó',
-  'scr015.body': 'Ya viste la explicación. Puedes empezar de nuevo cuando quieras.',
-  'scr015.score': 'Respondiste bien [correct] de [total] preguntas.',
-  'scr015.scoreZero': 'Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.',
-  'scr015.retry': 'Intentar de nuevo',
   'scr015.backToPath': 'Volver a mi camino',
+  'scr011.reasked': 'Repasemos esta pregunta',
+  'energy.a11y': 'Energía: [n] de [max]',
+  'energy.outTitle': 'Te quedaste sin energía',
+  'energy.outBody': 'La energía se recarga sola: 1 cada 30 minutos.',
+  'energy.next': 'Siguiente energía en [minutes] min',
+  'energy.refilled': 'Ya tienes energía. Puedes continuar.',
   'scr016.title': 'Verificando tu resultado',
   'scr016.body': 'Estamos confirmando si se registró tu lección.',
   'scr016.check': 'Comprobar de nuevo',
@@ -379,7 +382,7 @@ const en: Record<CopyKey, string> = {
   'scr009.status.unavailable': 'Not available in this language',
   'scr010.start': 'Start lesson',
   'scr010.rule':
-    'To complete this lesson, answer every question correctly in the same attempt. If you miss one, you can try again right away.',
+    'Each answer uses 1 energy, and a mistake uses 1 more. Questions you miss come back at the end.',
   'scr010.minutes.one': 'About [minutes] minute',
   'scr010.minutes.other': 'About [minutes] minutes',
   'scr010.questions.one': '[total] question',
@@ -397,12 +400,13 @@ const en: Record<CopyKey, string> = {
   'scr014.title': 'Lesson complete!',
   'scr014.body': 'You answered every question correctly.',
   'scr014.next': 'See my next lesson',
-  'scr015.title': 'This attempt has ended',
-  'scr015.body': 'You’ve seen the explanation. You can start again whenever you’re ready.',
-  'scr015.score': 'You answered [correct] of [total] questions correctly.',
-  'scr015.scoreZero': 'This attempt ended on the first question. You can try again.',
-  'scr015.retry': 'Try again',
   'scr015.backToPath': 'Back to my path',
+  'scr011.reasked': 'Let’s review this one',
+  'energy.a11y': 'Energy: [n] of [max]',
+  'energy.outTitle': 'You’re out of energy',
+  'energy.outBody': 'Energy refills on its own: 1 every 30 minutes.',
+  'energy.next': 'Next energy in [minutes] min',
+  'energy.refilled': 'You have energy again. You can continue.',
   'scr016.title': 'Checking your result',
   'scr016.body': 'We’re confirming whether your lesson was recorded.',
   'scr016.check': 'Check again',

@@ -31,15 +31,6 @@ export function questionsCopyKey(language: Language, total: number): CopyKey {
 }
 
 /**
- * The ended-attempt summary. With no correct answers the attempt ended on its first
- * question — the first incorrect answer ends an attempt (`DQ-DEC-001`) — and the
- * owner-approved wording says so instead of a "0 of N" score.
- */
-export function endedScoreCopyKey(correctAnswers: number): CopyKey {
-  return correctAnswers === 0 ? 'scr015.scoreZero' : 'scr015.score';
-}
-
-/**
  * A completion that was not recorded. The "answers are still saved" form is used only
  * when the server has confirmed that fact — i.e. reconciliation read every answer as
  * recorded — never after a failure the client merely observed.

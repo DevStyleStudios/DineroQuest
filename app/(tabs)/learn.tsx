@@ -17,8 +17,13 @@
  * reference before rendering the learning path"), so a completion whose reply was
  * lost appears as completed rather than as a lesson still to do.
  *
- * Not shown, deliberately: levels, hearts, streaks, XP, rankings, or social progress
+ * Not shown, deliberately: levels, streaks, XP, rankings, or social progress
  * (`DQ-FLOW-008` step 9; `DQ-DEC-006`).
+ *
+ * Energy (`DQ-DEC-015`) is shown: the server's balance (`DQ-STATE-195`), and at 0 the
+ * notice with the time to the next unit (`DQ-STATE-196`). Lessons still open from
+ * here; the lesson start explains the block. Unknown energy shows nothing
+ * (`DQ-STATE-199`).
  *
  * Step 6 treatments: the loading line is announced; screen-reader focus moves to the
  * title once the path is ready, because the loading surface it replaces is gone;
@@ -32,6 +37,8 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { EnergyMeter } from '@/components/EnergyMeter';
+import { EnergyNotice } from '@/components/EnergyNotice';
 import { LoadingStatus } from '@/components/LoadingStatus';
 import { PathLessonRow } from '@/components/PathLessonRow';
 import { Screen } from '@/components/Screen';
@@ -43,6 +50,7 @@ import { useLearningPath } from '@/features/learning/useLearningPath';
 import { useRefreshNotice } from '@/features/learning/useRefreshNotice';
 import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { useEnergy } from '@/hooks/useEnergy';
 import { usePendingReconciliation } from '@/hooks/usePendingReconciliation';
 import { fillCopy, type CopyKey } from '@/i18n/copy';
 import { minutesCopyKey } from '@/i18n/copyForms';
@@ -74,6 +82,7 @@ export default function LearningPathScreen(): ReactNode {
 
   const pending = usePendingReconciliation(userId);
   const path = useLearningPath(pending.status === 'checking' ? null : userId, language);
+  const energy = useEnergy(userId);
 
   const title = t('scr009.title');
   const view = path.data === null ? null : buildPathView(path.data);
@@ -136,9 +145,31 @@ export default function LearningPathScreen(): ReactNode {
 
   const header = (
     <View>
-      <View ref={titleRef} accessible accessibilityRole="header" style={styles.titleGap}>
-        <AppText variant="h1">{title}</AppText>
+      <View style={[styles.titleRow, styles.titleGap]}>
+        <View ref={titleRef} accessible accessibilityRole="header" style={styles.titleText}>
+          <AppText variant="h1">{title}</AppText>
+        </View>
+        {energy.energy !== null ? (
+          <EnergyMeter
+            balance={energy.energy.balance}
+            max={energy.energy.max}
+            accessibilityLabel={fillCopy(t('energy.a11y'), { n: energy.energy.balance, max: energy.energy.max })}
+            testID="path-energy"
+          />
+        ) : null}
       </View>
+
+      {energy.blocked ? (
+        <EnergyNotice
+          kind="out"
+          title={t('energy.outTitle')}
+          body={t('energy.outBody')}
+          nextLine={energy.minutesToNext === null ? null : fillCopy(t('energy.next'), { minutes: energy.minutesToNext })}
+          testID="path-out-of-energy"
+        />
+      ) : energy.refilled ? (
+        <EnergyNotice kind="refilled" message={t('energy.refilled')} testID="path-energy-refilled" />
+      ) : null}
 
       {/* `DQ-STATE-109`: connectivity is back; reconciliation, then the re-read, are
           running. Stated so the change from the offline notice is not silent. */}
@@ -263,6 +294,9 @@ const styles = StyleSheet.create({
     paddingVertical: space.xl,
   },
   titleGap: { marginBottom: space.lg },
+  // The title wraps before it pushes the meter off screen at large text sizes.
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.md },
+  titleText: { flexShrink: 1 },
   lead: { marginBottom: space.md },
   refresh: { alignSelf: 'flex-start', marginBottom: space.md },
   unit: { marginTop: space.md, marginBottom: space.md },

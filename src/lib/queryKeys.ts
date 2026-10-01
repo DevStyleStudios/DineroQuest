@@ -25,4 +25,6 @@ export const queryKeys = {
   learningPath: (userId: string, language: Language) => ['learning-path', userId, language] as const,
   /** Prefix covering every language, for invalidation after an accepted write. */
   learningPathForAccount: (userId: string) => ['learning-path', userId] as const,
+  /** The account's energy (`DQ-DEC-015`); read by the path and the lesson, seeded by writes. */
+  energy: (userId: string) => ['energy', userId] as const,
 };

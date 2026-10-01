@@ -1,29 +1,35 @@
 /**
  * Lesson-loop orchestration: path → lesson → select → submit → server feedback →
- * terminal first-wrong with immediate retry, or perfect-score completion.
+ * continue to the server's next item (a missed question returns later) → completion
+ * once every question has been answered correctly.
  *
- * Authority: `DQ-FLOW-009` to `DQ-FLOW-013`; `DQ-DEC-001`, `DQ-DEC-002`, `DQ-DEC-006`;
- * `06_ARCHITECTURE.md` sections 8, 9, 10; `08_DATA_FRESHNESS_CONTRACT.md` sections
- * 5.1, 7.3, 8, 10.
+ * Authority: `DQ-FLOW-009` to `DQ-FLOW-013`; `DQ-DEC-015` (energy; supersedes
+ * `DQ-DEC-001` and `DQ-DEC-002`), `DQ-DEC-006`; `06_ARCHITECTURE.md` sections 8, 9,
+ * 10; `08_DATA_FRESHNESS_CONTRACT.md` sections 5.1, 7.3, 8, 10.
  *
- * WHO DECIDES WHAT. The server decides correctness, whether the attempt ended, whether
- * a question was the last, and whether the lesson is complete. This module only
- * decides what to ASK next and where to GO next, and it reads both from the server's
- * last reply. It never holds a correct option: the client is never sent one.
+ * WHO DECIDES WHAT. The server decides correctness, what is asked next (and which
+ * missed question returns), whether a question was the last, whether the lesson is
+ * complete, and the energy balance. This module only decides where to GO next, and it
+ * reads that from the server's last reply.
+ *
+ * ENERGY. A start or an answer refused at 0 energy is `ALLOWANCE_EXHAUSTED`: nothing
+ * was recorded, the selection is kept, and the energy read is refreshed so the surface
+ * can show when the next unit is due (`DQ-STATE-196`). The learner continues at the
+ * same question once energy returns. Replies that carry energy seed the cache directly.
  *
  * UNKNOWN OUTCOMES. A write whose reply is lost is never repeated blindly
  * (`08` section 8.1 rule 1). It is recorded as a pending reference, then resolved by
  * `get_attempt_status`, a read:
  *   - answer recorded     → the stored result is fetched back through
- *                           `submit_answer`, which for an already-answered question
- *                           records nothing and returns what it stored
+ *                           `submit_answer` with the same round, which for a recorded
+ *                           round records nothing and spends nothing
  *                           (`already_answered`, `DQ-STATE-073`). That is the server
- *                           contract's designed reconciliation path — see the
- *                           idempotency note in `submit_answer` — and the only way to
- *                           recover the explanation, which the status read does not
+ *                           contract's designed reconciliation path, and the only way
+ *                           to recover the explanation, which the status read does not
  *                           carry;
  *   - answer not recorded → the learner may send the same selection again, as a
- *                           deliberate action (`DQ-FLOW-010` recovery rules);
+ *                           deliberate action (`DQ-FLOW-010` recovery rules) — or, if
+ *                           the server's queue has moved on, the surface follows it;
  *   - completion recorded → the recorded result is shown (`DQ-STATE-074`);
  *   - not recorded        → completion may be sent again with a new key (rule 5);
  *   - read failed         → still unknown; the reference stays for the next trigger.
@@ -33,6 +39,10 @@
  * `resumed`, so a second start cannot create a second attempt (`DQ-FLOW-009`
  * recovery rules: "A duplicate lesson-start request must not create conflicting
  * active attempts").
+ *
+ * AN ATTEMPT ENDED UNDER `DQ-DEC-001`. Attempts recorded before energy may have been
+ * ended by a wrong answer. Such an attempt cannot continue; the surface returns to the
+ * lesson start, where starting creates a new attempt. `DQ-SCR-015` is retired.
  *
  * Every write is single-flight (`DQ-STATE-006`) and is refused while observed
  * connectivity is offline (`DQ-STATE-107`, `DQ-STATE-108`): nothing is queued.
@@ -54,13 +64,14 @@ import type {
   AttemptSnapshot,
   AttemptStatus,
   CompletionResult,
+  EnergySnapshot,
   LessonContent,
 } from '@/services/lessons';
 
-import { firstUnansweredIndex, nextAfterFeedback, type LessonStore } from './lessonState';
+import { nextAfterFeedback, type LessonStore } from './lessonState';
 
 /** Where the lesson surface should be after an action. */
-export type LessonRoute = 'start' | 'question' | 'attemptEnded' | 'complete' | 'reconcile';
+export type LessonRoute = 'start' | 'question' | 'complete' | 'reconcile';
 
 export type LessonDeps = {
   userId: () => string | null;
@@ -74,6 +85,7 @@ export type LessonDeps = {
     attemptId: string;
     questionId: string;
     selectedOptionIndex: number;
+    round: number;
   }) => Promise<ServiceResult<AnswerResult>>;
   completeLessonAttempt: (input: {
     attemptId: string;
@@ -85,9 +97,16 @@ export type LessonDeps = {
   newIdempotencyKey: () => string;
   /** Invalidate every read that depends on progress (`08` section 7, by fact). */
   onProgressChanged: () => void;
+  /** A reply carried the server's energy: put it in the cache (`08` section 7.1). */
+  onEnergy: (energy: EnergySnapshot) => void;
+  /** The server refused at 0 energy: re-read energy for the time the next unit is due. */
+  onEnergyStale: () => void;
 };
 
 export type LessonController = ReturnType<typeof createLessonController>;
+
+const isQueueBehind = (error: AppError): boolean =>
+  error.detail?.endsWith(':question_not_expected') === true;
 
 export function createLessonController(lessonId: string, store: LessonStore, deps: LessonDeps) {
   const { dispatch, getState } = store;
@@ -123,10 +142,10 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
   }
 
   /**
-   * `depth` bounds the one re-entry path. Completion reconciliation that finds fewer
-   * answers recorded than expected resumes through here, and a resumed attempt with
-   * every answer recorded goes on to completion; two contradictory server replies in
-   * a row stop at the lesson start instead of looping.
+   * `depth` bounds the one re-entry path. Completion reconciliation that finds a
+   * question still to answer resumes through here, and a resumed attempt with nothing
+   * left to answer goes on to completion; two contradictory server replies in a row
+   * stop at the lesson start instead of looping.
    */
   async function startInFlight(depth: number): Promise<LessonRoute | null> {
     const state = getState();
@@ -140,6 +159,7 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     dispatch({ type: 'startRequested' });
     const result = await deps.startLessonAttempt(lessonId, state.content.language);
     if (!result.ok) {
+      if (result.error.code === 'ALLOWANCE_EXHAUSTED') deps.onEnergyStale();
       dispatch({
         type: result.error.outcomeKnown ? 'startFailed' : 'startUnknown',
         error: result.error,
@@ -148,6 +168,7 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     }
 
     const snapshot = result.data;
+    if (snapshot.energy !== null) deps.onEnergy(snapshot.energy);
     let content = state.content;
 
     // A resumed attempt keeps the language and version it was started under. Read the
@@ -172,7 +193,8 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     const known = new Set(content.questions.map((q) => q.id));
     if (
       snapshot.totalQuestions !== content.questions.length ||
-      !snapshot.answeredQuestionIds.every((id) => known.has(id))
+      !snapshot.answeredQuestionIds.every((id) => known.has(id)) ||
+      (snapshot.next !== null && !known.has(snapshot.next.questionId))
     ) {
       dispatch({
         type: 'startFailed',
@@ -183,10 +205,9 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
 
     dispatch({ type: 'attemptEstablished', snapshot });
 
-    // A resumed attempt whose every question is answered is open only because its
-    // completion was never recorded. Every answer in it was correct — the first wrong
-    // one would have closed it — so the next step is completion.
-    if (firstUnansweredIndex(content, snapshot.answeredQuestionIds) >= content.questions.length) {
+    // A resumed attempt with nothing left to answer is open only because its
+    // completion was never recorded: every question has been answered correctly.
+    if (snapshot.next === null) {
       return depth === 0 ? completeInFlight(depth + 1) : 'start';
     }
     return 'question';
@@ -217,12 +238,11 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
         attemptId: attempt.attemptId,
         questionId: question.id,
         selectedOptionIndex,
+        round: state.currentRound,
       });
 
       if (result.ok) {
-        dispatch({ type: 'answerAccepted', questionId: question.id, result: result.data });
-        // A terminal answer updates `lesson_progress` on the server (attempt count).
-        if (result.data.attemptEnded) deps.onProgressChanged();
+        acceptAnswer(question.id, result.data);
         return null;
       }
 
@@ -233,14 +253,20 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
         return reconcileAnswerInFlight();
       }
 
-      if (result.error.code === 'ATTEMPT_ALREADY_COMPLETED') {
-        // The server ended this attempt before this request; the client is behind.
+      if (result.error.code === 'ATTEMPT_ALREADY_COMPLETED' || isQueueBehind(result.error)) {
+        // The server is ahead of this surface; its record decides.
         return reconcileAnswerInFlight();
       }
 
+      if (result.error.code === 'ALLOWANCE_EXHAUSTED') deps.onEnergyStale();
       dispatch({ type: 'submitFailed', error: result.error });
       return null;
     });
+  }
+
+  function acceptAnswer(questionId: string, result: AnswerResult): void {
+    dispatch({ type: 'answerAccepted', questionId, result });
+    deps.onEnergy(result.energy);
   }
 
   /** `DQ-STATE-072` → an authoritative read, then the recorded result or a clean resend. */
@@ -253,6 +279,7 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     const attempt = state.attempt;
     const question = state.content?.questions[state.currentQuestionIndex];
     if (attempt === null || question === undefined) return null;
+    const round = state.currentRound;
 
     dispatch({ type: 'submitReconciling' });
     const status = await deps.getAttemptStatus(attempt.attemptId);
@@ -262,54 +289,58 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
       return null;
     }
     await deps.reconcile.clearPending();
+    deps.onEnergy(status.data.energy);
 
-    if (status.data.answeredQuestionIds.includes(question.id)) {
-      // Recorded. Fetch the stored result; this records nothing (see header).
+    if (status.data.answers.some((a) => a.questionId === question.id && a.round === round)) {
+      // Recorded. Fetch the stored result; this records and spends nothing (see header).
       const stored = await deps.submitAnswer({
         attemptId: attempt.attemptId,
         questionId: question.id,
         selectedOptionIndex: state.selectedOptionIndex ?? 0,
+        round,
       });
       if (!stored.ok) {
         dispatch({ type: 'submitUnknown', error: stored.error });
         await rememberUnknown(attempt.attemptId, null);
         return null;
       }
-      dispatch({ type: 'answerAccepted', questionId: question.id, result: stored.data });
-      if (stored.data.attemptEnded) deps.onProgressChanged();
+      acceptAnswer(question.id, stored.data);
       return null;
     }
 
     if (status.data.attemptEnded) {
-      // The attempt ended without this answer (for example, on another device).
-      deps.onProgressChanged();
-      dispatch({
-        type: 'attemptEnded',
-        correctAnswers: status.data.correctAnswers,
-        totalQuestions: status.data.totalQuestions,
-      });
-      return 'attemptEnded';
+      // Ended without this answer: an attempt closed under `DQ-DEC-001`.
+      return leaveEndedAttempt();
     }
 
-    // Not recorded: the learner may send the same selection again, deliberately.
-    dispatch({ type: 'submitNotAccepted' });
-    return null;
+    const next = status.data.next;
+    if (next !== null && next.questionId === question.id && next.round === round) {
+      // Not recorded, and still the item the server expects: the learner may send the
+      // same selection again, deliberately.
+      dispatch({ type: 'submitNotAccepted' });
+      return null;
+    }
+
+    // The server's queue moved on without this surface. Follow it.
+    dispatch({
+      type: 'queueResynced',
+      queue: {
+        next,
+        correctAnswers: status.data.correctAnswers,
+        answeredQuestionIds: status.data.answeredQuestionIds,
+      },
+    });
+    return next === null ? complete() : 'question';
   }
 
   /** Continue from `DQ-SCR-012`. Idempotent: advances at most once per result. */
   function continueAfterFeedback(): Promise<LessonRoute | null> {
     return submitFlight.run(async () => {
-      const state = getState();
-      switch (nextAfterFeedback(state)) {
+      switch (nextAfterFeedback(getState())) {
         case null:
           return null;
         case 'ended':
-          dispatch({
-            type: 'attemptEnded',
-            correctAnswers: state.lastResult?.correctAnswers ?? 0,
-            totalQuestions: state.lastResult?.totalQuestions ?? 0,
-          });
-          return 'attemptEnded';
+          return leaveEndedAttempt();
         case 'complete':
           return complete();
         case 'next':
@@ -329,7 +360,7 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     const attempt = state.attempt;
     if (attempt === null) return null;
     if (state.completion === 'confirmed') {
-      return state.completionResult?.thresholdMet === false ? 'attemptEnded' : 'complete';
+      return state.completionResult?.thresholdMet === false ? 'start' : 'complete';
     }
 
     if (deps.isOffline()) {
@@ -359,7 +390,7 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     }
 
     if (result.error.detail?.endsWith(':attempt_incomplete') === true) {
-      // The server holds fewer answers than this client believed. Its record decides.
+      // The server has a question still to ask. Its record decides.
       return reconcileCompletionInFlight(depth);
     }
 
@@ -385,6 +416,7 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
       return 'reconcile';
     }
     await deps.reconcile.clearPending();
+    deps.onEnergy(status.data.energy);
 
     if (status.data.completionRecorded) {
       return acceptCompletion(
@@ -399,17 +431,11 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     }
 
     if (status.data.attemptEnded) {
-      deps.onProgressChanged();
-      dispatch({
-        type: 'attemptEnded',
-        correctAnswers: status.data.correctAnswers,
-        totalQuestions: status.data.totalQuestions,
-      });
-      return 'attemptEnded';
+      return leaveEndedAttempt();
     }
 
-    if (status.data.answeredQuestionIds.length < status.data.totalQuestions) {
-      // Fewer answers are recorded than the client believed: resume from the server.
+    if (status.data.next !== null) {
+      // A question is still to be answered: resume from the server.
       return depth === 0 ? startInFlight(depth + 1) : 'start';
     }
 
@@ -422,24 +448,18 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     // `08` section 7.3 step 5: progress and the path are invalidated while the learner
     // reads the completion surface, which renders from THIS reply.
     deps.onProgressChanged();
-    if (result.thresholdMet) return 'complete';
-    dispatch({
-      type: 'attemptEnded',
-      correctAnswers: result.correctAnswers,
-      totalQuestions: result.totalQuestions,
-    });
-    return 'attemptEnded';
+    // Not met only for an attempt ended under `DQ-DEC-001`.
+    return result.thresholdMet ? 'complete' : leaveEndedAttempt();
   }
 
-  /** `DQ-SCR-015` "Try again": a NEW attempt, after a fresh content read (`08` 5.1). */
-  async function retry(): Promise<LessonRoute | null> {
-    if (deps.isOffline()) {
-      dispatch({ type: 'startFailed', error: offlineError() });
-      return null;
-    }
+  /**
+   * An attempt the server ended under `DQ-DEC-001` cannot continue. Clear it and return
+   * to the lesson start; starting there creates a new attempt (`DQ-SCR-015` retired).
+   */
+  function leaveEndedAttempt(): LessonRoute {
+    deps.onProgressChanged();
     dispatch({ type: 'attemptCleared' });
-    await loadContent();
-    return start();
+    return 'start';
   }
 
   async function rememberUnknown(attemptId: string, idempotencyKey: string | null): Promise<void> {
@@ -457,6 +477,5 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
     continueAfterFeedback,
     complete,
     reconcileCompletion,
-    retry,
   };
 }

@@ -4,14 +4,15 @@
  * `06_ARCHITECTURE.md` section 8.1: the reducer "must not contain a function that
  * decides correctness ... or decides completion. It holds what the server returned."
  * These tests pin that down: selection is local and never submits, the result stored
- * is exactly the server's, and "what comes next" is read from the server's flags.
+ * is exactly the server's, and "what comes next" — including a missed question coming
+ * back (`DQ-DEC-015`) — is read from the server's `next` item and flags.
  *
  * Proves isolated logic only (`11_TEST_STRATEGY.md` section 2).
  */
 
 import {
   createLessonStore,
-  firstUnansweredIndex,
+  indexOfNext,
   initialLessonState,
   lessonReducer,
   nextAfterFeedback,
@@ -44,8 +45,12 @@ const SNAPSHOT: AttemptSnapshot = {
   totalQuestions: 3,
   correctAnswers: 0,
   answeredQuestionIds: [],
+  next: { questionId: 'q1', round: 1 },
   resumed: false,
+  energy: null,
 };
+
+const ENERGY = { balance: 24, max: 25, nextRefillAt: null, serverNow: '2026-10-01T12:00:00Z' };
 
 function result(overrides: Partial<AnswerResult> = {}): AnswerResult {
   return {
@@ -57,6 +62,9 @@ function result(overrides: Partial<AnswerResult> = {}): AnswerResult {
     isFinalQuestion: false,
     alreadyAccepted: false,
     correctOptionIndex: null,
+    round: 1,
+    next: { questionId: 'q2', round: 1 },
+    energy: ENERGY,
     ...overrides,
   };
 }
@@ -148,37 +156,81 @@ describe('the server decides; the reducer records (06_ARCHITECTURE.md section 8.
     );
   });
 
-  it('advances to the next question the server has no answer for', () => {
+  it('advances to the item the server names next', () => {
     let state = lessonReducer(withAttempt(), { type: 'answerAccepted', questionId: 'q1', result: result() });
     state = lessonReducer(state, { type: 'advanced' });
     expect(state.currentQuestionIndex).toBe(1);
+    expect(state.currentRound).toBe(1);
     expect(state.answeredQuestionIds).toEqual(['q1']);
     expect(state.selectedOptionIndex).toBeNull();
     expect(state.lastResult).toBeNull();
   });
 
-  it('resumes an attempt at the first question the server has not recorded (DQ-STATE-167)', () => {
+  it('a missed question comes back when the server names it, at its next round (DQ-STATE-198)', () => {
+    let state = lessonReducer(withAttempt(), {
+      type: 'answerAccepted',
+      questionId: 'q3',
+      result: result({ isCorrect: false, correctAnswers: 2, next: { questionId: 'q1', round: 2 } }),
+    });
+    state = lessonReducer(state, { type: 'advanced' });
+    expect(state.currentQuestionIndex).toBe(0);
+    expect(state.currentRound).toBe(2);
+    expect(state.correctAnswers).toBe(2);
+  });
+
+  it('a wrong answer is not an ending: the server flag alone could end a pre-energy attempt', () => {
+    const state = lessonReducer(withAttempt(), {
+      type: 'answerAccepted',
+      questionId: 'q1',
+      result: result({ isCorrect: false, correctAnswers: 0 }),
+    });
+    expect(nextAfterFeedback(state)).toBe('next');
+  });
+
+  it('resumes an attempt at the next item the server names (DQ-STATE-167)', () => {
     const loaded = lessonReducer(initialLessonState, { type: 'contentLoaded', content: CONTENT });
     const state = lessonReducer(loaded, {
       type: 'attemptEstablished',
-      snapshot: { ...SNAPSHOT, resumed: true, answeredQuestionIds: ['q1', 'q2'], correctAnswers: 2 },
+      snapshot: {
+        ...SNAPSHOT,
+        resumed: true,
+        answeredQuestionIds: ['q1', 'q2', 'q3'],
+        correctAnswers: 2,
+        next: { questionId: 'q2', round: 2 },
+      },
+    });
+    expect(state.currentQuestionIndex).toBe(1);
+    expect(state.currentRound).toBe(2);
+    expect(state.resumed).toBe(true);
+    expect(indexOfNext(CONTENT, null)).toBe(3);
+  });
+
+  it('follows the server when its queue has moved on (another device)', () => {
+    const state = lessonReducer(lessonReducer(withAttempt(), { type: 'optionSelected', index: 1 }), {
+      type: 'queueResynced',
+      queue: { next: { questionId: 'q3', round: 1 }, correctAnswers: 2, answeredQuestionIds: ['q1', 'q2'] },
     });
     expect(state.currentQuestionIndex).toBe(2);
-    expect(state.resumed).toBe(true);
-    expect(firstUnansweredIndex(CONTENT, ['q1', 'q2', 'q3'])).toBe(3);
+    expect(state.selectedOptionIndex).toBeNull();
+    expect(state.correctAnswers).toBe(2);
+  });
+
+  it('keeps the selection when an answer is refused at 0 energy (DQ-STATE-196)', () => {
+    let state = lessonReducer(withAttempt(), { type: 'optionSelected', index: 2 });
+    state = lessonReducer(state, { type: 'submitRequested' });
+    state = lessonReducer(state, { type: 'submitFailed', error: errorFor('ALLOWANCE_EXHAUSTED') });
+    expect(state.selectedOptionIndex).toBe(2);
+    expect(state.currentQuestionIndex).toBe(0);
   });
 });
 
-describe('retry and completion bookkeeping', () => {
-  it('a retry clears the old attempt but keeps the ended result on screen until the new one exists', () => {
-    let state = lessonReducer(withAttempt(), { type: 'attemptEnded', correctAnswers: 1, totalQuestions: 3 });
-    state = lessonReducer(state, { type: 'attemptCleared' });
+describe('completion bookkeeping', () => {
+  it('an attempt ended under DQ-DEC-001 is cleared; starting again begins a new one', () => {
+    let state = lessonReducer(withAttempt(), { type: 'attemptCleared' });
     expect(state.attempt).toBeNull();
-    expect(state.ended).toEqual({ correctAnswers: 1, totalQuestions: 3 });
     expect(state.content).toBe(CONTENT);
 
     state = lessonReducer(state, { type: 'attemptEstablished', snapshot: { ...SNAPSHOT, attemptId: 'attempt-2' } });
-    expect(state.ended).toBeNull();
     expect(state.attempt?.attemptId).toBe('attempt-2');
     expect(state.currentQuestionIndex).toBe(0);
   });

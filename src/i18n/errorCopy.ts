@@ -53,8 +53,9 @@ const CODE_TO_COPY: Record<AppErrorCode, CopyKey> = {
   // Reconciled by the lesson controller and never shown as a failure (`06` section
   // 10.3 rule 5); mapped so the record stays exhaustive.
   ATTEMPT_ALREADY_COMPLETED: 'state.094.genericError',
-  // Unreachable in Slice 01: there is no allowance (`DQ-DEC-006`).
-  ALLOWANCE_EXHAUSTED: 'state.094.genericError',
+  // `DQ-DEC-015`: refused at 0 energy (`DQ-STATE-196`). The lesson surfaces show the
+  // energy notice with the time to the next unit; this keeps the record exhaustive.
+  ALLOWANCE_EXHAUSTED: 'energy.outTitle',
 };
 
 export function copyKeyForErrorCode(code: AppErrorCode): CopyKey {
@@ -84,6 +85,8 @@ export function lessonCopyKeyForErrorCode(
  */
 export function statusToneForErrorCode(code: AppErrorCode): StatusTone {
   if (code === 'TIMEOUT_OUTCOME_UNKNOWN') return 'uncertain';
+  // Running out of energy is not a failure, and is never styled as one (`DQ-DEC-015`).
+  if (code === 'ALLOWANCE_EXHAUSTED') return 'info';
   if (code === 'OFFLINE' || code === 'NETWORK_UNAVAILABLE') return 'offline';
   return 'error';
 }

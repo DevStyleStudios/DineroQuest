@@ -41,7 +41,6 @@ const mockActions = {
   continueAfterFeedback: jest.fn(async () => null),
   complete: jest.fn(async () => null),
   reconcileCompletion: jest.fn(async () => null),
-  retry: jest.fn(async () => null),
 };
 
 jest.mock('expo-router', () => ({
@@ -60,8 +59,25 @@ jest.mock('@/i18n/LanguageProvider', () => ({
 }));
 
 jest.mock('@/features/attempt/LessonSessionProvider', () => ({
-  useLessonSession: () => ({ lessonId: 'budgeting-101', state: mockLessonState, actions: mockActions }),
+  useLessonSession: () => ({ lessonId: 'budgeting-101', userId: 'user-a', state: mockLessonState, actions: mockActions }),
 }));
+
+type MockEnergy = {
+  energy: { balance: number; max: number; nextRefillAt: string | null; serverNow: string } | null;
+  blocked: boolean;
+  minutesToNext: number | null;
+  refilled: boolean;
+  refresh: jest.Mock;
+};
+const FULL_ENERGY: MockEnergy = {
+  energy: { balance: 25, max: 25, nextRefillAt: null, serverNow: '2026-10-01T12:00:00Z' },
+  blocked: false,
+  minutesToNext: null,
+  refilled: false,
+  refresh: jest.fn(),
+};
+let mockEnergy: MockEnergy = FULL_ENERGY;
+jest.mock('@/hooks/useEnergy', () => ({ useEnergy: () => mockEnergy }));
 
 let mockPending = { status: 'clear' as 'checking' | 'clear' | 'unresolved', reconnecting: false, recheck: jest.fn() };
 let mockPath: {
@@ -80,7 +96,6 @@ jest.mock('@/features/learning/useLearningPath', () => ({ useLearningPath: () =>
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const LessonQuestionScreen = require('../../app/lesson/[id]/question').default as () => ReactElement;
-const AttemptEndedScreen = require('../../app/lesson/[id]/attempt-ended').default as () => ReactElement;
 const LessonCompleteScreen = require('../../app/lesson/[id]/complete').default as () => ReactElement;
 const ReconcileScreen = require('../../app/lesson/[id]/reconcile').default as () => ReactElement;
 const LessonStartScreen = require('../../app/lesson/[id]/index').default as () => ReactElement;
@@ -135,6 +150,7 @@ const ACTIVE: LessonState = {
 
 beforeEach(() => {
   mockOffline = false;
+  mockEnergy = FULL_ENERGY;
   mockLessonState = initialLessonState;
   mockPending = { status: 'clear', reconnecting: false, recheck: jest.fn() };
   mockPath = { data: null, error: null, isLoading: true, isRefreshing: false, refresh: jest.fn() };
@@ -165,6 +181,9 @@ describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
         isFinalQuestion: false,
         alreadyAccepted: false,
         correctOptionIndex: 0,
+        round: 1,
+        next: { questionId: 'q2', round: 1 },
+        energy: { balance: 24, max: 25, nextRefillAt: null, serverNow: '2026-10-01T12:00:00Z' },
       },
     };
     await view.rerender();
@@ -240,43 +259,97 @@ describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// DQ-SCR-015 — attempt ended
+// Energy (DQ-DEC-015) — DQ-STATE-195 to 199
 // ---------------------------------------------------------------------------
 
-describe('attempt ended (DQ-SCR-015)', () => {
-  it('announces the title and the score, and moves focus to the title (DQ-STATE-186)', async () => {
-    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 1, totalQuestions: 3 } };
-    await show(AttemptEndedScreen);
-    expect(announced).toHaveBeenCalledWith(`${en('scr015.title')}. You answered 1 of 3 questions correctly.`);
-    expect(focusEvents).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('header')).toBeTruthy();
+const OUT_OF_ENERGY: MockEnergy = {
+  energy: { balance: 0, max: 25, nextRefillAt: '2026-10-01T12:30:00Z', serverNow: '2026-10-01T12:00:00Z' },
+  blocked: true,
+  minutesToNext: 12,
+  refilled: false,
+  refresh: jest.fn(),
+};
+
+describe('energy (DQ-DEC-015)', () => {
+  it('shows the server balance as "Energy: n of 25" on the question and the lesson start (DQ-STATE-195)', async () => {
+    mockEnergy = { ...FULL_ENERGY, energy: { balance: 17, max: 25, nextRefillAt: null, serverNow: '2026-10-01T12:00:00Z' } };
+    mockLessonState = ACTIVE;
+    await show(LessonQuestionScreen);
+    expect(screen.getByLabelText('Energy: 17 of 25')).toBeTruthy();
+
+    await show(LessonStartScreen);
+    expect(screen.getAllByLabelText('Energy: 17 of 25').length).toBeGreaterThan(0);
   });
 
-  it('with one or more correct, the score and the "start again" body are both shown', async () => {
-    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 2, totalQuestions: 3 } };
-    await show(AttemptEndedScreen);
-    expect(screen.getByTestId('ended-score').props.children).toBe('You answered 2 of 3 questions correctly.');
-    expect(screen.getByText(en('scr015.body'))).toBeTruthy();
+  it('when energy is unknown, shows no balance and claims no block (DQ-STATE-199)', async () => {
+    mockEnergy = { ...FULL_ENERGY, energy: null };
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await show(LessonQuestionScreen);
+    expect(screen.queryByTestId('question-energy')).toBeNull();
+    expect(screen.queryByTestId('question-out-of-energy')).toBeNull();
+    await fireEvent.press(screen.getByTestId('question-submit'));
+    expect(mockActions.submit).toHaveBeenCalledTimes(1);
   });
 
-  it('with zero correct, the body is dropped so "try again" is said once, by the score line', async () => {
-    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 0, totalQuestions: 3 } };
-    await show(AttemptEndedScreen);
-    expect(screen.getByTestId('ended-score').props.children).toBe(en('scr015.scoreZero'));
-    expect(screen.queryByTestId('ended-body')).toBeNull();
-    expect(screen.queryByText(en('scr015.body'))).toBeNull();
-    expect(screen.getByTestId('ended-retry')).toBeTruthy();
-    expect(screen.getByTestId('ended-path')).toBeTruthy();
+  it('at 0, keeps the choice, makes Check unavailable with its reason, and gives the minutes to the next unit (DQ-STATE-196)', async () => {
+    mockEnergy = OUT_OF_ENERGY;
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await show(LessonQuestionScreen);
+    const submit = screen.getByTestId('question-submit');
+    expect(submit.props.accessibilityHint).toBe(en('energy.outTitle'));
+    await fireEvent.press(submit);
+    expect(mockActions.submit).not.toHaveBeenCalled();
+    expect(screen.getByText(en('energy.outBody'))).toBeTruthy();
+    expect(screen.getByTestId('question-out-of-energy-next').props.children).toBe('Next energy in 12 min');
+    expect(screen.getByTestId('question-selected')).toBeTruthy();
+    // Announced once, without the minutes, which would otherwise repeat every minute.
+    expect(announced).toHaveBeenCalledWith(`${en('energy.outTitle')}. ${en('energy.outBody')}`);
   });
 
-  it('offline, retry is unavailable with its reason, and nothing is started (DQ-STATE-108)', async () => {
-    mockOffline = true;
-    mockLessonState = { ...ACTIVE, ended: { correctAnswers: 0, totalQuestions: 3 } };
-    await show(AttemptEndedScreen);
-    const retry = screen.getByTestId('ended-retry');
-    expect(retry.props.accessibilityHint).toBe(en('state.108.offlineLesson'));
-    await fireEvent.press(retry);
-    expect(mockActions.retry).not.toHaveBeenCalled();
+  it('a refusal at 0 is never shown as an error', async () => {
+    mockEnergy = OUT_OF_ENERGY;
+    mockLessonState = {
+      ...ACTIVE,
+      selectedOptionIndex: 1,
+      submission: 'failed',
+      submissionError: { code: 'ALLOWANCE_EXHAUSTED', correlationId: 'c', retryable: false, outcomeKnown: true },
+    };
+    await show(LessonQuestionScreen);
+    expect(screen.queryByTestId('question-failed')).toBeNull();
+    expect(screen.getByTestId('question-out-of-energy')).toBeTruthy();
+  });
+
+  it('says so when energy is back, and Check works again at the same question (DQ-STATE-197)', async () => {
+    mockEnergy = { ...FULL_ENERGY, energy: { balance: 1, max: 25, nextRefillAt: '2026-10-01T13:00:00Z', serverNow: '2026-10-01T12:31:00Z' }, refilled: true };
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+    await show(LessonQuestionScreen);
+    expect(screen.getByText(en('energy.refilled'))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('question-submit'));
+    expect(mockActions.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks a missed question that comes back, as part of its prompt (DQ-STATE-198)', async () => {
+    mockLessonState = { ...ACTIVE, currentQuestionIndex: 0, currentRound: 2, correctAnswers: 2 };
+    await show(LessonQuestionScreen);
+    expect(screen.getByTestId('question-reasked').props.children).toBe(en('scr011.reasked'));
+  });
+
+  it('the lesson start states the energy rule and, at 0 after a refusal, cannot start (DQ-STATE-196)', async () => {
+    mockEnergy = OUT_OF_ENERGY;
+    mockLessonState = {
+      ...ACTIVE,
+      attempt: null,
+      startStatus: 'failed',
+      startError: { code: 'ALLOWANCE_EXHAUSTED', correlationId: 'c', retryable: false, outcomeKnown: true },
+    };
+    await show(LessonStartScreen);
+    expect(screen.getByText(en('scr010.rule'))).toBeTruthy();
+    expect(screen.getByTestId('lesson-start-out-of-energy')).toBeTruthy();
+    expect(screen.queryByTestId('lesson-start-failed')).toBeNull();
+    const start = screen.getByTestId('lesson-start');
+    expect(start.props.accessibilityHint).toBe(en('energy.outTitle'));
+    await fireEvent.press(start);
+    expect(mockActions.start).not.toHaveBeenCalled();
   });
 });
 

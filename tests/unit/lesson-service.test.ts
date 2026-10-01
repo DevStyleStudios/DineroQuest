@@ -14,7 +14,14 @@
  * Proves isolated logic only (`11_TEST_STRATEGY.md` section 2).
  */
 
-import { completeLessonAttempt, getAttemptStatus, getLessonContent, submitAnswer } from '@/services/lessons';
+import {
+  completeLessonAttempt,
+  getAttemptStatus,
+  getEnergy,
+  getLessonContent,
+  startLessonAttempt,
+  submitAnswer,
+} from '@/services/lessons';
 
 jest.mock('@/services/supabaseClient', () => ({ getSupabaseClient: jest.fn() }));
 
@@ -35,7 +42,7 @@ const TRANSPORT_FAILURE = {
 describe('transport failures (postgrest-js returns them as values)', () => {
   it('reports a lost answer reply as an UNKNOWN outcome, never as a definite failure', async () => {
     clientModule.getSupabaseClient.mockReturnValue(clientReturning(TRANSPORT_FAILURE));
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.code).toBe('TIMEOUT_OUTCOME_UNKNOWN');
@@ -61,7 +68,7 @@ describe('transport failures (postgrest-js returns them as values)', () => {
     clientModule.getSupabaseClient.mockReturnValue(
       clientReturning({ data: null, error: { message: 'denied', details: '', hint: '', code: '42501' } }),
     );
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(!result.ok && result.error.code).toBe('PERMISSION_DENIED');
     expect(!result.ok && result.error.outcomeKnown).toBe(true);
   });
@@ -72,7 +79,7 @@ describe('status discriminants', () => {
     clientModule.getSupabaseClient.mockReturnValue(
       clientReturning({ data: { status: 'attempt_already_ended' }, error: null }),
     );
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(!result.ok && result.error.code).toBe('ATTEMPT_ALREADY_COMPLETED');
   });
 
@@ -92,7 +99,7 @@ describe('status discriminants', () => {
     clientModule.getSupabaseClient.mockReturnValue(
       clientReturning({ data: { status: 'ok', is_correct: 'yes' }, error: null }),
     );
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(!result.ok && result.error.code).toBe('UNKNOWN');
   });
 });
@@ -128,6 +135,73 @@ describe('the answer key never passes through the client (07 section 7.2)', () =
   });
 });
 
+const ENERGY = { balance: 22, max: 25, next_refill_at: '2026-10-01T12:30:00Z', server_now: '2026-10-01T12:05:00Z' };
+
+describe('energy and the server queue (DQ-DEC-015)', () => {
+  it('reads energy as the server settled it', async () => {
+    clientModule.getSupabaseClient.mockReturnValue(clientReturning({ data: { status: 'ok', energy: ENERGY }, error: null }));
+    const result = await getEnergy();
+    expect(result).toEqual({
+      ok: true,
+      data: { balance: 22, max: 25, nextRefillAt: '2026-10-01T12:30:00Z', serverNow: '2026-10-01T12:05:00Z' },
+    });
+  });
+
+  it('maps a start refused at 0 energy to ALLOWANCE_EXHAUSTED, a known outcome', async () => {
+    clientModule.getSupabaseClient.mockReturnValue(
+      clientReturning({ data: { status: 'out_of_energy', energy: { ...ENERGY, balance: 0 } }, error: null }),
+    );
+    const result = await startLessonAttempt('l', 'es');
+    expect(!result.ok && result.error.code).toBe('ALLOWANCE_EXHAUSTED');
+    expect(!result.ok && result.error.outcomeKnown).toBe(true);
+  });
+
+  it('maps an answer refused at 0 energy to ALLOWANCE_EXHAUSTED', async () => {
+    clientModule.getSupabaseClient.mockReturnValue(
+      clientReturning({ data: { status: 'out_of_energy', energy: { ...ENERGY, balance: 0 } }, error: null }),
+    );
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 2 });
+    expect(!result.ok && result.error.code).toBe('ALLOWANCE_EXHAUSTED');
+  });
+
+  it('maps an answer to something other than the next item to a reconcilable refusal', async () => {
+    clientModule.getSupabaseClient.mockReturnValue(
+      clientReturning({ data: { status: 'question_not_expected', next: { question_id: 'q1', round: 2 } }, error: null }),
+    );
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
+    expect(!result.ok && result.error.detail).toMatch(/:question_not_expected$/);
+  });
+
+  it('sends the round and returns the next item and energy', async () => {
+    const client = clientReturning({
+      data: {
+        status: 'ok',
+        is_correct: false,
+        explanation: 'e',
+        attempt_ended: false,
+        correct_answers: 1,
+        total_questions: 3,
+        is_final_question: false,
+        correct_option_index: 0,
+        round: 2,
+        next: { question_id: 'q3', round: 2 },
+        energy: ENERGY,
+      },
+      error: null,
+    });
+    clientModule.getSupabaseClient.mockReturnValue(client);
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q1', selectedOptionIndex: 1, round: 2 });
+    expect(client.rpc).toHaveBeenCalledWith('submit_answer', {
+      p_attempt_id: 'a',
+      p_question_id: 'q1',
+      p_selected_option_index: 1,
+      p_round: 2,
+    });
+    expect(result.ok && result.data.next).toEqual({ questionId: 'q3', round: 2 });
+    expect(result.ok && result.data.energy.balance).toBe(22);
+  });
+});
+
 describe('the correct option after an answer is recorded (DQ-DEC-013)', () => {
   const answered = {
     is_correct: false,
@@ -136,6 +210,9 @@ describe('the correct option after an answer is recorded (DQ-DEC-013)', () => {
     correct_answers: 0,
     total_questions: 3,
     is_final_question: false,
+    round: 1,
+    next: { question_id: 'q2', round: 1 },
+    energy: ENERGY,
   };
 
   it.each([
@@ -145,7 +222,7 @@ describe('the correct option after an answer is recorded (DQ-DEC-013)', () => {
     clientModule.getSupabaseClient.mockReturnValue(
       clientReturning({ data: { status, ...answered, correct_option_index: index }, error: null }),
     );
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.correctOptionIndex).toBe(index);
@@ -153,7 +230,7 @@ describe('the correct option after an answer is recorded (DQ-DEC-013)', () => {
 
   it('a result without the field still parses, with no index', async () => {
     clientModule.getSupabaseClient.mockReturnValue(clientReturning({ data: { status: 'ok', ...answered }, error: null }));
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.correctOptionIndex).toBeNull();
@@ -163,7 +240,7 @@ describe('the correct option after an answer is recorded (DQ-DEC-013)', () => {
     clientModule.getSupabaseClient.mockReturnValue(
       clientReturning({ data: { status: 'ok', ...answered, correct_option_index: -1 }, error: null }),
     );
-    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1, round: 1 });
     expect(result.ok).toBe(false);
   });
 });
