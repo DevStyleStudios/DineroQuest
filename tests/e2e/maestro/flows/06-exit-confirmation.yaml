@@ -1,15 +1,11 @@
 # Flow 6 — exit confirmation after meaningful interaction, and resuming.
-# Continues from flow 5: on the feedback for question 1 of a new attempt.
+# Continues from flow 5: on question 2, after a wrong answer to question 1.
 # DQ-FLOW-012; DQ-SCR-013; DQ-STATE-176, 058, 167.
 appId: host.exp.exponent
 name: 06 exit confirmation
 tags:
   - core
 ---
-- runFlow:
-    file: ../subflows/tap.yaml
-    env:
-      TARGET: question-continue
 - extendedWaitUntil:
     visible: ".*2.*3.*"
     timeout: 20000

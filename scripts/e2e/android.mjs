@@ -14,7 +14,10 @@
  *      and one combination), applies the condition over `adb`, runs the flows in
  *      `tests/e2e/maestro/flows/`, optionally runs the accessibility tour with a view
  *      hierarchy check after every step, and restores the device settings.
- *   3. Cross-checks the database for the uncertain-outcome and two-account flows.
+ *   3. Cross-checks the database for the uncertain-outcome, two-account, and re-ask
+ *      flows. One write: before flow 11 it sets the scratch account B's energy to 0
+ *      with the next unit due in three minutes (`DQ-DEC-015` test plan); it never
+ *      touches any other account.
  *   4. Deletes every scratch account (`e2e%@example.test`) and asserts that the
  *      number of other accounts — the owner's — did not change. `supabase db reset`
  *      is never used.
@@ -159,8 +162,9 @@ const CONDITIONS = {
   },
 };
 
-const FULL_FLOWS = ['01', '02', '04', '03', '05', '06', '07', '08', '09'];
-const CORE_FLOWS = ['02', '04', '05', '06', '07'];
+// Flows 10 and 11 follow flow 9 because flow 9 checks that account B has not completed.
+const FULL_FLOWS = ['01', '02', '04', '03', '05', '06', '07', '08', '09', '10', '11'];
+const CORE_FLOWS = ['02', '04', '05', '06', '07', '10', '11'];
 
 const selectedConditions = (option('conditions') ?? (MATRIX ? Object.keys(CONDITIONS).join(',') : 'baseline-es')).split(',');
 const flowFilter = option('flows')?.split(',') ?? null;
@@ -201,8 +205,10 @@ function copyEnv(lang) {
     T_NO_SELECTION: 'state.043.noSelection',
     T_CORRECT: 'scr012.correct',
     T_INCORRECT: 'scr012.incorrect',
-    T_ENDED_TITLE: 'scr015.title',
-    T_SCORE_ZERO: 'scr015.scoreZero',
+    T_RULE: 'scr010.rule',
+    T_REASKED: 'scr011.reasked',
+    T_OUT_TITLE: 'energy.outTitle',
+    T_REFILLED: 'energy.refilled',
     T_COMPLETE_TITLE: 'scr014.title',
     T_EXIT_TITLE: 'scr013.title',
     T_OFFLINE_LESSON: 'state.108.offlineLesson',
@@ -344,11 +350,29 @@ const ENGLISH_ONLY = new Set(
     .filter((text) => text !== 'English'),
 );
 
+/**
+ * `uiautomator dump` is occasionally killed on the emulator (exit 137), and the adb
+ * daemon occasionally stops answering; both aborted whole matrix runs on 2026-10-01
+ * (`DQ-AI-016`/`017`). That is tooling, not the app, so the dump is tried three times,
+ * restarting the adb server between tries. A screen whose dump still fails throws as
+ * before.
+ */
 function dumpHierarchy() {
-  // A plain `uiautomator dump` path argument; the Git-Bash path rewrite does not
-  // apply because arguments are passed without a shell.
-  adb('shell', 'uiautomator', 'dump', '/sdcard/dq-e2e-ui.xml');
-  return adb('shell', 'cat', '/sdcard/dq-e2e-ui.xml');
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      // A plain `uiautomator dump` path argument; the Git-Bash path rewrite does not
+      // apply because arguments are passed without a shell.
+      adb('shell', 'uiautomator', 'dump', '/sdcard/dq-e2e-ui.xml');
+      return adb('shell', 'cat', '/sdcard/dq-e2e-ui.xml');
+    } catch (error) {
+      lastError = error;
+      spawnSync(ADB, ['start-server']);
+      spawnSync(ADB, ['wait-for-device']);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+    }
+  }
+  throw lastError;
 }
 
 function parseNodes(xml) {
@@ -437,7 +461,9 @@ function checkScreen(screenName, xml, { density, width, height, lang }) {
   const nonColour = {
     'feedback-incorrect': () => texts.includes(resolveCopy(lang, 'scr012.incorrect')) && texts.includes('✗'),
     'feedback-correct': () => texts.includes(resolveCopy(lang, 'scr012.correct')) && texts.includes('✓'),
-    'attempt-ended': () => texts.includes(resolveCopy(lang, 'scr015.title')),
+    // DQ-STATE-198: a re-asked question says so in words, not only by its position.
+    reasked: () =>
+      nodes.some((node) => `${node.text ?? ''} ${node['content-desc'] ?? ''}`.includes(resolveCopy(lang, 'scr011.reasked'))),
     complete: () => texts.includes(resolveCopy(lang, 'scr014.title')) && texts.includes('✓'),
   };
   const key = Object.keys(nonColour).find((name) => screenName.replace(/^\d+-/, '') === name);
@@ -575,9 +601,10 @@ function runTour(conditionName, condition, runDir, accounts) {
 
 function duplicateAnswers(email) {
   return Number(
-    sql(`select count(*) from (select a.attempt_id, a.question_id from public.attempt_answers a
+    // DQ-DEC-015: a question may be answered more than once, once per round.
+    sql(`select count(*) from (select a.attempt_id, a.question_id, a.round from public.attempt_answers a
       join public.lesson_attempts t on t.id = a.attempt_id join auth.users u on u.id = t.user_id
-      where u.email = ${sqlLiteral(email)} group by 1, 2 having count(*) > 1) d`),
+      where u.email = ${sqlLiteral(email)} group by 1, 2, 3 having count(*) > 1) d`),
   );
 }
 
@@ -586,6 +613,22 @@ function answersFor(email) {
     sql(`select count(*) from public.attempt_answers a join public.lesson_attempts t on t.id = a.attempt_id
       join auth.users u on u.id = t.user_id where u.email = ${sqlLiteral(email)}`),
   );
+}
+
+function attemptsFor(email) {
+  return Number(
+    sql(`select count(*) from public.lesson_attempts t join auth.users u on u.id = t.user_id
+      where u.email = ${sqlLiteral(email)} and t.lesson_id = ${sqlLiteral(LESSON_ID)}`),
+  );
+}
+
+/** The one write: a scratch account out of energy, next unit due in three minutes. */
+function emptyEnergy(email) {
+  if (!email.startsWith('e2e+') || !email.endsWith('@example.test')) throw new Error('emptyEnergy: scratch accounts only');
+  sql(`insert into public.learner_energy (user_id, balance, computed_at)
+    select u.id, 0, now() - interval '27 minutes' from auth.users u where u.email = ${sqlLiteral(email)}
+    on conflict (user_id) do update set balance = 0, computed_at = excluded.computed_at`);
+  return sql(`select e.balance from public.learner_energy e join auth.users u on u.id = e.user_id where u.email = ${sqlLiteral(email)}`);
 }
 
 function completionFor(email) {
@@ -730,7 +773,7 @@ try {
     for (const flow of flowsFor(conditionName)) {
       const baseEnv = { APP_URL, LANG: condition.lang, PASSWORD: password, ...copyEnv(condition.lang) };
       const flowEnv =
-        flow === '05' || flow === '06' || flow === '07' || flow === '08'
+        flow === '05' || flow === '06' || flow === '07' || flow === '08' || flow === '10' || flow === '11'
           ? { ...baseEnv, NAME: 'E2E B', EMAIL: accounts.b }
           : flow === '09'
             ? { ...baseEnv, EMAIL_A: accounts.a, EMAIL_B: accounts.b }
@@ -784,11 +827,38 @@ try {
         continue;
       }
 
+      if (flow === '11') {
+        const set = emptyEnergy(accounts.b);
+        manifest.checks.push({
+          condition: conditionName,
+          check: 'flow 11 setup: account B energy set to 0 by SQL (scratch account only)',
+          passed: set === '0',
+          detail: `balance ${set}`,
+        });
+        if (set !== '0') exitCode = 1;
+      }
+
       const outDir = join(runDir, conditionName, `flow-${flow}`);
       const result = runMaestro(join('flows', files[0]), flowEnv, outDir);
       record.flows.push({ flow, ...result, screenshots: screenshotsUnder(outDir) });
       console.log(`  ${flow} ${result.passed ? 'PASS' : 'FAIL'}${result.failure ? ` — ${result.failure}` : ''}`);
       if (!result.passed) exitCode = 1;
+
+      if (flow === '10') {
+        // DQ-DEC-015: the missed question was answered again in the SAME attempt, and
+        // each (question, round) was recorded once.
+        const completed = completionFor(accounts.b);
+        const attempts = attemptsFor(accounts.b);
+        const duplicates = duplicateAnswers(accounts.b);
+        const ok = completed && attempts === 1 && duplicates === 0;
+        manifest.checks.push({
+          condition: conditionName,
+          check: 're-ask: B completed in one attempt; each (question, round) recorded once',
+          passed: ok,
+          detail: `completed=${completed}; attempts=${attempts}; duplicate (attempt, question, round): ${duplicates}`,
+        });
+        if (!ok) exitCode = 1;
+      }
 
       if (flow === '09') {
         const aCompleted = completionFor(accounts.a);

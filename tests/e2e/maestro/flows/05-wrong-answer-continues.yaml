@@ -1,0 +1,75 @@
+# Flow 5 — a wrong answer -> respectful feedback, the explanation, and the correct
+# option shown -> the lesson continues at the next question; nothing ends, nothing
+# restarts. A fresh account ${EMAIL} is used. Flows 6-8 continue from question 2.
+# DQ-DEC-015 (supersedes DQ-DEC-001); DQ-DEC-013; DQ-FLOW-011; DQ-SCR-010-012;
+# DQ-CAP-018, 026; DQ-STATE-156, 195.
+appId: host.exp.exponent
+name: 05 wrong answer continues
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow: ../subflows/register.yaml
+# A new account starts with full energy, shown on the path (DQ-STATE-195).
+- assertVisible:
+    id: path-energy
+- assertNotVisible:
+    id: path-out-of-energy
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- extendedWaitUntil:
+    visible:
+      id: lesson-start
+    timeout: 30000
+# The energy rule is stated before it matters (DQ-CAP-030, DQ-DEC-015).
+- assertVisible: ${MAESTRO_T_RULE}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+- assertVisible:
+    id: question-energy
+# Question 1, wrong option 0.
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "0"
+# Non-colour feedback: a text heading, and an explanation (DQ-STATE-156, 191).
+- assertVisible: ${MAESTRO_T_INCORRECT}
+- assertVisible:
+    id: question-result
+- assertVisible:
+    id: question-feedback-panel
+- takeScreenshot: 05-1-incorrect
+# The options are locked, and the correct option is revealed (DQ-DEC-013).
+- scrollUntilVisible:
+    element:
+      id: question-option-0
+    direction: UP
+    timeout: 20000
+- assertVisible:
+    id: question-option-0
+    enabled: false
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+# The attempt goes on: question 2 of 3, nothing selected, not a re-ask.
+- extendedWaitUntil:
+    visible: ".*2.*3.*"
+    timeout: 30000
+- assertVisible:
+    id: question-submit
+    enabled: false
+- assertNotVisible:
+    id: question-reasked
+- assertNotVisible:
+    id: question-out-of-energy
+- takeScreenshot: 05-2-next-question

@@ -3,18 +3,18 @@
 appId: host.exp.exponent
 name: tour 14-feedback-correct
 ---
+# DQ-DEC-015: after the wrong answer in step 12 the lesson goes on to question 2.
 - runFlow:
     file: ../subflows/tap.yaml
     env:
-      TARGET: ended-retry
+      TARGET: question-continue
 - extendedWaitUntil:
-    visible:
-      id: question-prompt
+    visible: ".*2.*3.*"
     timeout: 30000
 - runFlow:
     file: ../subflows/tap.yaml
     env:
-      TARGET: question-option-1
+      TARGET: question-option-2
 - runFlow:
     file: ../subflows/tap.yaml
     env:

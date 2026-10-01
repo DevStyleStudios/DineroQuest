@@ -1,0 +1,15 @@
+# Accessibility tour, step 13-next-question: the lesson goes on after a mistake (DQ-DEC-015)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 13-next-question
+---
+# The result of step 12 is on screen; continuing goes to question 2, with energy shown.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible: ".*2.*3.*"
+    timeout: 30000
+- assertVisible:
+    id: question-energy

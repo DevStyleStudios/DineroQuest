@@ -1,0 +1,62 @@
+# Flow 11 — out of energy, then energy back. Before this flow the runner sets
+# ${EMAIL}'s energy to 0 with the next unit due in about three minutes, by SQL, as it
+# already reads the database for its cross-checks. The flow never sets energy itself.
+# The path and the lesson show the block with the minutes to the next unit; starting
+# is refused and then unavailable; when the server refills, the lesson says energy is
+# back and starting works.
+# DQ-DEC-015; DQ-FLOW-009; DQ-SCR-009, 010; DQ-CAP-026, 027; DQ-STATE-195, 196, 197.
+appId: host.exp.exponent
+name: 11 out of energy
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow: ../subflows/sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: path-out-of-energy
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_OUT_TITLE}
+- assertVisible:
+    id: path-out-of-energy-next
+- takeScreenshot: 11-1-path-out-of-energy
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- extendedWaitUntil:
+    visible:
+      id: lesson-start-out-of-energy
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+# Refused by the server: no question, and starting is now unavailable with its reason.
+- assertNotVisible:
+    id: question-prompt
+- assertVisible:
+    id: lesson-start
+    enabled: false
+- assertNotVisible:
+    id: lesson-start-failed
+- takeScreenshot: 11-2-lesson-out-of-energy
+# The server refills on its own clock; the screen reads it again when the unit is due.
+- extendedWaitUntil:
+    visible:
+      id: lesson-start-energy-refilled
+    timeout: 240000
+- assertVisible: ${MAESTRO_T_REFILLED}
+- assertVisible:
+    id: lesson-start
+    enabled: true
+- takeScreenshot: 11-3-energy-back
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
