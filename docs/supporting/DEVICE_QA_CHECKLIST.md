@@ -1,6 +1,6 @@
 # Device QA Checklist
 
-**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run.
+**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run. Re-run at `53cc818`/`7c10686` after the Step 7 lesson-flow changes (`DQ-AI-015`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-015.md`): every automated step passed, and Part 7 is filled from those runs.
 **Scope:** Controlled Slice 01 only (`CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md` section 7, "Device/simulator evidence").
 **Prepared by:** Claude Code, `DQ-AI-012` (Slice 01 Step 6). Claude Code wrote the script; it cannot run it or record a result (`11_TEST_STRATEGY.md` section 3.2 rule 6).
 
@@ -89,17 +89,17 @@ Start fresh: delete Expo Go from the iPhone (press and hold › Remove App › D
 | 1.10 | Tap **Actualizar**. | "Actualizando…" appears, then "Tu camino está al día." (`DQ-STATE-004`, `118`). | | not automated |
 | 1.11 | Tap the lesson. | Lesson start: title, description, "Unos 5 minutos · 3 preguntas", and the rule "Para completar esta lección, responde correctamente todas las preguntas en el mismo intento…" (`DQ-STATE-022`, `DQ-CAP-030`). | | pass — flow 04, all 6 conditions |
 | 1.12 | Tap **Volver**, then open the lesson again. | Back to the path with no confirmation (nothing answered); the lesson opens again. | | not automated |
-| 1.13 | Tap **Comenzar lección**. | "Pregunta 1 de 3" at the top, the question, four options, none selected. **Revisar respuesta** is unavailable and the line under it reads "Elige una respuesta para revisarla." (`DQ-STATE-043`, `059`, `166`). | | pass — flow 04, all 6 conditions (reason text asserted) |
+| 1.13 | Tap **Comenzar lección**. | A ✕ at the top left, an empty progress bar with "Pregunta 1 de 3" under it, the question, four options, none selected. **Revisar respuesta** is unavailable and the line under it reads "Elige una respuesta para revisarla." (`DQ-STATE-043`, `059`, `166`). | | pass — flow 04, all 6 conditions (reason text asserted) |
 | 1.14 | Tap **Ingreso** (a wrong answer). | The row shows a filled mark and thicker border; "Respuesta seleccionada: Ingreso" appears. **Nothing is sent** — no result yet (`DQ-STATE-026`). | | pass — every answer step asserts no result before the check |
-| 1.15 | Tap **Salir de la lección** (top right). | "¿Salir de la lección?" dialog, with **Salir de la lección** and **Seguir en la lección** (`DQ-STATE-176`). Tap **Seguir en la lección**: you are back on the question with **Ingreso** still selected. | | pass — flow 06, all 6 conditions |
-| 1.16 | Tap **Revisar respuesta**. | "No es la respuesta correcta. Veamos la idea clave." with "✗" and the explanation — text and mark, not only colour (`DQ-STATE-156`, `191`). | | pass — flow 05, all 6 conditions |
+| 1.15 | Tap the **✕** (top left). | "¿Salir de la lección?" dialog: **Seguir en la lección** first, as the main green button, and **Salir de la lección** below it with a red outline (`DQ-STATE-176`, `DQ-DEC-012`). Tap **Seguir en la lección**: you are back on the question with **Ingreso** still selected. | | pass — flow 06, all 6 conditions |
+| 1.16 | Tap **Revisar respuesta**. | A panel at the bottom with "✗ No es la respuesta correcta. Veamos la idea clave." and **Continuar** always in view; the explanation appears under the options and the screen scrolls to it — text and mark, not only colour (`DQ-STATE-156`, `191`). **Ingreso** is marked ✗; no option can be changed; a light "warning" vibration may be felt. | | pass — flow 05, all 6 conditions |
 | 1.17 | Tap **Continuar**. | "Este intento terminó", "Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.", and two equal buttons: **Intentar de nuevo**, **Volver a mi camino** (`DQ-STATE-158`, `161`). **No** "Ya viste la explicación…" line at zero correct (2026-09-30). No hearts, timers, or waiting. | | pass — flow 05, all 6 conditions |
 | 1.18 | Tap **Intentar de nuevo**. | A new attempt at "Pregunta 1 de 3" with nothing selected (`DQ-DEC-001`). | | pass — flow 05, all 6 conditions, after fix `d3ce126` (it returned to lesson start before) |
-| 1.19 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" and the explanation (`DQ-STATE-155`). | | pass — flow 04, all 6 conditions |
+| 1.19 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" in the bottom panel and the explanation under the options (`DQ-STATE-155`); **Gasto fijo** marked ✓; the progress bar fills a third; a light "success" vibration may be felt. | | pass — flow 04, all 6 conditions |
 | 1.20 | Tap **Continuar**. Choose **Ahorro y pago de deudas**, **Revisar respuesta**. | "Pregunta 2 de 3", then "¡Correcto!". | | pass — flow 04, all 6 conditions |
-| 1.21 | Tap **Salir de la lección**, then **Salir de la lección** in the dialog. | Back on the path. Nothing you submitted is lost. | | pass — flow 06, all 6 conditions |
+| 1.21 | Tap the **✕**, then **Salir de la lección** in the dialog. | Back on the path. Nothing you submitted is lost. | | pass — flow 06, all 6 conditions |
 | 1.22 | Open the lesson, tap **Comenzar lección**. | "Continúas donde te quedaste. Tus respuestas enviadas se guardaron." and "Pregunta 3 de 3" (`DQ-STATE-167`). | | pass — flow 06, all 6 conditions |
-| 1.23 | Choose **Revisar tus gastos variables…**, **Revisar respuesta**, then **Continuar**. | "¡Lección completada!" with a static "✓", "Respondiste correctamente todas las preguntas." — no confetti or animation (`DQ-STATE-160`). | | pass — flow 04, all 6 conditions |
+| 1.23 | Choose **Revisar tus gastos variables…**, **Revisar respuesta**, then **Continuar**. | "¡Lección completada!" with a static "✓", "Respondiste correctamente todas las preguntas." — no confetti or animation (`DQ-STATE-160`); one "success" vibration may be felt. | | pass — flow 04, all 6 conditions |
 | 1.24 | Tap **Ver mi siguiente lección**. | The path, with the lesson **Completada** and "✓", and "¡Completaste todas las lecciones disponibles por ahora!" (`DQ-STATE-025`). "Tu camino se actualizó con tu progreso más reciente." may appear (`DQ-STATE-117`). | | pass — flow 04, all 6 conditions ("Completada" and all-complete; the 117 line not asserted) |
 | 1.25 | Force-quit Expo Go and reopen the project. | Neutral startup, then the path still shows **Completada** (`DQ-CAP-021`, restoration). | | pass — flow 04, all 6 conditions |
 
@@ -124,7 +124,7 @@ Use Control Center › Airplane Mode on the iPhone (Wi-Fi off too). The app is a
 | 3.1 | Settings › Display & Brightness › **Dark**. Return to the app. | Every surface is dark, with no white flash when moving between screens; text is readable (`DQ-STATE-192`). | | pass — dark: flows 02, 04–07 and the 16-screen tour (colours not judged) |
 | 3.2 | Settings › Accessibility › Display & Text Size › Larger Text › turn **Larger Accessibility Sizes** on and drag to the **largest** size. Return to the app. | (`DQ-STATE-187`, `188`) — check the next steps at this size. | | applied — `font_scale 2.0` |
 | 3.3 | On the path, scroll the whole list. | No text cut off or overlapping; every lesson row and **Actualizar** reachable. | | pass — tour at 2.0: no target, label, or clipping finding |
-| 3.4 | Open the lesson and start it. On the question screen, scroll top to bottom. | Question, every option, and **Revisar respuesta** reachable; the progress line and **Salir de la lección** may move into the scrolling area at this size — that is intended. Nothing clipped. | | pass — flows 02, 04–07 at 2.0 (chrome joins the scroll content, as designed) |
+| 3.4 | Open the lesson and start it. On the question screen, scroll top to bottom. | Question, every option, and **Revisar respuesta** reachable; the ✕, the progress bar, and the answer panel may move into the scrolling area at this size — that is intended (`DQ-DEC-010`). Nothing clipped. | | pass — flows 02, 04–07 at 2.0 (chrome joins the scroll content, as designed) |
 | 3.5 | Answer (any), read the feedback, continue to the end or to "Este intento terminó". | The explanation is complete; every button reachable. | | pass — flows 04–05 at 2.0 |
 | 3.6 | Tap **Salir de la lección** on a question. | The whole dialog (title, text, both buttons) is readable by scrolling if needed. | | pass — tour step 11 at 2.0 |
 | 3.7 | Settings › Accessibility › Motion › **Reduce Motion** on. Move between path, lesson start, question, and back. | Screens change without sliding; nothing is lost and nothing waits for an animation (`DQ-STATE-190`). | | pass — flows and tour with animation scales 0 (absence of motion not measured) |
@@ -136,7 +136,7 @@ Use Control Center › Airplane Mode on the iPhone (Wi-Fi off too). The app is a
 | 3.13 | **(human)** Double-tap **Continuar** (not the last question). | Focus moves to the **next question's text** (`DQ-FLOW-011`). | | n/a (human) |
 | 3.14 | **(human)** Trigger "Este intento terminó" (answer wrong). | "Este intento terminó. …" and the score are spoken; focus is on the title. | | n/a (human) |
 | 3.15 | **(human)** Complete the lesson (Part 1 answers). | "Lección completada." is spoken; focus is on the title. | | n/a (human) |
-| 3.16 | **(human)** On a question, double-tap **Salir de la lección**. | Focus goes to "¿Salir de la lección?"; the question behind cannot be reached; the two-finger scrub gesture keeps you in the lesson (cancel). | | n/a (human) |
+| 3.16 | **(human)** On a question, double-tap the ✕ (VoiceOver reads it as "Salir de la lección, botón"). | Focus goes to "¿Salir de la lección?"; the question behind cannot be reached; the two-finger scrub gesture keeps you in the lesson (cancel). | | n/a (human) |
 | 3.17 | Triple-click: VoiceOver **off**. Reduce Motion **off**. Light appearance. | Settings restored. | | restored by the runner |
 
 ### Part 4 — English, new account B, and signed-out states (20 minutes)
@@ -172,6 +172,18 @@ Light appearance only; dark values did not change. These are judgements by eye: 
 | 6.3 | If step 2.5 produced the uncertain message, look at its border. | A darker amber (`#BC8600`), still reading as "caution", not brown. Write `not run` if 2.5 did not produce it. | | drawn at `#BC8600` (9 520 px), `#EAB308` absent — flow 08 (es, en) |
 | 6.4 | Compare the "¡Correcto!" border and the completion "✓" with the primary buttons. | They use `color.feedback.success` (`#1E8F67`, unchanged), a slightly lighter green than the buttons. Note whether the difference looks wrong; it is an open owner decision. | | `#1E8F67` found only on the correct-result and completion screens, as expected; difference not judged |
 
+### Part 7 — Step 7 lesson-flow changes (`DQ-DEC-012`, 10 minutes, iPhone)
+
+Judgements a person makes: the behaviour itself is covered by automated tests and the emulator run.
+
+| # | Do this | Expected (state) | iPhone | Android emulator (automated) |
+| --- | --- | --- | --- | --- |
+| 7.1 | On a question, answer and check. | The result panel rises from the bottom quickly and smoothly and the screen scrolls to the explanation; **Continuar** stays in view and can be tapped at once. | | pass — panel with result and **Continuar** asserted visible, options locked (flow 05, all 6 conditions); the motion itself not judged |
+| 7.2 | Settings › Accessibility › Motion › **Reduce Motion** on; answer and continue. | No sliding: the panel and the next question simply appear. Turn it off after. | | pass — flows and tour with animation scales 0; a component test asserts nothing animates under reduced motion; appearance not judged |
+| 7.3 | Answer one right and one wrong (Part 1). | A light, distinct vibration for each; the wrong one feels gentle, not like an alarm. With System Haptics off (Settings › Sounds & Haptics), none. | | not automated (haptics) |
+| 7.4 | Look at the question header. | The ✕ is easy to hit; the progress bar reads as progress; nothing overlaps at your usual text size. | | pass — tour step 09 in all 6 conditions: ✕ labelled, at least 48 dp, no clipping suspect |
+| 7.5 | **(human)** VoiceOver on: answer a question. | The result and explanation are spoken **once**, then focus is on the result heading, then **Continuar**. | | n/a (human) |
+
 ## 5. Timing
 
 | Part | iPhone | Emulator |
@@ -184,7 +196,8 @@ Light appearance only; dark values did not change. These are judgements by eye: 
 | 4 — English, signed-out | 20 min | 15 min |
 | 5 — layout | 5 min | 5 min |
 | 6 — colours (`DQ-DEC-009`) | 5 min | automated |
-| **Total** | **about 2 h** | **about 1 h 10 min** |
+| 7 — Step 7 parity (`DQ-DEC-012`) | 10 min | automated in part |
+| **Total** | **about 2 h 10 min** | **about 1 h 10 min** |
 
 ## 6. After the run
 

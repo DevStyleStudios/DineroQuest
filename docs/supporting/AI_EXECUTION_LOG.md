@@ -18,6 +18,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-012` | 2026-09-29 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6 only: audit, then fill gaps in, the loading, definite-failure, uncertain-outcome/reconciliation, offline write-blocked, unavailable-content, accessible, large-text, dark-mode, and reduced-motion treatments of `DQ-SCR-001`–`006`, `009`–`016`, and `026`; add a contrast check; turn the device and two-account checklists into runnable scripts. Explicitly not authorized: Step 7 or any recorded device result; migrations, schema, RLS, RPCs, seed, lesson content; token changes; resolving open owner copy items; capability-status changes; push. | Completed within scope. Coverage matrix below. Six code and test commits and one records commit; 141 new automated tests; three proposed Copy Deck entries; one token pair and three boundary pairs under WCAG AA recorded for owner decision; one layout deviation flagged for approval. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `npm run check` pass, `jest` **326/326**; `npm run bundle:check` pass; `supabase test db` **155/155** (no reset; the owner's account kept). |
 | `DQ-AI-013` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Slice 01 Step 6b: automated Android emulator E2E for the Slice 01 loop and the Step 6 treatments — tooling, flows, device-condition matrix, automated accessibility checks, evidence; fix app defects only when clearly within specification. Explicitly not authorized: Step 7 or any physical-device result; schema, RLS, RPC, seed, or lesson content; prebuild, native directories, or EAS; recording emulator results as device evidence; push. | Completed within scope. Maestro proposed as `DQ-DEC-008` (pending approval). Final matrix all green; two app defects found and fixed in their own commits; one unexplained registration anomaly recorded. CI workflow not authored. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **329/329**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E 38/38 flow runs, 96/96 tour screens, 4/4 database cross-checks — emulator-verified, not physical-device-verified. |
 | `DQ-AI-014` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Apply the Product Owner decisions of 2026-09-30 before Step 7: record `DQ-DEC-008` approval and the new decisions; darken the light primary green (4.5:1 with white) and the light default and uncertain-status boundaries (3:1), enforced by the contrast tests; drop the `DQ-SCR-015` body at zero correct; update `CLAUDE.md`, `DECISION_LOG.md`, `COPY_DECK.md`, `10_DESIGN_HANDOFF.md`, and this log; validate with `npm run check`, pgTAP, and the E2E tour; commit and push. Explicitly not authorized: an E2E CI workflow; fixing the unexplained duplicate `/signup` without a proven cause; changing the `DQ-FLOW-004` recovery or the ² copy; Step 7 device QA; capability-status changes; `main`. | Completed within scope. `DQ-DEC-008` approved; `DQ-DEC-009`–`011` recorded; `09` v0.4, `10` v0.3, `11` v0.3, Copy Deck v0.7. Three light tokens changed; contrast pairs enforced; 015 body conditional. Two E2E runner defects found and fixed (anti-aliasing false positive; 32.7 GB of leaked APK copies that filled C:). One development-only warning recorded, not fixed. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **338/338**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E at `249b685`: matrix 29/29 outside the Spanish baseline, Spanish baseline rerun 9/9, all tours 16/16, rendered-colour checks pass — emulator-verified, not physical-device-verified. |
+| `DQ-AI-015` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Step 7 under `DQ-DEC-012`: a Duolingo-parity gap analysis first, then the Step 7 fixes and parity gaps already supported by canonical requirements, as one controlled batch, with specification and test updates; investigate the open observations without blind changes; full validation; commit and push. Explicitly not authorized: overriding a canonical requirement or approved decision; merging to `main`; recording device results; capability-status changes. | Completed within scope. Gap analysis (26 areas; 5 governance conflicts and 7 observations for owner decision). Ten GAP rows implemented; one regression found by the emulator run and fixed (Continuar pushed out of view); one E2E flow made robust. No device result exists or was recorded. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **361/361**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E at `53cc818`/`7c10686`: every flow and tour screen passed after two non-app failures were rerun — emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -966,3 +967,84 @@ how the darker boundaries and greens look to a person, VoiceOver or TalkBack out
 boundary, and every item `DQ-AI-013` listed as not automatable. **No status in
 `05_FEATURE_LEDGER.md` was changed.** Step 7 was not begun; `DEVICE_QA_CHECKLIST.md` gained
 Part 6 (colours) and updated expectations for steps 1.8, 1.17, and 4.4.
+
+### `DQ-AI-015` — Step 7: Duolingo-parity gap analysis and controlled batch
+
+**Starting point.** `bba7aeb`, frozen by the owner as `backup/pre-step7-bba7aeb` and tag
+`pre-step7-device-qa-bba7aeb`. **No physical-device QA result was recorded**: the
+`DEVICE_QA_CHECKLIST.md` iPhone column was empty and the only device note was the informal
+observation of 2026-09-29. This batch therefore rests on emulator evidence and automated tests,
+and records no device result. The owner's untracked `backups/pre-step7-db.sql` was left in place,
+never committed, and excluded locally in `.git/info/exclude` so that E2E manifests record a clean
+tree.
+
+**Direction.** The owner set Duolingo as the interaction-flow benchmark, with limits (no copied
+assets, code, trademarks, or content; DineroQuest identity, privacy, accessibility, security, and
+governance intact; conflicts surfaced, not overridden). Recorded as `DQ-DEC-012`.
+
+**Gap analysis first** (`DUOLINGO_PARITY_GAP_ANALYSIS.md`, proposal, `f11575a`). 26 flow areas
+compared, each classed GAP, REQ, INT, or DEC. Two Duolingo points were checked against current
+sources (the 2025 energy system; the first lesson before an account); items not re-checked are
+marked *(verify)*. Governance conflicts surfaced, not implemented: anonymous first lesson (`02` §7
+DEFERRED), lesson-start popover (`04` `DQ-SCR-010`), the correct answer after a mistake (`07`
+§7.2, needs a migration), Duolingo-style continuation after mistakes (`DQ-DEC-001`/`002`), and
+sounds (Asset Registry, no settings surface).
+
+**Implemented (GAP rows only).**
+
+| Gap | Change | Authority |
+| --- | --- | --- |
+| P-05, P-12 | ✕ exit at the top left (label `DQ-SCR-013.leave`, 48 pt), progress bar filled by checked answers, counter kept as text | `09` §3 Progress, §5 icon labels |
+| P-06 | Options lock while checking and after the result; chosen option marked ✓/✗ with a success/error border | `DQ-FLOW-010` |
+| P-07, P-08, P-11 | Fixed footer panel: result heading + **Continuar**; explanation after the options in the scrolling body, revealed by a scroll | `10` `DQ-SCR-012` "Fixed result/continue action; explanation scrolls at large text" |
+| P-13 | 200 ms entrance for the next question and the panel, 250 ms bar fill; none under reduced motion | `09` §5; `DQ-STATE-190` |
+| P-15, P-22 | `expo-haptics` ~57.0.3: success on correct and on a confirmed completion, warning on incorrect; supplement only | `09` §5 |
+| P-16 | Quit dialog: **Seguir en la lección** first and primary, **Salir** after it, destructive | `10` `DQ-SCR-013` "leave action secondary to continue" |
+
+Each result is announced and played once, keyed by attempt and question, because the footer
+re-mounts when large text moves it inline (`DQ-DEC-010`); `AnswerResult` now only moves focus.
+No copy key, migration, schema, RLS, RPC, seed, or lesson content changed; the `DQ-FLOW-004`
+recovery and every approved copy entry are unchanged.
+
+**Defect found by the emulator run and fixed (`53cc818`).** The first build (`634404b`) put the
+whole explanation in the fixed panel. On the emulator at default text size, this lesson's
+explanation made header + footer exceed half the screen, `DQ-DEC-010` moved them inline, and
+**Continuar** sat half under the gesture bar — before Step 7 it was always pinned. The explanation
+moved to the body, and `Screen` gained `scrollToEndKey` to reveal it. That matrix run was stopped
+in flow 07 (device restored by hand: airplane mode off, settings at baseline) and is not evidence.
+A first quick check then showed the old layout because Metro had been started with `CI=1`, which
+disables file watching; Metro was restarted with `--clear` before every run that counts.
+
+**Observations investigated, not changed** (details in the gap analysis §4):
+- O-1 duplicate `/signup`: the auth audit log shows the same hand-named test address
+  (`e2e+try…-a@example.test`) signed up at 08:39:31 UTC and repeated at 08:40:44 — during manual
+  flow authoring, before the first recorded run and before the runner, which generates unique
+  addresses, was committed. App paths reviewed: single-flight `signUp`, reconciliation by sign-in,
+  Enter on the password field does not submit. Proposed: close as a test-harness artifact.
+- O-2 React "hasn't mounted yet" warning: 1 of 386 flow logcats; startup hooks set state only
+  in effects; no startup code changed. Not reproduced; no change.
+- O-3 dark boundary: `#6F6C65` proposed (3.43 / 3.00:1). O-4 success green: `#0E8760` proposed.
+  O-5 `registrationNotConfirmed`: alternative wording proposed. O-6 dividers: a
+  `color.border.divider` token proposed. O-7 `DQ-SCR-002.helper` names a profile that Slice 01
+  lacks: wording proposed. All await the owner.
+
+**Also observed.** The local database now holds a second non-test account (`@test.test`, created
+2026-09-30 22:38 UTC, after the owner took over Metro for iPhone QA). E2E cleanup counts it and
+leaves it untouched (other accounts 2 → 2 in every run). No iPhone result for it is recorded.
+
+**Verification.**
+
+| Check | Result |
+| --- | --- |
+| `npm run check` at `53cc818` | pass: `tsc`, `eslint`, `jest` **361/361** in 25 suites (338 + 23) |
+| Planted defects | Lock removed; once-guard removed; reduced motion ignored; dialog order reverted; completion haptic removed; explanation back in the footer — each failed the suites, then reverted |
+| `npx supabase test db` | **155/155**; no reset; owner's account kept |
+| `npm run bundle:check` | pass |
+| E2E matrix `2026-09-30_23-14-16` at `53cc818`, clean tree | 35/38 flow runs; tours 96/96 screens; cross-checks 10/10 (uncertain outcome once and two-account isolation in both baselines; light tokens in four light conditions; uncertain border `#BC8600`). Failures, none an app defect: English flow 01 — Maestro heartbeat-file lock (tooling, 5 s); dark + largest flow 02 — the flow tapped the email field above the viewport (flow fixed in `7c10686`), so flow 04 lacked its account. Cleanup: 17 scratch accounts deleted; other accounts 2 → 2. |
+| Reruns at `7c10686` (only `flows/02-register.yaml` differs), clean tree | `2026-10-01_00-25-22` dark + largest: flows 5/5, tour 16/16. `2026-10-01_00-36-26`: flow 02 in the five other conditions and flow 01 in both baselines, 7/7. |
+
+Every E2E result is **emulator-verified, not physical-device-verified**. **Not verified, and not
+claimed:** anything on the iPhone; how the haptics feel or whether they play; how the motion
+looks; VoiceOver or TalkBack speaking the result once and in order; and every item earlier logs
+list as not automatable. **No status in `05_FEATURE_LEDGER.md` was changed.** Device QA
+(`DEVICE_QA_CHECKLIST.md`, now with Part 7) remains the owner's.

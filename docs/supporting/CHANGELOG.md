@@ -176,3 +176,17 @@
   rerun passed 9/9 and 16/16 (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`).
 - **Emulator-verified, not physical-device-verified.** `jest` 338/338, `bundle:check` pass,
   `supabase test db` 155/155 without a reset. No capability status changed; Step 7 not begun.
+- Slice 01 Step 7 (`DQ-AI-015`), under `DQ-DEC-012` (Duolingo as the interaction benchmark;
+  governance conflicts surfaced rather than overridden). `DUOLINGO_PARITY_GAP_ANALYSIS.md`
+  compares 26 flow areas. Implemented: a ✕ exit at the top left and a progress bar on the
+  question; options locked once checked, with the chosen one marked ✓ or ✗; a fixed result panel
+  with **Continuar**, with the explanation scrolling into view under the options; a short entrance
+  motion (none under reduced motion); success and warning haptics (`expo-haptics`) as a
+  supplement; the quit dialog leads with **Seguir en la lección**. Awaiting the owner: an
+  anonymous first lesson, a lesson-start popover, the correct answer after a mistake, the
+  one-mistake attempt, sounds, and the investigated observations (dark border, success green, two
+  copy items, a divider token, the duplicate `/signup`, the React warning).
+- **Emulator-verified, not physical-device-verified.** `jest` 361/361, `bundle:check` pass,
+  `supabase test db` 155/155 without a reset; E2E: every flow and tour screen passed at
+  `53cc818`/`7c10686` (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-015.md`). No capability status changed;
+  no device result recorded.

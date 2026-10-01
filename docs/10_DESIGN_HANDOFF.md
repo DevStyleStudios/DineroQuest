@@ -1,6 +1,6 @@
 # DineroQuest Design Handoff
 
-**Version:** 0.3 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-09-30  
+**Version:** 0.4 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-09-30  
 **Editable design source:** [Canva Design Source Index](https://www.canva.com/d/KIpwg-6RfaG5YRz) in `DineroQuest — Product Design`.
 
 ## 1. Shared implementation treatment
@@ -33,10 +33,10 @@ For every row, the frame group name is the Screen ID and the source reference is
 | `DQ-SCR-008` Reset password | 007 / 006 | Keyboard-aware secure form; expired-link state is distinct. | validation, unavailable / reset / none |
 | `DQ-SCR-009` Learning path | 012–015,022,024,028 / 008,015 | Single virtualized path; sticky context permitted; refresh action. | loading, empty, 107,115,140,164–165 / path / unit art required |
 | `DQ-SCR-010` Lesson start | 013,014,016,023,039 / 009 | Scrollable lesson intro, fixed start CTA; disclose perfect-score/retry rule before start. | loading, unavailable, offline / lesson start / unit art optional |
-| `DQ-SCR-011` Question | 016,017,026,034 / 010 | Question body scrolls; fixed progress/submit; one selected answer only. | 005,107,141,166–167 / question / none |
-| `DQ-SCR-012` Feedback | 018,026,037,038 / 011 | Fixed result/continue action; explanation scrolls at large text. | 155–158 / feedback / correct/incorrect icons required |
-| `DQ-SCR-013` Exit confirm | 019 / 012 | Modal; focus title; destructive-ish leave action secondary to continue. | pending / exit confirmation / none |
-| `DQ-SCR-014` Completion | 020–022,024,030,034 / 013 | Scrollable result; fixed next-step CTA; restrained celebration. | 160,162–163,072–073 / completion / success icon required |
+| `DQ-SCR-011` Question | 016,017,026,034 / 010 | Question body scrolls; fixed progress/submit; one selected answer only. Header: ✕ exit control at the top left (accessibility label `DQ-SCR-013.leave`, 48 pt), then a progress bar filled by checked answers with the counter kept as text. Options lock while an answer is checked and after the result; the next question enters with a short motion unless reduced motion is on (`DQ-DEC-012`). | 005,107,141,166–167 / question / none |
+| `DQ-SCR-012` Feedback | 018,026,037,038 / 011 | Fixed result/continue action; explanation scrolls at large text. The result heading and **Continuar** are one panel in the fixed footer (inline at the largest sizes, `DQ-DEC-010`); the explanation follows the options in the scrolling body, which scrolls to reveal it; the chosen option is marked ✓ or ✗; the panel enters with a short motion unless reduced motion is on; a success or warning haptic supplements the result; announced once per result (`DQ-DEC-012`). | 155–158 / feedback / correct/incorrect icons required |
+| `DQ-SCR-013` Exit confirm | 019 / 012 | Modal; focus title; destructive-ish leave action secondary to continue: **Seguir en la lección** first as the primary action, **Salir de la lección** after it in the destructive treatment (`DQ-DEC-012`). | pending / exit confirmation / none |
+| `DQ-SCR-014` Completion | 020–022,024,030,034 / 013 | Scrollable result; fixed next-step CTA; restrained celebration. A success haptic supplements a confirmed completion (`DQ-DEC-012`). | 160,162–163,072–073 / completion / success icon required |
 | `DQ-SCR-015` Restart attempt | 026 / 009–011 | Independent neutral retry surface; no heart/refill economy. With zero correct, the body line is omitted; the score line carries the retry invitation (`COPY_DECK.md` v0.7). | 156–158,161,107 / retry / incorrect icon |
 | `DQ-SCR-016` Reconciliation | 021,022,034,039 / 014 | Modal or independent interruption; non-dismissive while checking. | 072–073,090 / reconciliation / none |
 | `DQ-SCR-017` Profile | 001,002,008,015 / 016 | Scrollable summary; private stats grouped semantically. | loading, stale, 164–165 / profile / none |
@@ -59,4 +59,5 @@ For every row, the frame group name is the Screen ID and the source reference is
 | Record | Affected IDs | Treatment | Approval |
 | --- | --- | --- | --- |
 | `DQ-DEC-010` — deviation from `09` sections 3 and 4 | `DQ-SCR-002`–`006`, `010`–`012`, `014`–`016`; `DQ-STATE-060`, `187`, `188` | When the fixed header and footer would take more than half of the available height (largest text sizes, keyboard excluded), both join the scroll content — header first, footer last. Below that share the fixed layout is unchanged. Every control remains reachable by scrolling; the primary action is not always in view at those sizes. No light/dark difference. | Hector Davila — Product Owner, 2026-09-30 |
+| `DQ-DEC-012` — Duolingo interaction-flow parity (direction) | `DQ-SCR-011`–`014` | Parity gaps with no governance conflict are implemented as recorded in the rows above; conflicting ones await decisions in `DUOLINGO_PARITY_GAP_ANALYSIS.md` section 3. Not a deviation from `09`: haptics and motion follow `09` section 5. | Hector Davila — Product Owner, 2026-09-30 |
 | `DQ-DEC-009` — `09` v0.4 token change, not a deviation | Every active screen; `DQ-STATE-072`, `185`, `192` | Light values only: `color.action.primary` `#0E8760`, `color.border.default` `#948F88`, `color.action.secondary` `#BC8600`, each darkened from its v0.3 value to meet WCAG 2.2 AA. Dark values unchanged; the dark `color.border.default` boundary remains under 3:1, open for a decision. Any design-source frame that uses the v0.3 light values needs updating (not checked by Claude Code). | Hector Davila — Product Owner, 2026-09-30 |

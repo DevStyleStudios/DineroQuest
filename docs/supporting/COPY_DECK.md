@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.7 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-30  
+**Version:** 0.8 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-30  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -56,7 +56,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-012.continue` | Continuar | Continue |
 | `DQ-SCR-013.title` | ¿Salir de la lección? | Leave the lesson? |
 | `DQ-SCR-013.body` | Tus respuestas enviadas se guardarán. Lo que no hayas enviado no se guardará. | Answers you submitted will be saved. Anything you haven’t submitted won’t be saved. |
-| `DQ-SCR-013.leave` | Salir de la lección | Leave lesson |
+| `DQ-SCR-013.leave` — also the accessibility label of the ✕ exit control on `DQ-SCR-011` (Step 7, `DQ-DEC-012`) | Salir de la lección | Leave lesson |
 | `DQ-SCR-014.title` | ¡Lección completada! | Lesson complete! |
 | `DQ-SCR-014.body` | Respondiste correctamente todas las preguntas. | You answered every question correctly. |
 | `DQ-SCR-014.next` | Ver mi siguiente lección | See my next lesson |
