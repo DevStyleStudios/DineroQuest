@@ -95,6 +95,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | Back control label | Volver | Go back |
 | Lesson progress label | Progreso de la lección: [current] de [total] | Lesson progress: [current] of [total] |
 | Selected answer | Respuesta seleccionada: [answer] | Selected answer: [answer] |
+| Revealed correct option (`a11y.optionCorrect`, `DQ-DEC-013`) — spoken after the option text; Claude Code wording, pending the owner's confirmation | Respuesta correcta | Correct answer |
 | Correct result announcement | Correcto. [explanation] | Correct. [explanation] |
 | Incorrect result announcement | Respuesta no correcta. [explanation] | Not correct. [explanation] |
 | Completion announcement | Lección completada. | Lesson complete. |

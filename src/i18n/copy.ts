@@ -146,6 +146,7 @@ export type CopyKey =
   | 'a11y.languageControl'
   | 'a11y.lessonProgress'
   | 'a11y.selectedAnswer'
+  | 'a11y.optionCorrect'
   | 'a11y.resultCorrect'
   | 'a11y.resultIncorrect'
   | 'a11y.lessonComplete';
@@ -286,6 +287,7 @@ const es: Record<CopyKey, string> = {
   'a11y.languageControl': 'Idioma de la aplicación',
   'a11y.lessonProgress': 'Progreso de la lección: [current] de [total]',
   'a11y.selectedAnswer': 'Respuesta seleccionada: [answer]',
+  'a11y.optionCorrect': 'Respuesta correcta',
   'a11y.resultCorrect': 'Correcto. [explanation]',
   'a11y.resultIncorrect': 'Respuesta no correcta. [explanation]',
   'a11y.lessonComplete': 'Lección completada.',
@@ -416,6 +418,7 @@ const en: Record<CopyKey, string> = {
   'a11y.languageControl': 'App language',
   'a11y.lessonProgress': 'Lesson progress: [current] of [total]',
   'a11y.selectedAnswer': 'Selected answer: [answer]',
+  'a11y.optionCorrect': 'Correct answer',
   'a11y.resultCorrect': 'Correct. [explanation]',
   'a11y.resultIncorrect': 'Not correct. [explanation]',
   'a11y.lessonComplete': 'Lesson complete.',

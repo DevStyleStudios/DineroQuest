@@ -102,7 +102,7 @@ const ACTIVE: LessonState = {
   attempt: { attemptId: 'attempt-1', contentVersion: 2, language: 'en', totalQuestions: 3 },
 };
 
-function answered(isCorrect: boolean, questionId = 'q1'): LastResult {
+function answered(isCorrect: boolean, questionId = 'q1', correctOptionIndex: number | null = 2): LastResult {
   return {
     questionId,
     isCorrect,
@@ -112,6 +112,7 @@ function answered(isCorrect: boolean, questionId = 'q1'): LastResult {
     totalQuestions: 3,
     isFinalQuestion: false,
     alreadyAccepted: false,
+    correctOptionIndex,
   };
 }
 
@@ -240,6 +241,29 @@ describe('options after checking (P-06, DQ-FLOW-010)', () => {
     expect(chosenMark.props.children).toBe(mark);
     expect(chosenMark.props.accessibilityElementsHidden).toBe(true);
     expect(screen.getByTestId('question-option-0-mark', { includeHiddenElements: true }).props.children).toBe('○');
+  });
+
+  it('after a mistake the server-revealed correct option is marked ✓ and read as the correct answer (DQ-DEC-013)', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false, 'q1', 2) };
+    await show(LessonQuestionScreen);
+    const mark = (i: number): unknown =>
+      screen.getByTestId(`question-option-${i}-mark`, { includeHiddenElements: true }).props.children;
+    expect([mark(0), mark(1), mark(2)]).toEqual(['○', '✗', '✓']);
+    expect(screen.getByTestId('question-option-2').props.accessibilityLabel).toBe(`C. ${en('a11y.optionCorrect')}`);
+    expect(screen.getByTestId('question-option-0').props.accessibilityLabel).toBe('A');
+  });
+
+  it('a correct answer reveals nothing more, and no index means no reveal', async () => {
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(true, 'q1', 1) };
+    const view = await show(LessonQuestionScreen);
+    const mark = (i: number): unknown =>
+      screen.getByTestId(`question-option-${i}-mark`, { includeHiddenElements: true }).props.children;
+    expect([mark(0), mark(1), mark(2)]).toEqual(['○', '✓', '○']);
+    expect(screen.queryByLabelText(new RegExp(en('a11y.optionCorrect')))).toBeNull();
+
+    mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false, 'q1', null) };
+    await view.rerender();
+    expect([mark(0), mark(1), mark(2)]).toEqual(['○', '✗', '○']);
   });
 
   it('options are locked while an answer is being checked, and open before it', async () => {

@@ -52,6 +52,12 @@ type ChoiceRowProps = {
    * assistive technology and never the only signal.
    */
   result?: 'correct' | 'incorrect';
+  /**
+   * Spoken after the label when the mark carries meaning a screen reader would
+   * otherwise miss — for example "Respuesta correcta" on the option the server
+   * revealed as correct (`DQ-DEC-013`).
+   */
+  resultLabel?: string;
   testID?: string;
 };
 
@@ -65,6 +71,7 @@ export function ChoiceRow({
   targetRef,
   locked = false,
   result,
+  resultLabel,
   testID,
 }: ChoiceRowProps): ReactNode {
   const { colors } = useAppTheme();
@@ -90,7 +97,7 @@ export function ChoiceRow({
       onPress={onPress}
       disabled={locked}
       accessibilityRole={role}
-      accessibilityLabel={label}
+      accessibilityLabel={resultLabel === undefined ? label : `${label}. ${resultLabel}`}
       // `checked` is what a screen reader reads out. Without it the row announces
       // as an unlabelled control and the selection is invisible to the learner.
       accessibilityState={{ checked: selected, selected, disabled: locked }}

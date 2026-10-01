@@ -164,6 +164,7 @@ describe('question (DQ-SCR-011) and feedback (DQ-SCR-012)', () => {
         totalQuestions: 3,
         isFinalQuestion: false,
         alreadyAccepted: false,
+        correctOptionIndex: 0,
       },
     };
     await view.rerender();

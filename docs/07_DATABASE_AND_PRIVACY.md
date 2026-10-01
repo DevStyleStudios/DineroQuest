@@ -2,8 +2,8 @@
 Document: 07_DATABASE_AND_PRIVACY.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.2
-Last updated: 2026-09-10
+Version: 0.3
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -373,6 +373,8 @@ Three layers, each sufficient on its own, applied together:
 3. The function's search path is pinned, so it cannot be subverted by a shadowed object.
 
 The client therefore never possesses the correct answer before submitting. This is what makes `DQ-CAP-017`'s "the client never declares correctness" achievable rather than merely stated.
+
+**After submission (`DQ-DEC-013`, v0.3).** `submit_answer` returns `correct_option_index` in its `ok` and `already_answered` results — only to the learner who owns the attempt, and only once that learner's answer to the question is recorded and evaluated. A submission rejected before recording (for example, an out-of-range option) returns no index. The three layers above are unchanged, so the guarantee is unchanged: the answer is never available before the learner has committed one. Migration `202610010001`; pgTAP `03_controlled_operations`.
 
 ## 7.3 Idempotency
 

@@ -127,3 +127,43 @@ describe('the answer key never passes through the client (07 section 7.2)', () =
     expect(Object.keys(result.data.questions[0] ?? {}).sort()).toEqual(['id', 'options', 'orderIndex', 'prompt']);
   });
 });
+
+describe('the correct option after an answer is recorded (DQ-DEC-013)', () => {
+  const answered = {
+    is_correct: false,
+    explanation: 'e',
+    attempt_ended: true,
+    correct_answers: 0,
+    total_questions: 3,
+    is_final_question: false,
+  };
+
+  it.each([
+    ['ok', 2],
+    ['already_answered', 0],
+  ] as const)('a %s result carries the server-revealed index', async (status, index) => {
+    clientModule.getSupabaseClient.mockReturnValue(
+      clientReturning({ data: { status, ...answered, correct_option_index: index }, error: null }),
+    );
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.correctOptionIndex).toBe(index);
+  });
+
+  it('a result without the field still parses, with no index', async () => {
+    clientModule.getSupabaseClient.mockReturnValue(clientReturning({ data: { status: 'ok', ...answered }, error: null }));
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.correctOptionIndex).toBeNull();
+  });
+
+  it('a negative index is not trusted: the reply is treated as malformed', async () => {
+    clientModule.getSupabaseClient.mockReturnValue(
+      clientReturning({ data: { status: 'ok', ...answered, correct_option_index: -1 }, error: null }),
+    );
+    const result = await submitAnswer({ attemptId: 'a', questionId: 'q', selectedOptionIndex: 1 });
+    expect(result.ok).toBe(false);
+  });
+});

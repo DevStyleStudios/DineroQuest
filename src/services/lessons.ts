@@ -326,6 +326,9 @@ const answerReply = z.object({
   correct_answers: z.number().int(),
   total_questions: z.number().int(),
   is_final_question: z.boolean(),
+  // DQ-DEC-013: present once the answer is recorded; optional so that a result from
+  // an older server, or one rebuilt during reconciliation, still parses.
+  correct_option_index: z.number().int().nonnegative().nullable().optional(),
 });
 
 export type AnswerResult = {
@@ -339,6 +342,11 @@ export type AnswerResult = {
   isFinalQuestion: boolean;
   /** True when the server returned a result it had already recorded (`DQ-STATE-073`). */
   alreadyAccepted: boolean;
+  /**
+   * The correct option, revealed by the server only after this answer was recorded
+   * (`DQ-DEC-013`); null when the server did not supply it.
+   */
+  correctOptionIndex: number | null;
 };
 
 export async function submitAnswer(input: {
@@ -377,6 +385,7 @@ export async function submitAnswer(input: {
       totalQuestions: r.total_questions,
       isFinalQuestion: r.is_final_question,
       alreadyAccepted: r.status === 'already_answered',
+      correctOptionIndex: r.correct_option_index ?? null,
     });
   } catch (thrown) {
     return fail(mapThrownWrite(thrown, operation));

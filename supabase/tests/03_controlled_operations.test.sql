@@ -22,7 +22,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(33);
 
 -- Resolve the fixed learner identifier while still the owning role.
 select dq_test.learner_a() as learner_a \gset
@@ -169,6 +169,16 @@ select is(
   'the repeat of the terminal answer still reports the attempt as ended'
 );
 
+-- DQ-DEC-013: once the answer is recorded, the correct option is revealed — on the
+-- repeat as on the original — and only then (get_lesson_content never projects it;
+-- see 01_schema and 04_seed_lesson).
+select is(
+  (public.submit_answer((select attempt_id from t_ids),
+                        'aaaaaaaa-0000-0000-0000-000000000001', 1) ->> 'correct_option_index'),
+  '0',
+  'after an incorrect answer is recorded, submit_answer reveals the correct option'
+);
+
 select is(
   (select completed_at is not null from public.lesson_attempts
     where id = (select attempt_id from t_ids)),
@@ -218,6 +228,21 @@ select is(
                        'aaaaaaaa-0000-0000-0000-000000000001', 0) ->> 'is_correct',
   'true',
   'a correct answer is evaluated as correct'
+);
+
+select is(
+  public.submit_answer((select attempt_id from t_ids2),
+                       'aaaaaaaa-0000-0000-0000-000000000001', 0) ->> 'correct_option_index',
+  '0',
+  'a correct answer reports its own option as the correct one'
+);
+
+-- Nothing is revealed before an answer is recorded: a rejected submission (an
+-- out-of-range option, so no row is written) carries no correct_option_index.
+select ok(
+  not (public.submit_answer((select attempt_id from t_ids2),
+                            'aaaaaaaa-0000-0000-0000-000000000002', 99) ? 'correct_option_index'),
+  'a submission that is rejected before recording reveals no correct option'
 );
 
 select is(

@@ -56,6 +56,7 @@ function result(overrides: Partial<AnswerResult> = {}): AnswerResult {
     totalQuestions: 3,
     isFinalQuestion: false,
     alreadyAccepted: false,
+    correctOptionIndex: null,
     ...overrides,
   };
 }

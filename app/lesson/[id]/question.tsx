@@ -38,6 +38,8 @@
  *   order is explanation, result, continue; the result's announcement includes the
  *   explanation, and focus moves to the result before the continue action.
  * - The options lock once the answer is checked, and the chosen one is marked ✓ or ✗.
+ *   After a mistake the server also reveals the correct option (`DQ-DEC-013`), which
+ *   is marked ✓ and read as "Respuesta correcta".
  * - The next question and the feedback panel enter with a short motion, and none at
  *   all under the reduced-motion preference. No control waits on it.
  * - Each result is announced and accompanied by a haptic exactly once, keyed by
@@ -262,6 +264,11 @@ export default function LessonQuestionScreen(): ReactNode {
         <View accessibilityRole="radiogroup" accessibilityLabel={question.prompt}>
           {question.options.map((option, index) => {
             const chosen = state.selectedOptionIndex === index;
+            // The option the server revealed as correct after a wrong answer.
+            const revealed =
+              result !== null && !result.isCorrect && !chosen && result.correctOptionIndex === index;
+            const mark =
+              chosen && result !== null ? (result.isCorrect ? 'correct' : 'incorrect') : revealed ? 'correct' : undefined;
             return (
               <ChoiceRow
                 key={`${question.id}:${index}`}
@@ -269,7 +276,8 @@ export default function LessonQuestionScreen(): ReactNode {
                 label={option}
                 selected={chosen}
                 locked={locked}
-                result={chosen && result !== null ? (result.isCorrect ? 'correct' : 'incorrect') : undefined}
+                result={mark}
+                resultLabel={revealed ? t('a11y.optionCorrect') : undefined}
                 onPress={() => actions.select(index)}
                 testID={`question-option-${index}`}
               />

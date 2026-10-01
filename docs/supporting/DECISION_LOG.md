@@ -2,6 +2,23 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-013 — Show the correct option after a mistake
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-013` |
+| Date | 2026-10-01 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `07_DATABASE_AND_PRIVACY.md` §7.2 (v0.3); `03_USER_FLOWS.md` `DQ-FLOW-011`; `10_DESIGN_HANDOFF.md` `DQ-SCR-012` |
+| Affected IDs | `DQ-CAP-017`, `DQ-CAP-018`; `DQ-FLOW-011`; `DQ-SCR-011`, `DQ-SCR-012`; `DQ-STATE-156` |
+| Decision | After an incorrect answer, the learner is shown which option was correct (Duolingo parity gap P-09). `submit_answer` returns `correct_option_index` only after the learner's answer is recorded; the client marks that option ✓ with a success border and reads it as "Respuesta correcta" / "Correct answer". |
+| Alternatives considered | Explanation text only, as before. |
+| Rationale | Showing the right answer at the moment of the mistake teaches better, and the key is revealed only after the learner has committed an answer, so `DQ-CAP-017` is unaffected. |
+| Consequences | Migration `202610010001`; three pgTAP assertions; client parser, option marking, and one new accessibility string (`a11y.optionCorrect`, Claude Code wording pending the owner's confirmation). If `DQ-DEC-015` (energy) re-asks a missed question later in the lesson, the learner will already know its answer, as on Duolingo. |
+| Documents changed | `07` v0.3 §7.2; `10` `DQ-SCR-012`; `COPY_DECK.md`; `MIGRATION_LEDGER.md`; this log. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-10-01. |
+
 ## DQ-DEC-012 — Duolingo as the interaction-flow benchmark
 
 | Field | Record |

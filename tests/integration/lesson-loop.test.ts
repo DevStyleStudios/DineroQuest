@@ -113,6 +113,7 @@ class FakeServer {
           totalQuestions: 3,
           isFinalQuestion: status === 'ok' ? attempt.answers.size === 3 : attempt.correct === 3,
           alreadyAccepted: status === 'already_answered',
+          correctOptionIndex: null,
         });
 
       const existing = attempt.answers.get(input.questionId);
