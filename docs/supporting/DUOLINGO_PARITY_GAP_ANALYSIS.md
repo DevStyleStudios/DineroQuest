@@ -63,6 +63,13 @@ in the fixed panel and the explanation scrolls in the body — as `10` `DQ-SCR-0
 
 ## 3. Decisions needed from the Product Owner
 
+**Decided 2026-10-01** (Hector Davila): P-09 approved and built (`DQ-DEC-013`). P-04 keep the
+lesson-start screen for now. P-03 not in Slice 01. P-23 planned (`OWNER_ACTIONS.md` OA-006,
+OA-007). P-14 replaced by an energy system to be built into Slice 01 (`DQ-DEC-015`, scope change
+pending approval of its record). O-3, O-4, O-6 approved and built (`DQ-DEC-014`). O-5, O-7
+approved and built (`COPY_DECK.md` v0.9). O-1 kept open for the iPhone pass. The table below is
+the original proposal.
+
 | ID | Decision | Recommendation |
 | --- | --- | --- |
 | P-03 | Anonymous first lesson before registration | Decide deliberately: highest parity impact, but it is a scope change touching auth, RLS, consent, and privacy |

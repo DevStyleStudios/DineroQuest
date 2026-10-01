@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.8 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-09-30  
+**Version:** 0.9 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-01  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -29,7 +29,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | --- | --- | --- |
 | `DQ-SCR-001.title` | Bienvenido a DineroQuest | Welcome to DineroQuest |
 | `DQ-SCR-002.title` | Elige tu idioma | Choose your language |
-| `DQ-SCR-002.helper` | Puedes cambiarlo después en tu perfil. | You can change this later in your profile. |
+| `DQ-SCR-002.helper` — Product Owner, 2026-10-01: Slice 01 has no profile surface, so the helper names where the language can actually be changed | Puedes cambiarlo al crear tu cuenta. | You can change it when you create your account. |
 | `DQ-SCR-002.es` / `.en` | Español / English | Español / English |
 | `DQ-SCR-003.title` | Entiende el dinero en Estados Unidos, paso a paso. | Understand money in the U.S., one step at a time. |
 | `DQ-SCR-003.body` | Lecciones cortas y prácticas para entender decisiones financieras cotidianas. | Short, practical lessons for everyday financial decisions. |
@@ -200,7 +200,7 @@ pending. As on 2026-09-29, none of this is bilingual or financial-content review
 | `DQ-SCR-015.backToPath` | Volver a mi camino | Back to my path |
 | `DQ-SCR-016.check` | Comprobar de nuevo | Check again |
 
-## Proposed addition — registration uncertainty (`DQ-AI-011`) · PENDING OWNER APPROVAL
+## Addition — registration uncertainty (`DQ-AI-011`) · APPROVED BY THE PRODUCT OWNER, 2026-10-01
 
 Written by Claude Code for the uncertain account-creation recovery on
 `DQ-SCR-005`. Shown only after the account check (a sign-in with the details
@@ -211,7 +211,7 @@ The registration surface's check action reuses `DQ-SCR-016.check`.
 
 | Key / state | Español | English |
 | --- | --- | --- |
-| `DQ-STATE-071` registration not confirmed | No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo. | We couldn’t confirm an account with these details. You can try creating it again. |
+| `DQ-STATE-071` registration not confirmed — revised 2026-10-01: "try creating it again" led to a duplicate-account error when the address already had an account | No pudimos confirmar una cuenta con estos datos. Revisa tu correo y contraseña, o intenta iniciar sesión. | We couldn’t confirm an account with these details. Check your email and password, or try signing in. |
 
 ## Additions — Slice 01 Step 6 (`DQ-AI-012`) · APPROVED BY THE PRODUCT OWNER, 2026-09-30
 

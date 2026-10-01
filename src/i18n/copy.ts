@@ -175,7 +175,7 @@ const es: Record<CopyKey, string> = {
   'state.071.completionNotRecordedAnswersSaved':
     'No pudimos registrar tu lección completada. Tus respuestas siguen guardadas. Inténtalo de nuevo.',
   'state.071.registrationNotConfirmed':
-    'No pudimos confirmar una cuenta con estos datos. Puedes intentar crearla de nuevo.',
+    'No pudimos confirmar una cuenta con estos datos. Revisa tu correo y contraseña, o intenta iniciar sesión.',
   'state.072.outcomeUnknown':
     'Estamos verificando lo que pasó. No intentes enviarlo de nuevo todavía.',
   'state.072.stillChecking':
@@ -217,7 +217,7 @@ const es: Record<CopyKey, string> = {
 
   'scr001.title': 'Bienvenido a DineroQuest',
   'scr002.title': 'Elige tu idioma',
-  'scr002.helper': 'Puedes cambiarlo después en tu perfil.',
+  'scr002.helper': 'Puedes cambiarlo al crear tu cuenta.',
   'scr002.option.es': 'Español',
   'scr002.option.en': 'English',
   'scr003.title': 'Entiende el dinero en Estados Unidos, paso a paso.',
@@ -316,7 +316,7 @@ const en: Record<CopyKey, string> = {
   'state.071.completionNotRecordedAnswersSaved':
     'We couldn’t record your completed lesson. Your answers are still saved. Try again.',
   'state.071.registrationNotConfirmed':
-    'We couldn’t confirm an account with these details. You can try creating it again.',
+    'We couldn’t confirm an account with these details. Check your email and password, or try signing in.',
   'state.072.outcomeUnknown': 'We’re checking what happened. Don’t submit it again yet.',
   'state.072.stillChecking':
     'We still can’t confirm your result. We’ll check again when you reopen the app or your connection returns.',
@@ -350,7 +350,7 @@ const en: Record<CopyKey, string> = {
 
   'scr001.title': 'Welcome to DineroQuest',
   'scr002.title': 'Choose your language',
-  'scr002.helper': 'You can change this later in your profile.',
+  'scr002.helper': 'You can change it when you create your account.',
   'scr002.option.es': 'Español',
   'scr002.option.en': 'English',
   'scr003.title': 'Understand money in the U.S., one step at a time.',

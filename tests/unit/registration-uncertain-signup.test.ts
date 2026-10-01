@@ -235,6 +235,22 @@ describe('an uncertain signUp is reconciled truthfully (DQ-FLOW-004)', () => {
   });
 });
 
+describe('Slice 01 copy names only surfaces that exist (Product Owner, 2026-10-01)', () => {
+  it('the language helper does not send the learner to a profile Slice 01 lacks', () => {
+    for (const text of [copyBundles.es['scr002.helper'], copyBundles.en['scr002.helper']]) {
+      expect(text).not.toMatch(/perfil|profile/i);
+    }
+  });
+
+  it('the not-confirmed message points to signing in, not to creating the account again', () => {
+    expect(copyBundles.es['state.071.registrationNotConfirmed']).toMatch(/iniciar sesión/);
+    expect(copyBundles.en['state.071.registrationNotConfirmed']).toMatch(/signing in/);
+    for (const text of [copyBundles.es['state.071.registrationNotConfirmed'], copyBundles.en['state.071.registrationNotConfirmed']]) {
+      expect(text).not.toMatch(/crearla de nuevo|creating it again/i);
+    }
+  });
+});
+
 describe('the not-confirmed copy stays neutral (no account enumeration)', () => {
   it('neither claims an account was created nor says whether the address has one', () => {
     for (const text of [copyBundles.es['state.071.registrationNotConfirmed'], copyBundles.en['state.071.registrationNotConfirmed']]) {
