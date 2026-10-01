@@ -2,8 +2,8 @@
 Document: 05_FEATURE_LEDGER.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.3
-Last updated: 2026-09-10
+Version: 0.4
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -13,6 +13,8 @@ Governed by:
 Implementation gate: OPEN (controlled Slice 01 only)
 Canonical implementation-status source
 ```
+
+> **2026-10-01 amendment (v0.4):** `DQ-DEC-015` (energy) resolved the blocks on `DQ-CAP-026` and `DQ-CAP-027`. Both move from `BLOCKED` to `SPECIFIED`, and `DQ-CAP-030`'s rule is restated; the acceptance criteria below are rewritten to match. Applied by Claude Code (`DQ-AI-017`) under the Product Owner's explicit authority in the approved scope-change record. `SPECIFIED` claims no implementation or verification; no other status changed.
 
 # 1. Purpose and authority
 
@@ -185,8 +187,8 @@ Every capability has an accountable discipline. Named human owners must be assig
 | `DQ-CAP-023` | Content-version compatibility | BETA REQUIRED | P1 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Engineering; Content |
 | `DQ-CAP-024` | XP reward | CORE MVP | P1 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Engineering; Product |
 | `DQ-CAP-025` | Level progression | DEFERRED | — | DEFERRED | — | None | Never | UNASSIGNED | — |
-| `DQ-CAP-026` | Hearts and lesson gating | APPROVED — MECHANISM DECISION REQUIRED | P1 | BLOCKED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
-| `DQ-CAP-027` | No-hearts refill | APPROVED — MECHANISM DECISION REQUIRED | P1 | BLOCKED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
+| `DQ-CAP-026` | Hearts and lesson gating (energy) | APPROVED | P1 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
+| `DQ-CAP-027` | No-hearts refill (time-based energy refill) | APPROVED | P1 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
 | `DQ-CAP-028` | Streaks | APPROVED — DAY-BOUNDARY DECISION REQUIRED | P2 | BLOCKED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
 | `DQ-CAP-029` | Badges | DEFERRED | — | DEFERRED | — | None | Never | UNASSIGNED | — |
 | `DQ-CAP-030` | Perfect-score completion rule | APPROVED | P0 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
@@ -210,8 +212,8 @@ Every capability has an accountable discipline. Named human owners must be assig
 
 | Status | Count |
 | --- | --- |
-| `SPECIFIED` | 37 |
-| `BLOCKED` | 5 |
+| `SPECIFIED` | 39 |
+| `BLOCKED` | 3 |
 | `DEFERRED` | 3 |
 | `IN PROGRESS` | 0 |
 | `IMPLEMENTED — UNVERIFIED` | 0 |
@@ -247,11 +249,11 @@ Every capability has an accountable discipline. Named human owners must be assig
 | `DQ-CAP-023` | `DQ-FLOW-009`, `DQ-FLOW-015` | `DQ-SCR-010`, `DQ-SCR-011`, `DQ-SCR-016` | `Database`, `Integration`, `Manual` |
 | `DQ-CAP-024` | `DQ-FLOW-013` | `DQ-SCR-009`, `DQ-SCR-014`, `DQ-SCR-017` | `Unit`, `Integration`, `Database`, `Two-account` |
 | `DQ-CAP-025` | — | `DQ-SCR-030` | — |
-| `DQ-CAP-026` | `DQ-FLOW-010`, `DQ-FLOW-011` | `DQ-SCR-011`, `DQ-SCR-012`, `DQ-SCR-015` | `Unit`, `Integration`, `Database`, `Device`, `Manual` |
-| `DQ-CAP-027` | `DQ-FLOW-009` | `DQ-SCR-015` | `Integration`, `Database`, `Device`, `Manual` |
+| `DQ-CAP-026` | `DQ-FLOW-009`–`DQ-FLOW-012` | `DQ-SCR-009`, `DQ-SCR-010`, `DQ-SCR-011`, `DQ-SCR-012` | `Unit`, `Integration`, `Database`, `RLS`, `Device`, `Manual` |
+| `DQ-CAP-027` | `DQ-FLOW-009`, `DQ-FLOW-012` | `DQ-SCR-009`, `DQ-SCR-010`, `DQ-SCR-011` | `Unit`, `Integration`, `Database`, `Device`, `Manual` |
 | `DQ-CAP-028` | `DQ-FLOW-008`, `DQ-FLOW-013` | `DQ-SCR-009`, `DQ-SCR-014`, `DQ-SCR-017` | `Integration`, `Database`, `Device` |
 | `DQ-CAP-029` | — | `DQ-SCR-029` | — |
-| `DQ-CAP-030` | `DQ-FLOW-013` | `DQ-SCR-014` | `Unit`, `Integration`, `Database`, `Manual` |
+| `DQ-CAP-030` | `DQ-FLOW-011`, `DQ-FLOW-013` | `DQ-SCR-011`, `DQ-SCR-014` | `Unit`, `Integration`, `Database`, `Manual` |
 | `DQ-CAP-031` | — | `DQ-SCR-028` | — |
 | `DQ-CAP-032` | `DQ-FLOW-001`, `DQ-FLOW-005`, `DQ-FLOW-018` | All authenticated surfaces | `Database`, `RLS`, `Integration`, `Two-account`, `Manual` |
 | `DQ-CAP-033` | `DQ-FLOW-003`, `DQ-FLOW-004`, `DQ-FLOW-018`, `DQ-FLOW-019` | `DQ-SCR-003`, `DQ-SCR-005`, `DQ-SCR-021`, `DQ-SCR-023` | `Database`, `Manual`, `Privacy review` |
@@ -924,58 +926,61 @@ Each record below states the acceptance criteria that must all be satisfied, wit
 
 | Field | Value |
 | --- | --- |
-| Scope classification | APPROVED — MECHANISM DECISION REQUIRED |
-| Implementation status | `BLOCKED` |
+| Scope classification | APPROVED |
+| Implementation status | `SPECIFIED` |
 | Verification status | NOT VERIFIED |
 | Priority | P1 |
 | Accountable discipline | Product; Engineering |
 | Owner | UNASSIGNED |
 | Depends on | `DQ-CAP-017`, `DQ-CAP-018` |
-| Flows | `DQ-FLOW-010`, `DQ-FLOW-011` |
-| Screens | `DQ-SCR-011`, `DQ-SCR-012`, `DQ-SCR-015` |
-| Verification types | `Unit`, `Integration`, `Database`, `Device`, `Manual` |
+| Flows | `DQ-FLOW-009`–`DQ-FLOW-012` |
+| Screens | `DQ-SCR-009`, `DQ-SCR-010`, `DQ-SCR-011`, `DQ-SCR-012` |
+| Verification types | `Unit`, `Integration`, `Database`, `RLS`, `Device`, `Manual` |
 | Evidence | None |
 | Last verified | Never |
 
-**Status note.** Classification reads `APPROVED` in the `02_MVP_SCOPE.md` capability registry, but that registry row is missing its MVP-boundary column, so the allowance size and reset rule are undefined. Blocking reason: the numeric allowance, its scope, and its reset rule must be stated in `02_MVP_SCOPE.md` section 5 before implementation may begin. See conflicts 2 and 4.
+**Status note.** Resolved as account-level energy by `DQ-DEC-015` (`02_MVP_SCOPE.md` v0.4 section 5 and section 14.2). The block is cleared; the earlier criteria that routed to `DQ-SCR-015` are replaced below.
 
 
 **Acceptance criteria**
 
-1. The mistake allowance is server-authoritative; a client cannot deduct, restore, or read a value the server did not issue.
-2. An incorrect answer reduces the allowance and the remaining amount is communicated without fear-based framing.
-3. Reaching zero prevents further progress in the attempt and routes to `DQ-SCR-015`.
-4. Gating never presents itself as a loss of earned progress.
-5. The allowance size, its scope (per attempt, per lesson, or per account), and its reset rule are stated in `02_MVP_SCOPE.md` before implementation.
-6. The mechanic is reviewed against the Charter principle of achievable progress without fear-based punishment, and the review is recorded.
+1. Energy is server-authoritative: a client cannot set, deduct, restore, or read a balance the server did not issue, and cannot read another learner's energy.
+2. A new account has 25. Each recorded answer uses 1 and a wrong answer 1 more; the balance never goes below 0, and a wrong answer with 1 left is recorded, not refused.
+3. A repeat of an already recorded answer spends nothing.
+4. With 0 energy no attempt can be started or resumed and no answer submitted; nothing is recorded by a refused write, and the learner keeps their place and selection.
+5. An attempt with nothing left to answer can be completed at 0; completing costs nothing.
+6. The balance is shown on the path, the lesson start, and the question, and read by screen readers as "Energía: [n] de 25" / "Energy: [n] of 25"; when energy is unknown no balance or block is claimed.
+7. Energy is never framed as a loss, punishment, or urgency, sends no reminder or notification, and never withdraws earned progress (Charter v0.4).
+8. The mechanic is reviewed against the Charter energy amendment and the achievable-progress principle during beta, and the review is recorded.
 
 ## DQ-CAP-027 — No-hearts refill
 
 | Field | Value |
 | --- | --- |
-| Scope classification | APPROVED — MECHANISM DECISION REQUIRED |
-| Implementation status | `BLOCKED` |
+| Scope classification | APPROVED |
+| Implementation status | `SPECIFIED` |
 | Verification status | NOT VERIFIED |
 | Priority | P1 |
 | Accountable discipline | Product; Engineering |
 | Owner | UNASSIGNED |
 | Depends on | `DQ-CAP-026` |
-| Flows | `DQ-FLOW-009` |
-| Screens | `DQ-SCR-015` |
-| Verification types | `Integration`, `Database`, `Device`, `Manual` |
+| Flows | `DQ-FLOW-009`, `DQ-FLOW-012` |
+| Screens | `DQ-SCR-009`, `DQ-SCR-010`, `DQ-SCR-011` |
+| Verification types | `Unit`, `Integration`, `Database`, `Device`, `Manual` |
 | Evidence | None |
 | Last verified | Never |
 
-**Status note.** Classification reads `APPROVED`, but the boundary text states only what is *not* approved — no waiting, payment, advertisement, or coercive refill — and names no permitted mechanism. Blocking reason: the permitted refill mechanism must be named in `02_MVP_SCOPE.md` section 5. `DQ-SCR-015` cannot be designed until then. See conflict 5.
+**Status note.** `DQ-DEC-015` names the permitted mechanism: time-based refill only (`02_MVP_SCOPE.md` v0.4). It replaces the earlier criterion that excluded a waiting period. `DQ-SCR-015` is retired; the block is shown on the path, the lesson start, and the question.
 
 
 **Acceptance criteria**
 
-1. A learner with no remaining allowance can restore access through the approved refill mechanism.
-2. No waiting period, payment, advertisement view, or other coercive gate is used.
-3. Refill is server-authoritative and idempotent under retry.
-4. The refill path is reachable and operable with a screen reader and at the largest supported text size.
-5. The permitted mechanism is named in `02_MVP_SCOPE.md` before implementation.
+1. Energy refills by +1 per 30 minutes of server time up to 25, with the part of an interval already waited carried over; nothing else refills it.
+2. No client action, and no change to the device clock, can refill energy or bring a refill sooner.
+3. While energy is 0, the path and the lesson show the time until the next unit, computed from the server's due time; it is the only countdown in the product (`09_DESIGN_SYSTEM.md` section 5) and carries no urgency styling or language.
+4. When energy returns while a surface is blocked, the surface says so and the learner continues where they were.
+5. No payment, advertisement, gem, or subscription refill exists in any build (`02_MVP_SCOPE.md` section 7).
+6. The blocked state and its time are reachable and operable with a screen reader and at the largest supported text size.
 
 ## DQ-CAP-028 — Streaks
 
@@ -1047,14 +1052,14 @@ Each record below states the acceptance criteria that must all be satisfied, wit
 | Evidence | None |
 | Last verified | Never |
 
-**Status note.** Classification reads `APPROVED`, adopting the perfect-score rule. The boundary text in the same registry row still reads that no perfect-score requirement may govern completion until learner-frustration consequences are approved. This ledger follows the classification and records the contradiction; see conflict 2. `03_USER_FLOWS.md` must be revised to unblock DQ-FLOW-013.
+**Status note.** Restated by `DQ-DEC-015` (`02_MVP_SCOPE.md` v0.4): complete when every question has been answered correctly once, re-asked answers included. Criteria 1–3 are rewritten to match; 4–6 are unchanged.
 
 
 **Acceptance criteria**
 
-1. A lesson is recorded complete only when every answer in the attempt is evaluated correct.
-2. An attempt that does not meet the threshold produces `DQ-STATE-161` with a respectful retry path and no shaming language.
-3. A non-completing attempt is never framed as failure, loss, or wasted effort.
+1. A lesson is recorded complete only when every question in the attempt has been evaluated correct at least once; a missed question is asked again, after the first pass, until it is.
+2. A wrong answer never ends the attempt; `DQ-STATE-161` is reached only by an attempt ended under the superseded `DQ-DEC-001` rule, and from there the learner starts again without shaming language.
+3. A missed question returning is never framed as failure, loss, or wasted effort; it is marked "Repasemos esta pregunta" / "Let’s review this one".
 4. The threshold is evaluated by the authoritative system, never by the client.
 5. The learner can tell, before and during the attempt, what completion requires.
 6. The frustration and learning consequences of the rule are measured during beta and reported against the validation criteria in `01_PRODUCT_CHARTER.md` section 8.
@@ -1458,7 +1463,7 @@ External beta requires every `CORE MVP` and `BETA REQUIRED` capability to be `VE
 | Beta-entry condition | Current state | Blocking capabilities |
 | --- | --- | --- |
 | Every Core MVP and Beta Required capability has an approved capability ID | Met | — |
-| All unresolved capabilities affecting the beta build are resolved or excluded | **Not met** | `DQ-CAP-026`, `DQ-CAP-027`, `DQ-CAP-028`, `DQ-CAP-041`, `DQ-CAP-045` |
+| All unresolved capabilities affecting the beta build are resolved or excluded | **Not met** | `DQ-CAP-028`, `DQ-CAP-041`, `DQ-CAP-045` (`DQ-CAP-026` and `027` resolved by `DQ-DEC-015`) |
 | Required user flows are approved | **Not met** | `03_USER_FLOWS.md` v0.2 is `DRAFT`; DQ-FLOW-013 is unblocked but the allowance-dependent flows remain incomplete |
 | Required screen states are approved | **Not met** | `04_SCREEN_STATE_MATRIX.md` v0.2 is `DRAFT` |
 | The implementation gate has been explicitly opened | **Not met** | Gate is `CLOSED` |
@@ -1466,7 +1471,7 @@ External beta requires every `CORE MVP` and `BETA REQUIRED` capability to be `VE
 | Spanish and English core experiences are complete | **Not met** | `DQ-CAP-002`, `DQ-CAP-038`; Copy Deck not created |
 | Beta curriculum floor of one complete lesson per unit is met | **Not met** | `DQ-CAP-013`, `DQ-CAP-038`; no lesson content exists |
 | Progress persists across relaunch and sign-in | **Not met** | `DQ-CAP-022` |
-| No unresolved gamification mechanic blocks basic learning | **Not met** | `DQ-CAP-026`, `DQ-CAP-027` |
+| No unresolved gamification mechanic blocks basic learning | **Not met** | None unresolved since `DQ-DEC-015`; energy (`DQ-CAP-026`, `027`) is specified but not verified |
 | Accounts are isolated from one another | **Not met** | `DQ-CAP-032`, `DQ-CAP-034` |
 | In-app account deletion works as specified | **Not met** | `DQ-CAP-009` |
 | Data collection matches documented disclosures | **Not met** | `DQ-CAP-033`; Privacy Policy draft not created |
@@ -1508,6 +1513,8 @@ The following must be `VERIFIED COMPLETE` before external beta. None currently a
 | `DQ-CAP-022` | Authoritative persistent progress | CORE MVP | `SPECIFIED` |
 | `DQ-CAP-023` | Content-version compatibility | BETA REQUIRED | `SPECIFIED` |
 | `DQ-CAP-024` | XP reward | CORE MVP | `SPECIFIED` |
+| `DQ-CAP-026` | Hearts and lesson gating (energy) | APPROVED | `SPECIFIED` |
+| `DQ-CAP-027` | No-hearts refill (time-based energy refill) | APPROVED | `SPECIFIED` |
 | `DQ-CAP-030` | Perfect-score completion rule | APPROVED | `SPECIFIED` |
 | `DQ-CAP-032` | Private-by-default progress and account isolation | BETA REQUIRED | `SPECIFIED` |
 | `DQ-CAP-033` | Minimal data collection | BETA REQUIRED | `SPECIFIED` |
@@ -1544,13 +1551,11 @@ Additional launch blockers not attached to a single capability:
 
 | Capability ID | Capability | Blocking reason | Document that must change | Resolution required before |
 | --- | --- | --- | --- | --- |
-| `DQ-CAP-026` | Hearts and lesson gating | The allowance size, its scope, and its reset rule are undecided, and the perfect-score rule under `DQ-CAP-030` makes any allowance greater than one functionally inert | `02_MVP_SCOPE.md` section 14.2 | Implementation of the lesson loop, and design of `DQ-SCR-011` and `DQ-SCR-015` |
-| `DQ-CAP-027` | No-hearts refill | No permitted refill mechanism has been named; every conventional mechanism is prohibited by the capability's own boundary | `02_MVP_SCOPE.md` section 14.2 | Design and implementation of `DQ-SCR-015` |
 | `DQ-CAP-028` | Streaks | The day boundary is undecided; the capability's exclusion of time-zone dependency conflicts with `DQ-CAP-045`'s purpose | `02_MVP_SCOPE.md` section 14.4 | Any streak calculation, and any write to `activity_days` |
 | `DQ-CAP-041` | Validation analytics | The minimum event set, properties, retention period, and consent treatment are undecided | `02_MVP_SCOPE.md` section 14.5 | External beta, and store disclosure under `DQ-CAP-044` |
 | `DQ-CAP-045` | Time-zone preference | No approved product rule requires local-day behavior, and `DQ-CAP-028`'s boundary excludes time-zone dependency | `02_MVP_SCOPE.md` section 14.4 | Any collection of a time-zone field |
 
-`docs/supporting/DECISION_MEMO_2026-08-01.md` sets out options and a recommendation for each of these four decisions. No decision is recorded until it is approved and logged in `docs/supporting/DECISION_LOG.md`.
+`DQ-CAP-026` and `DQ-CAP-027` left this register on 2026-10-01 (`DQ-DEC-015`). `docs/supporting/DECISION_MEMO_2026-08-01.md` sets out options and a recommendation for each of the remaining decisions. No decision is recorded until it is approved and logged in `docs/supporting/DECISION_LOG.md`.
 
 A blocked capability must not be implemented, designed, or included in a build. Removing a block requires a decision recorded in `docs/supporting/DECISION_LOG.md` and reflected in the governing document.
 
@@ -1578,12 +1583,12 @@ These conflicts were found in the governing documents. They are recorded rather 
 | 2 | `03_USER_FLOWS.md` section 2 excluded hearts, refill, streaks, perfect-score completion, time zone, and analytics on the grounds that those capabilities were unresolved | **RESOLVED** in `03_USER_FLOWS.md` v0.2. Section 2 now distinguishes deferred capabilities from those approved in principle with a pending mechanism | The flows state learner-visible obligations without inventing mechanisms |
 | 3 | DQ-FLOW-013 was marked `BLOCKED BY SCOPE DECISION` pending `DQ-CAP-030` | **RESOLVED** in `03_USER_FLOWS.md` v0.2. DQ-FLOW-013 is `FINAL FOR APPROVAL` and states the perfect-score rule, both threshold paths, and the pending allowance interaction | `DQ-CAP-030` is `SPECIFIED` |
 | 4 | The `DQ-CAP-026` registry row had six columns where the header defines seven | **RESOLVED** in `02_MVP_SCOPE.md` v0.2. The boundary cell is restored and states that the allowance size, scope, and reset rule are not yet approved | `DQ-CAP-026` remains `BLOCKED` on the decision itself |
-| 5 | `DQ-CAP-027`'s boundary named only prohibited mechanisms | **OPEN** — the boundary now says so explicitly, but no permitted mechanism has been named | `DQ-CAP-027` is `BLOCKED`; see decision memo decision 2 |
+| 5 | `DQ-CAP-027`'s boundary named only prohibited mechanisms | **RESOLVED** 2026-10-01 by `DQ-DEC-015`: time-based refill is the permitted mechanism | `DQ-CAP-027` is `SPECIFIED` |
 | 6 | `DQ-CAP-028`'s boundary excludes time-zone dependency while `DQ-CAP-045` exists to supply one | **OPEN** — recorded in `02_MVP_SCOPE.md` section 14.4 | `DQ-CAP-028` and `DQ-CAP-045` are `BLOCKED`; see decision memo decision 4 |
 | 7 | `DQ-CAP-041`'s event set, properties, retention, and consent treatment are undefined | **OPEN** — recorded in `02_MVP_SCOPE.md` section 14.5 | `DQ-CAP-041` is `BLOCKED`; see decision memo decision 3 |
 | 8 | The public-launch curriculum floor is undefined | **OPEN** — recorded in `02_MVP_SCOPE.md` section 14.1 | Recorded as a launch blocker in section 12 |
 | 9 | The file named `04_SCREEN_STATE_MATRIX.md` v0.1 documented a different product | **RESOLVED** — superseded by v0.2; v0.1 moved to `Archive/` and the supersession registered in `00_PROJECT_INDEX.md` v0.2 | Screens cited here are DineroQuest `DQ-SCR-###` identifiers |
-| 10 | The perfect-score rule makes a multi-mistake allowance functionally inert | **OPEN** — newly identified while writing the acceptance criteria for `DQ-CAP-026` and `DQ-CAP-030`; recorded in `02_MVP_SCOPE.md` section 14.2 | `DQ-CAP-026` is `BLOCKED`; decisions 1 and 2 in the decision memo must be taken together |
+| 10 | The perfect-score rule makes a multi-mistake allowance functionally inert | **RESOLVED** 2026-10-01 by `DQ-DEC-015`: a wrong answer no longer ends the attempt; the question returns until answered correctly | `DQ-CAP-026` is `SPECIFIED` |
 
 ## 15.1 Proposed corrections
 

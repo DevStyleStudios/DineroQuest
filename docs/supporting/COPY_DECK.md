@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 0.9 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-01  
+**Version:** 1.0 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-01  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -48,7 +48,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-009.next` | Continúa con tu siguiente lección | Continue with your next lesson |
 | `DQ-SCR-009.empty` | Aún no hay lecciones disponibles. Vuelve pronto. | There are no lessons available yet. Check back soon. |
 | `DQ-SCR-010.start` | Comenzar lección | Start lesson |
-| `DQ-SCR-010.rule` | Para completar esta lección, responde correctamente todas las preguntas en el mismo intento. Si te equivocas, podrás volver a intentarlo de inmediato. | To complete this lesson, answer every question correctly in the same attempt. If you miss one, you can try again right away. |
+| `DQ-SCR-010.rule` — the energy rule (`DQ-DEC-015`; replaces the one-mistake rule, approved 2026-10-01) | Cada respuesta usa 1 de energía y un error usa 1 más. Las preguntas que falles volverán al final. | Each answer uses 1 energy, and a mistake uses 1 more. Questions you miss come back at the end. |
 | `DQ-SCR-011.submit` | Revisar respuesta | Check answer |
 | `DQ-SCR-011.progress` | Pregunta [current] de [total] | Question [current] of [total] |
 | `DQ-SCR-012.correct` | ¡Correcto! | That’s right! |
@@ -60,6 +60,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-014.title` | ¡Lección completada! | Lesson complete! |
 | `DQ-SCR-014.body` | Respondiste correctamente todas las preguntas. | You answered every question correctly. |
 | `DQ-SCR-014.next` | Ver mi siguiente lección | See my next lesson |
+| `DQ-SCR-015.*` — **retired with `DQ-SCR-015` (`DQ-DEC-015`)**; kept below as history, not used. `DQ-SCR-015.backToPath` is still used by `DQ-SCR-016`. | — | — |
 | `DQ-SCR-015.title` | Este intento terminó | This attempt has ended |
 | `DQ-SCR-015.body` — shown only when one or more answers were correct (Product Owner, 2026-09-30); with zero correct the score line alone carries the retry invitation | Ya viste la explicación. Puedes empezar de nuevo cuando quieras. | You’ve seen the explanation. You can start again whenever you’re ready. |
 | `DQ-SCR-015.retry` | Intentar de nuevo | Try again |
@@ -229,6 +230,21 @@ validation message; the attempt-ended announcement reads `DQ-SCR-015.title` and
 | `DQ-STATE-109` reconnection and reconciliation — shown on the path while the pending-result check and the path re-read run after the connection returns | Volviste a tener conexión. Estamos actualizando tu progreso… | You’re back online. We’re updating your progress… |
 | `DQ-STATE-117` updated after refresh (also `DQ-STATE-119`) — shown when a refresh changed what the path shows, e.g. a lesson completed on another device | Tu camino se actualizó con tu progreso más reciente. | Your path was updated with your latest progress. |
 | `DQ-STATE-118` unchanged after refresh — shown only after a refresh the learner asked for | Tu camino está al día. | Your path is up to date. |
+
+## Additions — energy (`DQ-DEC-015`) · APPROVED BY THE PRODUCT OWNER, 2026-10-01
+
+Approved with the scope-change record (`SCOPE_CHANGE_DQ-DEC-015_ENERGY.md`, "Copy"). Bilingual review under `OA-004` remains outstanding.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `energy.a11y` — `DQ-STATE-195`, accessibility label of the meter | Energía: [n] de 25 | Energy: [n] of 25 |
+| `energy.outTitle` — `DQ-STATE-196` title; also the reason start or check is unavailable | Te quedaste sin energía | You’re out of energy |
+| `energy.outBody` — `DQ-STATE-196` | La energía se recarga sola: 1 cada 30 minutos. | Energy refills on its own: 1 every 30 minutes. |
+| `energy.next` — `DQ-STATE-196`, the only countdown (`09` section 5) | Siguiente energía en [minutes] min | Next energy in [minutes] min |
+| `energy.refilled` — `DQ-STATE-197` | Ya tienes energía. Puedes continuar. | You have energy again. You can continue. |
+| `scr011.reasked` — `DQ-STATE-198`, above a re-asked prompt | Repasemos esta pregunta | Let’s review this one |
+
+The energy symbol in the meter is a placeholder, not copy; the glyph awaits design review (`OWNER_ACTIONS.md` OA-008).
 
 ## Copy governance
 

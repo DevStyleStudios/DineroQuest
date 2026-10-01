@@ -4,13 +4,15 @@
 Document: 01_PRODUCT_CHARTER.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.3
-Last updated: 2026-09-11
+Version: 0.4
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Implementation gate: OPEN (controlled Slice 01 only)
 ```
 
 > **2026-09-11 amendment:** Public product positioning updated to “bilingual by design” under `DQ-DEC-007` (sections 3, 4, and 5). The primary user, problem, core loop, and validation definition are unchanged.
+
+> **2026-10-01 amendment (v0.4):** Energy added as a principle in section 5 under `DQ-DEC-015`, in the wording the Product Owner approved. It qualifies “Gamification must reinforce learning and must not manipulate engagement” (section 5) and “without coercive engagement patterns” (section 8) for energy; both still hold for every other mechanic. The primary user, problem, value proposition, and core loop are unchanged.
 
 ## 1. Charter purpose
 
@@ -55,6 +57,9 @@ Core education must not depend on bank credentials, balances, transaction histor
 
 ### Confidence through active learning
 Use practice, scenarios, repetition, feedback, and visible progress rather than passive reading alone. Gamification must reinforce learning and must not manipulate engagement.
+
+### Energy (v0.4)
+DineroQuest paces learning with energy: each answer uses energy, a mistake uses more, and energy refills over time. Energy never shames a learner, never sends a reminder or notification, never warns of loss, and never hides or withdraws progress already earned. Any paid or advertising-based refill requires a separate commercial and legal decision before it is built.
 
 ### Accuracy over false simplicity
 Use plain language without becoming misleading. Clearly identify when a topic varies by state, institution, household, tax status, or individual circumstance.

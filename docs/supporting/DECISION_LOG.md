@@ -2,18 +2,26 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
-## DQ-DEC-015 — Energy replaces the one-mistake attempt (PROPOSED)
+## DQ-DEC-015 — Energy replaces the one-mistake attempt
 
 | Field | Record |
 | --- | --- |
 | Decision ID | `DQ-DEC-015` |
 | Date | 2026-10-01 |
-| Status | **PROPOSED — awaiting the Product Owner's approval of the written scope-change record** (`02` §12 element 10). The owner gave the direction and every parameter in this session; no energy code exists until the record is approved. |
+| Status | APPROVED |
 | Decision owner | Hector Davila — Product Owner |
-| Record | `docs/supporting/SCOPE_CHANGE_DQ-DEC-015_ENERGY.md` (all ten §12 elements, schema design, new state IDs, proposed copy, test plan) |
-| Summary | Account-level energy: max 25, start full; 1 per answer, +1 for a wrong answer; +1 per 30 min server-side; lessons and answers blocked at 0 with the time to the next unit shown; a wrong answer no longer ends the attempt — the question returns at the end until correct; completion when every question is answered correctly once. Ads, gems, and subscriptions recorded as future intent only; they remain PROHIBITED IN MVP. |
-| Conflicts to resolve on approval | `01_PRODUCT_CHARTER.md` lines 57 and 103 (coercion) — amendment wording proposed; `09` §5 (no countdowns); `DQ-FLOW-009` step 7 and `DQ-FLOW-011` step 6; `02` `DQ-CAP-026`, `027`, `030` and `05` rows (status fields — owner); supersedes `DQ-DEC-001` and `DQ-DEC-002`. |
-| Approval record | Pending. |
+| Governing documents | `01_PRODUCT_CHARTER.md` v0.4 (energy amendment); `02_MVP_SCOPE.md` v0.4 §5 and §14.2–14.3; `05_FEATURE_LEDGER.md` v0.4; `03`, `04`, `06`, `07`, `08`, `09`, `10`, `11` as listed below |
+| Record | `docs/supporting/SCOPE_CHANGE_DQ-DEC-015_ENERGY.md` (all ten `02` §12 elements, schema design, state IDs, copy, test plan) |
+| Affected capability IDs | `DQ-CAP-026` (resolved as account-level energy), `DQ-CAP-027` (time-based refill only), `DQ-CAP-030` (restated); lesson loop `DQ-CAP-016`–`018`, `020`–`022` |
+| Affected flow IDs | `DQ-FLOW-009`–`DQ-FLOW-013` |
+| Affected screen/state IDs | `DQ-SCR-009`–`012`; `DQ-SCR-015` retired for Slice 01; new `DQ-STATE-195`–`DQ-STATE-199` |
+| Decision | Account-level energy: max 25, a new account starts full; 1 per answer, +1 for a wrong answer (never below 0); +1 per 30 minutes of server time up to 25, the remainder carried; with 0 energy no lesson can be started or resumed and no answer submitted, and the path and lesson show the time until the next unit; a wrong answer no longer ends the attempt — its result and the correct option are shown and the question returns after the first pass, until answered correctly; a lesson completes when every question has been answered correctly once. Ads, gems, and subscriptions are future intent only and remain PROHIBITED IN MVP (`02` §7). |
+| Alternatives considered | Keep the one-mistake attempt (`DQ-DEC-001`); hearts without a time gate; refill by review. |
+| Rationale | `DQ-DEC-012` (Duolingo as the interaction benchmark): learners keep going after a mistake and see the right answer, and energy paces learning. |
+| Consequences | Migration `202610010002`; pgTAP suite `05_energy` and changes to `01`–`04`; the client follows the server's `next` item and shows energy from the server; `DQ-SCR-015` and its route are removed. Approved state IDs `DQ-STATE-194`–`198` were renumbered `DQ-STATE-195`–`199` on implementation because `DQ-STATE-194` (Foreground return) already existed; the states are otherwise exactly as approved. The energy symbol is a text placeholder until the glyph is chosen (`OWNER_ACTIONS.md` OA-008). |
+| Documents changed | `01` v0.4; `02` v0.4; `03`; `04`; `05` v0.4; `06`; `07` v0.4; `08`; `09` v0.6; `10`; `11`; `COPY_DECK.md` v1.0; `MIGRATION_LEDGER.md`; `DEVICE_QA_CHECKLIST.md`; `DUOLINGO_PARITY_GAP_ANALYSIS.md`; `OWNER_ACTIONS.md`; `CLAUDE.md`; this log. |
+| Supersedes / superseded by | Supersedes `DQ-DEC-001` and `DQ-DEC-002`. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-10-01, of the written record "as written" — the element 2 rules, the Charter v0.4 wording, the `09` §5 countdown exception, the new states, the copy, and authority for Claude Code to apply the `02` and `05` status-field edits for `DQ-CAP-026`, `027`, `030`. |
 
 ## DQ-DEC-014 — Contrast follow-ups: dark boundary, one green, divider token (`09` v0.5)
 
@@ -176,7 +184,7 @@
 | Approval record | Hector Davila, explicit approval in this project session, 2026-09-10. |
 
 
-## DQ-DEC-001 — Single-mistake, perfect-score lesson attempts
+## DQ-DEC-001 — Single-mistake, perfect-score lesson attempts (SUPERSEDED by `DQ-DEC-015`)
 
 | Field | Record |
 | --- | --- |
@@ -194,10 +202,10 @@
 | Consequences | The allowance is per attempt, server-authoritative, and resets only on a new attempt. A non-completing attempt is not a completion and earns no completion XP. Beta measurement must monitor repeat attempts and abandonment for frustration. |
 | Documents changed | `02`–`08`, `11`, `13`, and this log. |
 | Follow-up requirements | Test the immediate end/retry behavior; review beta evidence for repeated restarts. |
-| Supersedes / superseded by | Supersedes unresolved mechanism record in `02_MVP_SCOPE.md` §14.2; not superseded. |
+| Supersedes / superseded by | Supersedes unresolved mechanism record in `02_MVP_SCOPE.md` §14.2; **superseded by `DQ-DEC-015` (2026-10-01)**. |
 | Approval record | Hector Davila, explicit approval in this project session, 2026-09-01. |
 
-## DQ-DEC-002 — Refill deferred; immediate retry is recovery
+## DQ-DEC-002 — Refill deferred; immediate retry is recovery (SUPERSEDED by `DQ-DEC-015`)
 
 | Field | Record |
 | --- | --- |
@@ -215,7 +223,7 @@
 | Consequences | `restore_mistake_allowance` must not exist; `DQ-STATE-159` is not active; `DQ-SCR-015` communicates retry rather than refill. The capability ID is retained and never reused. |
 | Documents changed | `02`–`08`, `11`, `13`, and this log. |
 | Follow-up requirements | Reconsider only through the approved scope-change procedure and with user evidence. |
-| Supersedes / superseded by | Supersedes unresolved mechanism record in `02_MVP_SCOPE.md` §14.2; not superseded. |
+| Supersedes / superseded by | Supersedes unresolved mechanism record in `02_MVP_SCOPE.md` §14.2; **superseded by `DQ-DEC-015` (2026-10-01)**: time-based refill only. |
 | Approval record | Hector Davila, explicit approval in this project session, 2026-09-01. |
 
 ## DQ-DEC-003 — Minimum validation analytics

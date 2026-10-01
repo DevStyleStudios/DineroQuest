@@ -1,10 +1,13 @@
 # Scope change `DQ-DEC-015` — Energy replaces the one-mistake attempt (Slice 01)
 
-**Status:** PROPOSED — awaiting the Product Owner's explicit approval of this record (`02_MVP_SCOPE.md`
-§12 element 10). The owner chose the direction and every parameter below on 2026-10-01; this
-record turns those answers into the written proposal §12 requires, because "scope cannot be
-changed solely through chat". **No energy code is written until this record is approved.**
-Prepared by Claude Code, `DQ-AI-016`.
+**Status:** APPROVED — Hector Davila, Product Owner, 2026-10-01: "Approve as written" (`02_MVP_SCOPE.md`
+§12 element 10; `DECISION_LOG.md` `DQ-DEC-015`). Prepared by Claude Code, `DQ-AI-016`; implemented
+under `DQ-AI-017`.
+
+**Correction on implementation.** The proposed state IDs `DQ-STATE-194`–`198` collide with the
+existing `DQ-STATE-194` (Foreground return) in `04_SCREEN_STATE_MATRIX.md`, and IDs are never
+reused. They are implemented as `DQ-STATE-195`–`199`, in the same order and with the same
+meaning. Nothing else in the approved record changed.
 
 ## Owner's answers (2026-10-01, verbatim choices)
 
@@ -110,7 +113,7 @@ in MVP.
 | `02_MVP_SCOPE.md` | `DQ-CAP-026`, `027`, `030` rows; §7 "Anonymous trial" unchanged; §14.2 updated — **status fields: owner** |
 | `05_FEATURE_LEDGER.md` | Rows for `026`, `027`, `030` — **status fields: owner** |
 | `03_USER_FLOWS.md` | `DQ-FLOW-009` step 7 and failure paths (energy gate); `010` (energy check); `011` step 6 (energy deducted; re-ask); `012` (pause at 0); `013` (completion rule) |
-| `04_SCREEN_STATE_MATRIX.md` | Retire `DQ-SCR-015` for Slice 01; new states `DQ-STATE-194`–`198` (below) |
+| `04_SCREEN_STATE_MATRIX.md` | Retire `DQ-SCR-015` for Slice 01; new states `DQ-STATE-195`–`199` (below; proposed as 194–198) |
 | `07_DATABASE_AND_PRIVACY.md` | Schema, RLS, operations, §13 data inventory |
 | `08_DATA_FRESHNESS_CONTRACT.md` | Energy is server-authoritative, refreshed on focus and after each write; the countdown uses the server's `next_refill_at` |
 | `09_DESIGN_SYSTEM.md` | §5 countdown exception for the energy surface |
@@ -122,21 +125,21 @@ in MVP.
 
 ### 10. Explicit human approval
 
-Pending. Approval of this record is approval of: the rules in element 2, the Charter wording in
-element 4 (or the owner's replacement), the new state IDs, the copy, and authority for Claude
-Code to apply the `02` and `05` status-field edits listed above (otherwise the owner applies them).
+**Approved 2026-10-01** by Hector Davila, as written: the rules in element 2, the Charter wording
+in element 4, the new state IDs (renumbered as noted at the top), the copy, and authority for
+Claude Code to apply the `02` and `05` status-field edits listed above.
 
-## New state IDs (proposed)
+## New state IDs (approved; renumbered on implementation — see the top)
 
-| ID | State | Surfaces |
-| --- | --- | --- |
-| `DQ-STATE-194` | Energy shown (balance and maximum) | `DQ-SCR-009`, `010`, `011` |
-| `DQ-STATE-195` | Out of energy — blocked, with time until the next unit | `DQ-SCR-009`, `010`, `011` |
-| `DQ-STATE-196` | Energy refilled while blocked (the block lifts) | `DQ-SCR-009`, `010`, `011` |
-| `DQ-STATE-197` | Re-asked question (a missed question returns) | `DQ-SCR-011` |
-| `DQ-STATE-198` | Energy unknown (read failed) — no gate is claimed; writes rely on the server's answer | `DQ-SCR-009`, `011` |
+| ID | Proposed as | State | Surfaces |
+| --- | --- | --- | --- |
+| `DQ-STATE-195` | 194 | Energy shown (balance and maximum) | `DQ-SCR-009`, `010`, `011` |
+| `DQ-STATE-196` | 195 | Out of energy — blocked, with time until the next unit | `DQ-SCR-009`, `010`, `011` |
+| `DQ-STATE-197` | 196 | Energy refilled while blocked (the block lifts) | `DQ-SCR-009`, `010`, `011` |
+| `DQ-STATE-198` | 197 | Re-asked question (a missed question returns) | `DQ-SCR-011` |
+| `DQ-STATE-199` | 198 | Energy unknown (read failed) — no gate is claimed; writes rely on the server's answer | `DQ-SCR-009`, `011` |
 
-## Proposed copy (Claude Code wording; owner to approve)
+## Copy (approved 2026-10-01)
 
 | Key | Español | English |
 | --- | --- | --- |

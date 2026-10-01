@@ -2,7 +2,7 @@
 Document: 07_DATABASE_AND_PRIVACY.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.3
+Version: 0.4
 Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
@@ -18,6 +18,10 @@ Implementation gate: OPEN (controlled Slice 01 only)
 ## Controlled Slice 01 interpretation — 2026-09-10
 
 `DQ-DEC-006` supersedes stale references in this document to profile-level allowance, refill, XP, stored timezone, and streak persistence for Slice 01. A registration flow must create the profile through an ownership-validating `create_own_profile` RPC, rather than copying display name into Auth metadata. The development fixture may use only the approved internal placeholder consent versions; it is not eligible for external beta or release.
+
+## Energy — `DQ-DEC-015`, 2026-10-01 (v0.4)
+
+`DQ-DEC-015` replaces the per-attempt allowance of `DQ-DEC-001`/`DQ-DEC-006` with account-level energy, implemented by migration `202610010002`. Energy is held in a new table, `learner_energy` (section 5.12), not in `profiles`; `profiles.mistake_allowance_remaining` is still not created. Server-only helpers live in a `private` schema that no client role can use. Sections 5.6, 6.1, 7.3, 8.2–8.6, 8.9, and 13 are amended below; where an older rule in this document mentions decrementing or restoring `mistake_allowance_remaining`, the energy rules control.
 
 # 1. Purpose and authority
 
@@ -217,6 +221,8 @@ One row per answered question. This table is what makes the perfect-score rule a
 
 Primary key `(attempt_id, question_id)`. Re-submitting the same question within the same attempt therefore cannot create a second row; the controlled operation returns the existing result, satisfying `DQ-STATE-073`.
 
+**Amended by `DQ-DEC-015`.** A missed question is asked again, so a question may be answered more than once in an attempt. The table gains `round integer not null default 1, check (round >= 1)` — the answer's number for its question — and the primary key becomes `(attempt_id, question_id, round)`. A repeat of the same round still cannot create a second row. `lesson_attempts.correct_answers` now counts questions answered correctly (each once, at most `total_questions`); `wrong_answers` counts wrong submissions without limit; the `wrong_answers <= 1` and `correct + wrong <= total` constraints are dropped.
+
 ## 5.7 `lesson_progress`
 
 | Column | Type | Constraints | Purpose |
@@ -287,6 +293,16 @@ The entry surface warns against including sensitive financial or identity inform
 
 Creating a deferred table "so it is ready later" is prohibited. An unused table with learner data in it is a privacy surface with no owner.
 
+## 5.12 `learner_energy` (`DQ-DEC-015`)
+
+| Column | Type | Constraints | Purpose |
+| --- | --- | --- | --- |
+| `user_id` | `uuid` | PK, references `profiles(id)` on delete cascade | Owner |
+| `balance` | `integer` | not null, check `between 0 and 25` | Energy as last settled |
+| `computed_at` | `timestamptz` | not null, default `now()` | Server time `balance` was settled; refill accrues from here |
+
+`LEARNING` class. No row means a full pool (25): the row is created on the first spend, so reading energy writes nothing. Refill is computed, not scheduled: on every read or write the server settles `balance` as `min(25, balance + floor((now − computed_at) / 30 min))`, carrying the part of an interval already waited (a full pool's clock restarts at the settlement). Only server time (`now()` inside the operations) is used; the helpers that take a time as a parameter, for testing, are in the `private` schema with no client `USAGE`. Deleted with the account.
+
 ---
 
 # 6. Row-level security
@@ -306,6 +322,7 @@ RLS is enabled on every table in section 5. There is no permissive default polic
 | `lesson_attempts` | None | Select self | **None** | Insert and update | Full |
 | `attempt_answers` | None | Select self via attempt ownership | **None** | Insert | Full |
 | `lesson_progress` | None | Select self | **None** | Insert and update | Full |
+| `learner_energy` | None | Select self | **None** | Insert and update (settle, spend) | Full |
 | `activity_days` | None | Select self | **None** | Insert | Full |
 | `policy_acceptances` | None | Select self; insert self | **None** | Insert during registration | Full |
 | `support_requests` | None | Insert self; select self | **None** | n/a | Full |
@@ -380,7 +397,7 @@ The client therefore never possesses the correct answer before submitting. This 
 
 | Operation | Key | Behavior on repeat |
 | --- | --- | --- |
-| `submit_answer` | Natural key `(attempt_id, question_id)` | Returns the original stored result; never re-evaluates, never re-deducts the allowance |
+| `submit_answer` | Natural key `(attempt_id, question_id, round)` (`DQ-DEC-015`) | Returns the original stored result; never re-evaluates, never spends energy again |
 | `complete_lesson_attempt` | `completion_idempotency_key`, unique | Returns the original completion result and the original XP figure; never awards twice |
 | `submit_support_request` | `idempotency_key`, unique | Returns the original request identifier |
 | Registration | Unique email in `auth.users`; composite key on `policy_acceptances` | Cannot create a duplicate account or a duplicate consent record |
@@ -412,12 +429,16 @@ Creates or resumes an attempt.
 Rules:
 
 1. Rejects if the lesson is not published.
-2. Rejects if `mistake_allowance_remaining` is zero, returning `ALLOWANCE_EXHAUSTED` — subject to `DQ-CAP-026` being unblocked.
+2. **`DQ-DEC-015`:** with 0 energy, returns `out_of_energy` (→ `ALLOWANCE_EXHAUSTED`) with the settled energy, and creates nothing — unless an open attempt has nothing left to answer, which is resumed so it can be completed. Starting costs nothing. Successful replies carry `next` (the first item to ask) and energy.
 3. If an incomplete attempt exists for this learner and lesson at the current content version, returns it rather than creating a second one, satisfying `DQ-STATE-167`.
 4. If an incomplete attempt exists at a *different* content version, returns a version-mismatch result rather than silently continuing, satisfying `DQ-STATE-141`.
 5. Records `total_questions` and `content_version` at creation. Neither changes for the life of the attempt.
 
-## 8.3 `submit_answer(attempt_id uuid, question_id uuid, selected_option_index integer)`
+## 8.3 `submit_answer(attempt_id uuid, question_id uuid, selected_option_index integer, round integer)`
+
+**Amended by `DQ-DEC-015`.** The three-argument form is dropped. Order of checks: ownership (the attempt row is locked), question, version, round ≥ 1; a recorded `(attempt, question, round)` returns its stored result, spending nothing; then an ended attempt, an invalid option, or a `(question, round)` that is not the server's `next` item (`question_not_expected`, with `next`) is refused; then 0 energy is refused (`out_of_energy`, with energy), recording nothing. Otherwise the answer is recorded, the counters updated, and 1 energy spent — 2 for a wrong answer, never below 0. A wrong answer does not end the attempt. The reply carries correctness, the explanation, `correct_option_index` (after recording, `DQ-DEC-013`), the round, `next` (null when every question is answered correctly; `is_final_question` is then true), and the energy. Rules 2, 5, 7, and 8 below are superseded accordingly.
+
+**The queue.** `next` is: the first question in lesson order with no answer (round 1); otherwise, of the questions not yet answered correctly, the one whose latest answer is oldest, at its next round; otherwise null.
 
 Evaluates a single answer.
 
@@ -442,7 +463,7 @@ Rules:
 
 1. Rejects if the attempt does not belong to `auth.uid()`.
 2. If `completion_idempotency_key` is already set, returns the original result including the original XP figure. This is a success, not an error, and maps to `DQ-STATE-073`.
-3. Rejects if not every question in the attempt has an `attempt_answers` row.
+3. Rejects if not every question in the attempt has an `attempt_answers` row. **`DQ-DEC-015`:** rejects (`attempt_incomplete`) while any question has not been answered correctly; completing costs no energy and is allowed at 0.
 4. Evaluates the threshold: `threshold_met = (correct_answers = total_questions)`, per `DQ-CAP-030`.
 5. If met, sets `completed_at`, upserts `lesson_progress` with `is_completed`, `first_completed_at` if absent, and `completed_content_version`.
 6. If met, awards XP and records `xp_awarded` on the attempt in the same transaction as the completion. Completion and award are never separable, because a partial application would produce the reconciliation ambiguity `DQ-STATE-163` exists to describe.
@@ -452,11 +473,15 @@ Rules:
 
 ## 8.5 `get_attempt_status(attempt_id uuid)`
 
-Resolves an uncertain outcome by authoritative read. Returns whether the attempt is complete, whether the threshold was met, the XP awarded, and which questions have been answered. This is the operation that turns `DQ-STATE-072` into a resolved state, and it is why the client never needs to retry a write blindly.
+Resolves an uncertain outcome by authoritative read. Returns whether the attempt is complete, whether the threshold was met, the XP awarded, and which questions have been answered. **`DQ-DEC-015`:** also every recorded `(question, round, is_correct)`, the `next` item, and the energy, so an unknown submission resolves by its round. This is the operation that turns `DQ-STATE-072` into a resolved state, and it is why the client never needs to retry a write blindly.
 
 ## 8.6 `restore_mistake_allowance()`
 
-**Not specified.** `DQ-CAP-027` is blocked in `05_FEATURE_LEDGER.md` because no permitted refill mechanism has been named. The signature is reserved so that it is not invented under a different name. It must not be implemented until the mechanism is approved in `02_MVP_SCOPE.md`.
+**Not created (`DQ-DEC-015`).** The approved refill is time-based and computed by the server inside every energy read and write (section 5.12); there is no client-invoked refill. The name stays reserved so that no refill operation is invented under a different name. Any paid or advertising-based refill requires a separate commercial and legal decision (`01_PRODUCT_CHARTER.md` v0.4).
+
+## 8.9 `get_energy()` (`DQ-DEC-015`)
+
+Returns the caller's energy settled at server time — `balance`, `max` (25), `next_refill_at` (null at 25), and `server_now`, so the client can show the minutes to the next unit without trusting the device clock. Writes nothing; an account with no row reads as full.
 
 ## 8.7 `delete_own_account()`
 
@@ -586,6 +611,7 @@ Threats explicitly out of scope because the product does not have the surface: c
 | Language preference | `profiles` | `PERSONAL` | Delivering the correct language | Yes | No |
 | Learning progress, attempts, answers | `lesson_attempts`, `attempt_answers`, `lesson_progress` | `LEARNING` | Delivering and persisting the learning experience | Yes | No |
 | XP, streak, mistake allowance | `profiles` | `LEARNING` | Progress signals | Yes | No |
+| Energy balance and the time it was last settled (`DQ-DEC-015`) | `learner_energy` | `LEARNING` | Pacing lessons; showing when energy refills | Yes | No |
 | Policy acceptances | `policy_acceptances` | `CONSENT` | Legal record | Yes | No |
 | Support messages | `support_requests` | `SUPPORT` | Responding to the learner | Yes | No |
 | App version, platform | `support_requests` | `OPERATIONAL` | Diagnosis | Yes | No |

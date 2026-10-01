@@ -2,8 +2,8 @@
 Document: 11_TEST_STRATEGY.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.3
-Last updated: 2026-09-30
+Version: 0.4
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 02_MVP_SCOPE.md
@@ -19,6 +19,19 @@ Implementation gate: OPEN (controlled Slice 01 only)
 ## Controlled Slice 01 interpretation — 2026-09-10
 
 Tests must cover the approved single-lesson Budgeting slice, terminal first-wrong behavior, no-XP/no-refill boundary, account-bound cache clearing, create-own-profile flow, and the approved global carriers. Automated results are evidence only for the suites actually run. Device, two-device/two-account, accessibility, localization, content, privacy, beta, and release claims still require their defined human evidence.
+
+## Energy — `DQ-DEC-015`, 2026-10-01
+
+"Terminal first-wrong behavior" and "no-refill boundary" above are superseded by energy. Required coverage, in addition to sections 4–8:
+
+| Level | Cases |
+| --- | --- |
+| Database (pgTAP) | Refill arithmetic at its boundaries through the private function that takes the time as a parameter — under 30 minutes, exactly 30, a carried remainder, 12.5 hours from empty, the cap at 25, a clock earlier than the last settlement; cost 1 and 2; never below 0 (a wrong answer with 1 left is recorded); the gate on start, resume, and submit, recording nothing; a repeat of a recorded round spends nothing, at 0 included; completion at 0; refill lifting the gate; the re-ask queue and its rounds; completion only when every question is answered correctly; `learner_energy` RLS (own rows only; no client write); no client role can use the `private` schema; another learner's energy unreadable. |
+| Unit | The reducer follows the server's `next` item and computes no balance, refill, or queue; the selection survives a refusal at 0; the countdown is computed from the server's time with device-clock skew and never reads 0 while a unit is due; energy copy wording. |
+| Integration | Wrong answer → continue → missed question returns → completion in one attempt; refusal at 0 at start and at submit; finishing at 0; a lost reply for a re-asked question resolving by its round; following the server when its queue moved on; an attempt ended under the superseded rule returning to the lesson start. |
+| Screen | Meter and its label; out-of-energy notice with the minutes, announced once; start and check unavailable with the reason; refilled notice; re-ask marker; unknown energy showing nothing. |
+| E2E (emulator) | A wrong answer continues the lesson; re-ask then completion (database cross-check: one attempt, no duplicate `(attempt, question, round)`); out of energy on the path and lesson start with start refused, then energy back by server time and start working — the runner sets a scratch account's balance by SQL, the only write it makes. |
+| Device | `DEVICE_QA_CHECKLIST.md` energy steps: the feel of the block and the countdown, screen readers on the notice and the re-ask marker. |
 
 # 1. Purpose and authority
 
@@ -127,7 +140,7 @@ Prohibited: a unit test that asserts a computation the client must not perform. 
 | Sign-in | Success; invalid credentials; rate limited; server unavailable distinguished from unauthenticated; protected-destination restoration |
 | Session | Expiry mid-flow; corrupted session cleared without data loss; wrong-account local state cleared before render |
 | Lesson start | Success; unpublished; not found; content-version mismatch; existing incomplete attempt resumed; missing translation |
-| Answer submission | Correct; incorrect; repeat submission of the same question returning the stored result; stale question; version mismatch |
+| Answer submission | Correct; incorrect; repeat submission of the same question and round returning the stored result; stale question; version mismatch; refused at 0 energy; a question other than the server's next item |
 | Completion | Threshold met; threshold not met; repeat with the same idempotency key returning the original result; uncertain outcome then reconciliation |
 | Reconciliation | `get_attempt_status` resolving to accepted, not accepted, and unresolvable |
 | Profile | Update success; validation failure; unsaved-changes prompt; language change re-resolving content |
@@ -259,6 +272,7 @@ Run before every beta promotion and every release candidate. Any failure blocks 
 1. Register a new account, reach the path, complete a lesson, see the completion reflected.
 2. Sign out, sign back in, confirm progress persisted.
 3. Force-kill mid-attempt, relaunch, confirm the attempt state is accurate.
+3a. Answer a question incorrectly, confirm the lesson continues and the question returns; run out of energy, confirm nothing can be answered and the time to the next unit is shown; confirm energy returns on its own (`DQ-DEC-015`).
 4. Interrupt a completion submission, confirm exactly one completion and one XP award.
 5. Retry a completion, confirm the original result is returned.
 6. Go offline on the path, confirm read-only and labelled; confirm lesson start is blocked.

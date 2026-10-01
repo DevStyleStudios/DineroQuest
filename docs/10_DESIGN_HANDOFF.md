@@ -1,6 +1,6 @@
 # DineroQuest Design Handoff
 
-**Version:** 0.4 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-09-30  
+**Version:** 0.5 · **Status:** ACTIVE — CANONICAL · **Updated:** 2026-10-01  
 **Editable design source:** [Canva Design Source Index](https://www.canva.com/d/KIpwg-6RfaG5YRz) in `DineroQuest — Product Design`.
 
 ## 1. Shared implementation treatment
@@ -14,7 +14,8 @@ All active screens use `09_DESIGN_SYSTEM.md`, `COPY_DECK.md`, and `04_SCREEN_STA
 | Offline / stale | `DQ-STATE-107`, `115` | Read-only last-known presentation is labeled; protected write is blocked. |
 | Uncertain outcome | `DQ-STATE-072`–`073` | Reconciliation replaces blind retry. |
 | Session / destructive | `DQ-STATE-126`, `130`–`131` | Remove private data before sign-in; focus modal warning; explicit consequence. |
-| Lesson feedback | `DQ-STATE-155`–`163`, `166`–`167` | Result text + icon + color; server result only; one wrong answer ends attempt; retry is immediate. |
+| Lesson feedback | `DQ-STATE-155`–`163`, `166`–`167` | Result text + icon + color; server result only. Under `DQ-DEC-015` a wrong answer does not end the attempt: the correct option is shown and the question returns later. |
+| Energy (`DQ-DEC-015`) | `DQ-STATE-195`–`199` | Meter on the path, lesson start, and question header (`09` section 3 Energy). At 0: an information notice — title, "refills on its own", and the minutes to the next unit (`09` section 5 exception) — with start or check unavailable and the reason stated; the selection is kept. When energy is back: "Ya tienes energía. Puedes continuar." A re-asked question carries "Repasemos esta pregunta" above its prompt, read as part of it. Unknown energy: nothing shown. |
 | Streak | `DQ-STATE-164`–`165` | Neutral/no-loss presentation; server-derived local day; no time-zone setting. |
 
 ## 2. Screen coverage
@@ -31,13 +32,13 @@ For every row, the frame group name is the Screen ID and the source reference is
 | `DQ-SCR-006` Sign-in | 005,032,039 / 005 | Keyboard-aware form; password recovery visible. | validation, 071,090,126 / sign-in / none |
 | `DQ-SCR-007` Recovery request | 007 / 006 | Keyboard-aware email form; non-enumerating confirmation copy. | validation, pending, error / recovery / none |
 | `DQ-SCR-008` Reset password | 007 / 006 | Keyboard-aware secure form; expired-link state is distinct. | validation, unavailable / reset / none |
-| `DQ-SCR-009` Learning path | 012–015,022,024,028 / 008,015 | Single virtualized path; sticky context permitted; refresh action. | loading, empty, 107,115,140,164–165 / path / unit art required |
-| `DQ-SCR-010` Lesson start | 013,014,016,023,039 / 009 | Scrollable lesson intro, fixed start CTA; disclose perfect-score/retry rule before start. | loading, unavailable, offline / lesson start / unit art optional |
-| `DQ-SCR-011` Question | 016,017,026,034 / 010 | Question body scrolls; fixed progress/submit; one selected answer only. Header: ✕ exit control at the top left (accessibility label `DQ-SCR-013.leave`, 48 pt), then a progress bar filled by checked answers with the counter kept as text. Options lock while an answer is checked and after the result; the next question enters with a short motion unless reduced motion is on (`DQ-DEC-012`). | 005,107,141,166–167 / question / none |
+| `DQ-SCR-009` Learning path | 012–015,022,024,026–028 / 008,015 | Single virtualized path; sticky context permitted; refresh action. The energy meter sits beside the title, which wraps first at large text; the out-of-energy notice follows the title. | loading, empty, 107,115,140,164–165,195–197,199 / path, energy / unit art required; energy glyph pending (OA-008) |
+| `DQ-SCR-010` Lesson start | 013,014,016,023,026,027,039 / 009 | Scrollable lesson intro, fixed start CTA; disclose the energy rule (`scr010.rule`, `DQ-DEC-015`) before start; meter and out-of-energy notice in the body; after a refusal at 0, start is unavailable with its reason. | loading, unavailable, offline / lesson start / unit art optional |
+| `DQ-SCR-011` Question | 016,017,026,027,030,034 / 010 | Question body scrolls; fixed progress/submit; one selected answer only. Header: ✕ exit control at the top left (accessibility label `DQ-SCR-013.leave`, 48 pt), then a progress bar filled by questions answered correctly (`DQ-DEC-015`) with the counter kept as text, then the energy meter. A re-asked question shows "Repasemos esta pregunta" above the prompt; at 0 energy the notice sits in the body and **Revisar respuesta** is unavailable with its reason. Options lock while an answer is checked and after the result; the next question enters with a short motion unless reduced motion is on (`DQ-DEC-012`). | 005,107,141,166–167,195–199 / question, energy / energy glyph pending (OA-008) |
 | `DQ-SCR-012` Feedback | 018,026,037,038 / 011 | Fixed result/continue action; explanation scrolls at large text. The result heading and **Continuar** are one panel in the fixed footer (inline at the largest sizes, `DQ-DEC-010`); the explanation follows the options in the scrolling body, which scrolls to reveal it; the chosen option is marked ✓ or ✗, and after a mistake the server-revealed correct option is marked ✓ and read as "Respuesta correcta" (`DQ-DEC-013`); the panel enters with a short motion unless reduced motion is on; a success or warning haptic supplements the result; announced once per result (`DQ-DEC-012`). | 155–158 / feedback / correct/incorrect icons required |
 | `DQ-SCR-013` Exit confirm | 019 / 012 | Modal; focus title; destructive-ish leave action secondary to continue: **Seguir en la lección** first as the primary action, **Salir de la lección** after it in the destructive treatment (`DQ-DEC-012`). | pending / exit confirmation / none |
 | `DQ-SCR-014` Completion | 020–022,024,030,034 / 013 | Scrollable result; fixed next-step CTA; restrained celebration. A success haptic supplements a confirmed completion (`DQ-DEC-012`). | 160,162–163,072–073 / completion / success icon required |
-| `DQ-SCR-015` Restart attempt | 026 / 009–011 | Independent neutral retry surface; no heart/refill economy. With zero correct, the body line is omitted; the score line carries the retry invitation (`COPY_DECK.md` v0.7). | 156–158,161,107 / retry / incorrect icon |
+| `DQ-SCR-015` Restart attempt | 026 / 009–011 | **Retired for Slice 01 (`DQ-DEC-015`).** A wrong answer no longer ends an attempt; the route and its frames are removed. | — |
 | `DQ-SCR-016` Reconciliation | 021,022,034,039 / 014 | Modal or independent interruption; non-dismissive while checking. | 072–073,090 / reconciliation / none |
 | `DQ-SCR-017` Profile | 001,002,008,015 / 016 | Scrollable summary; private stats grouped semantically. | loading, stale, 164–165 / profile / none |
 | `DQ-SCR-018` Edit profile | 001,008 / 016 | Keyboard-aware sheet/form; no time-zone control. | validation, pending / edit profile / none |
@@ -52,7 +53,7 @@ For every row, the frame group name is the Screen ID and the source reference is
 
 ## 3. Deliberate deviations and exclusions
 
-`DQ-SCR-027` is blocked; `DQ-SCR-028`–`030` are deferred and must not be designed as active MVP frames. DQ-CAP-027 refill and DQ-CAP-045 time-zone preference are deferred. Each Canva frame must record screen ID, relevant state coverage, Copy Deck keys, asset IDs, and any deviation record before engineering handoff.
+`DQ-SCR-027` is blocked; `DQ-SCR-028`–`030` are deferred and must not be designed as active MVP frames. DQ-CAP-045 time-zone preference is deferred. DQ-CAP-027 refill is time-based only (`DQ-DEC-015`); no refill action, purchase, or advertisement is designed. Each Canva frame must record screen ID, relevant state coverage, Copy Deck keys, asset IDs, and any deviation record before engineering handoff.
 
 ### 3.1 Recorded deviations and design-system changes
 

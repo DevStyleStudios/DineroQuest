@@ -1,6 +1,6 @@
 # Device QA Checklist
 
-**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run. Re-run at `53cc818`/`7c10686` after the Step 7 lesson-flow changes (`DQ-AI-015`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-015.md`): every automated step passed, and Part 7 is filled from those runs.
+**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run. Re-run at `53cc818`/`7c10686` after the Step 7 lesson-flow changes (`DQ-AI-015`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-015.md`): every automated step passed, and Part 7 is filled from those runs. **`DQ-DEC-015` (energy, `DQ-AI-017`) rewrote steps 1.11 and 1.17–1.23 and 4.4–4.5, and added Part 8**; their emulator column reads "pending — re-run after `DQ-DEC-015`" until a run fills it.
 **Scope:** Controlled Slice 01 only (`CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md` section 7, "Device/simulator evidence").
 **Prepared by:** Claude Code, `DQ-AI-012` (Slice 01 Step 6). Claude Code wrote the script; it cannot run it or record a result (`11_TEST_STRATEGY.md` section 3.2 rule 6).
 
@@ -87,19 +87,19 @@ Start fresh: delete Expo Go from the iPhone (press and hold › Remove App › D
 | 1.8 | Fix: email `qa-ios-es@example.test`, password `qa-password-1`. Tap **Crear cuenta**. | The button shows "Enviando…" and cannot be pressed again (`DQ-STATE-005`, `006`); then the learning path. **Watch (open since `DQ-AI-013`):** if the form stays on screen after a successful registration, or an "already exists" message appears afterwards, note the time and what was on screen. | | pass — flow 02, all 6 conditions |
 | 1.9 | Look at the path. | "Tu camino de aprendizaje", unit "Presupuesto", lesson "Presupuesto: por dónde empezar" marked **Siguiente paso** with "→", and "Tu camino empieza aquí. Da el primer paso con esta lección." (`DQ-STATE-040`, `027`). | | pass — flow 02, all 6 conditions |
 | 1.10 | Tap **Actualizar**. | "Actualizando…" appears, then "Tu camino está al día." (`DQ-STATE-004`, `118`). | | not automated |
-| 1.11 | Tap the lesson. | Lesson start: title, description, "Unos 5 minutos · 3 preguntas", and the rule "Para completar esta lección, responde correctamente todas las preguntas en el mismo intento…" (`DQ-STATE-022`, `DQ-CAP-030`). | | pass — flow 04, all 6 conditions |
+| 1.11 | Tap the lesson. | Lesson start: title, description, "Unos 5 minutos · 3 preguntas", the energy meter (25), and the rule "Cada respuesta usa 1 de energía y un error usa 1 más. Las preguntas que falles volverán al final." (`DQ-STATE-022`, `195`; `DQ-DEC-015`). | | pending — re-run after `DQ-DEC-015` |
 | 1.12 | Tap **Volver**, then open the lesson again. | Back to the path with no confirmation (nothing answered); the lesson opens again. | | not automated |
 | 1.13 | Tap **Comenzar lección**. | A ✕ at the top left, an empty progress bar with "Pregunta 1 de 3" under it, the question, four options, none selected. **Revisar respuesta** is unavailable and the line under it reads "Elige una respuesta para revisarla." (`DQ-STATE-043`, `059`, `166`). | | pass — flow 04, all 6 conditions (reason text asserted) |
 | 1.14 | Tap **Ingreso** (a wrong answer). | The row shows a filled mark and thicker border; "Respuesta seleccionada: Ingreso" appears. **Nothing is sent** — no result yet (`DQ-STATE-026`). | | pass — every answer step asserts no result before the check |
 | 1.15 | Tap the **✕** (top left). | "¿Salir de la lección?" dialog: **Seguir en la lección** first, as the main green button, and **Salir de la lección** below it with a red outline (`DQ-STATE-176`, `DQ-DEC-012`). Tap **Seguir en la lección**: you are back on the question with **Ingreso** still selected. | | pass — flow 06, all 6 conditions |
 | 1.16 | Tap **Revisar respuesta**. | A panel at the bottom with "✗ No es la respuesta correcta. Veamos la idea clave." and **Continuar** always in view; the explanation appears under the options and the screen scrolls to it — text and mark, not only colour (`DQ-STATE-156`, `191`). **Ingreso** is marked ✗ and **Gasto fijo** ✓ as the correct answer (VoiceOver: "Gasto fijo. Respuesta correcta"); no option can be changed; a light "warning" vibration may be felt. | | pass — flow 05, all 6 conditions |
-| 1.17 | Tap **Continuar**. | "Este intento terminó", "Esta vez terminó en la primera pregunta. Puedes intentarlo de nuevo.", and two equal buttons: **Intentar de nuevo**, **Volver a mi camino** (`DQ-STATE-158`, `161`). **No** "Ya viste la explicación…" line at zero correct (2026-09-30). No hearts, timers, or waiting. | | pass — flow 05, all 6 conditions |
-| 1.18 | Tap **Intentar de nuevo**. | A new attempt at "Pregunta 1 de 3" with nothing selected (`DQ-DEC-001`). | | pass — flow 05, all 6 conditions, after fix `d3ce126` (it returned to lesson start before) |
-| 1.19 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" in the bottom panel and the explanation under the options (`DQ-STATE-155`); **Gasto fijo** marked ✓; the progress bar fills a third; a light "success" vibration may be felt. | | pass — flow 04, all 6 conditions |
-| 1.20 | Tap **Continuar**. Choose **Ahorro y pago de deudas**, **Revisar respuesta**. | "Pregunta 2 de 3", then "¡Correcto!". | | pass — flow 04, all 6 conditions |
-| 1.21 | Tap the **✕**, then **Salir de la lección** in the dialog. | Back on the path. Nothing you submitted is lost. | | pass — flow 06, all 6 conditions |
-| 1.22 | Open the lesson, tap **Comenzar lección**. | "Continúas donde te quedaste. Tus respuestas enviadas se guardaron." and "Pregunta 3 de 3" (`DQ-STATE-167`). | | pass — flow 06, all 6 conditions |
-| 1.23 | Choose **Revisar tus gastos variables…**, **Revisar respuesta**, then **Continuar**. | "¡Lección completada!" with a static "✓", "Respondiste correctamente todas las preguntas." — no confetti or animation (`DQ-STATE-160`); one "success" vibration may be felt. | | pass — flow 04, all 6 conditions |
+| 1.17 | Tap **Continuar**. | The lesson goes on: "Pregunta 2 de 3", nothing selected, the progress bar still empty (question 1 is not yet answered correctly), energy 23 — 1 for the answer and 1 more for the mistake. No "attempt ended" screen and no retry (`DQ-DEC-015`). | | pending — re-run after `DQ-DEC-015` |
+| 1.18 | Choose **Ahorro y pago de deudas**, tap **Revisar respuesta**. | "¡Correcto!" with "✓" (`DQ-STATE-155`); the progress bar fills a third; energy 22; a light "success" vibration may be felt. | | pending — re-run after `DQ-DEC-015` |
+| 1.19 | Tap **Continuar**, then the **✕**, then **Salir de la lección** in the dialog. | Back on the path, energy 22. Nothing you submitted is lost. | | pending — re-run after `DQ-DEC-015` |
+| 1.20 | Open the lesson, tap **Comenzar lección**. | "Continúas donde te quedaste. Tus respuestas enviadas se guardaron." and "Pregunta 3 de 3" (`DQ-STATE-167`). | | pending — re-run after `DQ-DEC-015` |
+| 1.21 | Choose **Revisar tus gastos variables…**, **Revisar respuesta**, then **Continuar**. | "¡Correcto!", then question 1 again with "Repasemos esta pregunta" above it and "Pregunta 1 de 3" (`DQ-STATE-198`) — it comes back because it was missed. | | pending — re-run after `DQ-DEC-015` |
+| 1.22 | Choose **Gasto fijo**, tap **Revisar respuesta**. | "¡Correcto!"; **Gasto fijo** marked ✓; the progress bar is full; energy 20. | | pending — re-run after `DQ-DEC-015` |
+| 1.23 | Tap **Continuar**. | "¡Lección completada!" with a static "✓", "Respondiste correctamente todas las preguntas." — no confetti or animation (`DQ-STATE-160`); one "success" vibration may be felt. | | pending — re-run after `DQ-DEC-015` |
 | 1.24 | Tap **Ver mi siguiente lección**. | The path, with the lesson **Completada** and "✓", and "¡Completaste todas las lecciones disponibles por ahora!" (`DQ-STATE-025`). "Tu camino se actualizó con tu progreso más reciente." may appear (`DQ-STATE-117`). | | pass — flow 04, all 6 conditions ("Completada" and all-complete; the 117 line not asserted) |
 | 1.25 | Force-quit Expo Go and reopen the project. | Neutral startup, then the path still shows **Completada** (`DQ-CAP-021`, restoration). | | pass — flow 04, all 6 conditions |
 
@@ -148,8 +148,8 @@ Delete and reinstall Expo Go again (emulator: `adb shell pm clear host.exp.expon
 | 4.1 | Tap **English**, **Continue**, **Continue**. | "Let’s get started" with **Create account** and **Sign in**, all in English, no Spanish left on screen (`DQ-STATE-007`, `020`). | | pass — flow 01 (en) |
 | 4.2 | Turn Airplane Mode **on**. | "You need a connection to create an account or sign in." Both buttons are unavailable, with that reason (`DQ-STATE-105`). Turn Airplane Mode **off**: both are available again. | | pass — flow 07, all 6 conditions |
 | 4.3 | Tap **Create account**. Fill Name `Ben QA`, Email `qa-ios-en@example.test`, Password `qa-password-2`, choose **English** under "App language", tick consent. Tap **Create account**. | The English learning path, "Your path starts here. Take your first step with this lesson." — **none of account A's progress** (`DQ-STATE-040`, `128`). | | pass — flow 02 (en) |
-| 4.4 | Open the lesson, **Start lesson**, answer **Fixed expense**, **Check answer**, **Continue**, then choose a wrong answer, **Check answer**, **Continue**. | "That’s right!", then "That’s not the right answer. Let’s look at the key idea.", then "This attempt has ended", "You answered 1 of 3 questions correctly.", and "You’ve seen the explanation. You can start again whenever you’re ready." — the body line appears when at least one answer was correct (`DQ-STATE-155`, `156`, `158`). | | pass — flow 05 (en) |
-| 4.5 | Tap **Back to my path**. | The lesson is **not** completed; still "Next step" (`DQ-STATE-161`). | | pass — flow 09 (es, en) |
+| 4.4 | Open the lesson, **Start lesson**, answer **Fixed expense**, **Check answer**, **Continue**, then choose a wrong answer, **Check answer**, **Continue**. | "That’s right!", then "That’s not the right answer. Let’s look at the key idea." with the correct option marked, then "Question 3 of 3" with nothing selected — the lesson goes on (`DQ-STATE-155`, `156`; `DQ-DEC-015`). | | pending — re-run after `DQ-DEC-015` |
+| 4.5 | Tap the **✕**, then **Leave lesson**. | The path: the lesson is **not** completed and is still "Next step"; energy shows 22. | | pending — re-run after `DQ-DEC-015` |
 | 4.6 | Delete and reinstall Expo Go; choose **English**; **Sign in** with account A (`qa-ios-es@example.test`). | The app switches to account A's language (Spanish) and shows A's path with the lesson **Completada** — B's attempt is not shown (`DQ-CAP-001` criterion 4, `DQ-STATE-128`). | | pass — flows 03 and 09 (the language switch itself not asserted) |
 | 4.7 | Sign in with a wrong password (reinstall first if already signed in). | "No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez." — neither field is blamed; the password is cleared, the email kept (`DQ-STATE-071`). | | not automated |
 
@@ -184,6 +184,24 @@ Judgements a person makes: the behaviour itself is covered by automated tests an
 | 7.4 | Look at the question header. | The ✕ is easy to hit; the progress bar reads as progress; nothing overlaps at your usual text size. | | pass — tour step 09 in all 6 conditions: ✕ labelled, at least 48 dp, no clipping suspect |
 | 7.5 | **(human)** VoiceOver on: answer a question. | The result and explanation are spoken **once**, then focus is on the result heading, then **Continuar**. | | n/a (human) |
 
+### Part 8 — Energy (`DQ-DEC-015`, 15 minutes, iPhone)
+
+Setup E1 — on the PC, with account A signed in on the phone, run (one line; it sets only that account's energy to 0, with the next unit due in about two minutes):
+
+```text
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 0, now() - interval '28 minutes' from auth.users where email = 'qa-ios-es@example.test' on conflict (user_id) do update set balance = 0, computed_at = excluded.computed_at"
+```
+
+| # | Do this | Expected (state) | iPhone | Android emulator (automated) |
+| --- | --- | --- | --- | --- |
+| 8.1 | **(human)** VoiceOver on, before E1: swipe to the energy meter on the path, the lesson start, and a question. | Read as "Energía: [n] de 25"; the symbol itself is not read (`DQ-STATE-195`). | | n/a (human) |
+| 8.2 | Run E1, pull to refresh the path. | "Te quedaste sin energía", "La energía se recarga sola: 1 cada 30 minutos.", "Siguiente energía en 2 min" (or 1) — calm, no red, no alarm (`DQ-STATE-196`). | | pending — re-run after `DQ-DEC-015` |
+| 8.3 | Open the lesson, tap **Comenzar lección**. | No question opens; **Comenzar lección** becomes unavailable with the reason "Te quedaste sin energía"; the notice and minutes stay. | | pending — re-run after `DQ-DEC-015` |
+| 8.4 | Wait on that screen (about 2 minutes). | Without touching anything: "Ya tienes energía. Puedes continuar." and **Comenzar lección** works again (`DQ-STATE-197`). | | pending — re-run after `DQ-DEC-015` |
+| 8.5 | Run E1 again while a question is open with an answer selected, then tap **Revisar respuesta**. | Nothing is sent; the selection stays; the out-of-energy notice appears on the question. After the refill, **Revisar respuesta** sends the same answer. | | not automated |
+| 8.6 | **(human)** VoiceOver on during 8.2–8.4. | The notice is read once; the minutes are not announced again every minute; "Ya tienes energía" is read when it appears. | | n/a (human) |
+| 8.7 | **(human)** Judge the whole. | Running out reads as information, not punishment; nothing urges you to come back or to pay. Note anything that feels like pressure. | | n/a (human) |
+
 ## 5. Timing
 
 | Part | iPhone | Emulator |
@@ -197,7 +215,8 @@ Judgements a person makes: the behaviour itself is covered by automated tests an
 | 5 — layout | 5 min | 5 min |
 | 6 — colours (`DQ-DEC-009`) | 5 min | automated |
 | 7 — Step 7 parity (`DQ-DEC-012`) | 10 min | automated in part |
-| **Total** | **about 2 h 10 min** | **about 1 h 10 min** |
+| 8 — energy (`DQ-DEC-015`) | 15 min | automated in part |
+| **Total** | **about 2 h 25 min** | **about 1 h 15 min** |
 
 ## 6. After the run
 

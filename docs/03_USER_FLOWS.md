@@ -4,8 +4,8 @@
 Document: 03_USER_FLOWS.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.3
-Last updated: 2026-09-10
+Version: 0.4
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -75,6 +75,17 @@ The following source conflicts were resolved through the authority hierarchy:
 * No validation analytics behavior is defined. DQ-CAP-041's event set is undecided under `02_MVP_SCOPE.md` section 14.5.
 
 Where a capability is approved in principle but its mechanism is undecided, these flows state the learner-visible obligation and mark the mechanism as pending. This is deliberate: a flow that invents a mechanism would become an accidental scope decision.
+
+### 2.1 Energy amendment — `DQ-DEC-015` (2026-10-01)
+
+`DQ-DEC-015` decides the mechanism the bullets above left pending for DQ-CAP-026 and DQ-CAP-027, and restates DQ-CAP-030 (`02_MVP_SCOPE.md` v0.4 section 14.2–14.3). It supersedes `DQ-DEC-001` and `DQ-DEC-002`. Where any statement in this document says the allowance mechanism is pending, that no heart is deducted, that no lesson access is blocked, or that one incorrect answer ends an attempt, this section controls:
+
+1. **Energy.** Each learner has account-level energy, maximum 25; a new account starts full. Each answer the server records uses 1, and a wrong answer uses 1 more. The balance never goes below 0. Energy refills by 1 every 30 minutes of server time, up to 25. Nothing else refills it.
+2. **The gate (DQ-FLOW-009, DQ-FLOW-010, DQ-FLOW-012).** With 0 energy no lesson attempt can be started or resumed and no answer can be submitted. The refusal records nothing; the learner stays where they were, with any selection kept. The path, the lesson start, and the question show that energy is out, why, and the time until the next unit (`DQ-STATE-196`). When the server reports energy again, the surface says so and the learner continues at the same question (`DQ-STATE-197`). An attempt with nothing left to answer can still be completed at 0; completing costs nothing.
+3. **Mistakes (DQ-FLOW-011).** A wrong answer no longer ends the attempt. Its result, the explanation, and the correct option (`DQ-DEC-013`) are shown, and the learner continues. After the first pass through the questions, each missed question is asked again — marked as a review (`DQ-STATE-198`) — until it is answered correctly. The server alone decides which question comes next.
+4. **Completion (DQ-FLOW-013).** A lesson is complete when every question has been answered correctly once, re-asked answers included. The threshold-not-met path applies only to an attempt ended under the superseded rule; from there the learner starts a new attempt from the lesson start. `DQ-SCR-015` is retired for Slice 01.
+5. **Unknown energy (`DQ-STATE-199`).** If energy cannot be read, no balance and no block is claimed; a write the server refuses at 0 is shown as the out-of-energy state.
+6. **Never.** Energy is never framed as punishment, loss, or urgency; no reminder or notification is sent; earned progress is never hidden or withdrawn (Charter v0.4). No payment, advertisement, gem, or subscription refill exists (`02_MVP_SCOPE.md` section 7).
 
 ---
 
@@ -1302,7 +1313,7 @@ Authoritative outcome:
 4. The approved lesson content is loaded in the learner’s selected language.
 5. Any required protected lesson attempt is established.
 6. The learner sees the first learning interaction.
-7. No hearts, zero-heart restriction, payment gate, waiting period, or refill requirement is evaluated.
+7. Energy is evaluated by the authoritative system (section 2.1): with 0 energy the attempt is not started or resumed, and the learner sees that energy is out and the time until the next unit (`DQ-STATE-196`). No payment gate or paid refill exists.
 8. The learner proceeds to DQ-FLOW-010.
 
 ### Alternate valid paths
@@ -1552,11 +1563,11 @@ Authoritative outcome:
 3. The product provides a useful explanation in the selected language.
 4. Relevant English financial terminology may be included where it supports comprehension.
 5. Incorrect feedback remains respectful, nonjudgmental, and educational.
-6. No heart is deducted and no lesson access is blocked.
+6. The answer used energy — 1, or 2 when incorrect — as the server recorded it (section 2.1). An incorrect answer does not end the attempt; the correct option is shown, and the question will be asked again after the first pass.
 7. The learner reviews the explanation.
 8. The learner explicitly continues.
-9. If another question remains, the next interaction becomes active.
-10. If the completed interaction was the final question, the product transitions to DQ-FLOW-013.
+9. If the server names another question — the next in order, or a missed question returning as a review (`DQ-STATE-198`) — it becomes active.
+10. If every question has now been answered correctly, the product transitions to DQ-FLOW-013.
 
 ### Alternate valid paths
 
@@ -1830,6 +1841,8 @@ Authoritative outcome:
 >
 > **A lesson is complete only when every answer in the attempt is evaluated correct by the authoritative system.**
 >
+> **Restated by `DQ-DEC-015`:** complete when every question has been answered correctly once, re-asked answers included (section 2.1). A missed question returns until it is answered correctly, so a current attempt does not end with the threshold unmet.
+>
 > The threshold is evaluated server-side. The client never decides completion. The rule is recorded as a beta hypothesis: its frustration and learning consequences must be measured during beta and reported against `01_PRODUCT_CHARTER.md` section 8.
 >
 > The learner must be able to know the rule before it matters. `04_SCREEN_STATE_MATRIX.md` requires the requirement to be communicated on `DQ-SCR-010` at lesson start, not disclosed for the first time on failure.
@@ -1865,9 +1878,9 @@ Authoritative outcome:
 5. The learner is offered an immediate retry path without shame, delay, or penalty.
 6. The result is never framed as failure, loss, or wasted effort. The Charter requires that a wrong answer lead to explanation and encouragement.
 7. The learner may instead return to the learning path and retry later. Neither choice is presented as the better one.
-8. Whether the attempt may be resumed rather than restarted depends on the mistake-allowance decision in `02_MVP_SCOPE.md` section 14.2 and is not decided here.
+8. Under `DQ-DEC-015` this path is reached only by an attempt ended under the superseded `DQ-DEC-001` rule; the learner starts a new attempt from the lesson start.
 
-> **MISTAKE-ALLOWANCE INTERACTION — MECHANISM PENDING**
+> **MISTAKE-ALLOWANCE INTERACTION — RESOLVED by `DQ-DEC-015` (section 2.1).** The text below is kept as history.
 >
 > DQ-CAP-026 is approved in principle, but its size, scope, and reset rule are undecided.
 >
@@ -2927,8 +2940,8 @@ These capabilities are in scope. The flows describe what the learner must be tol
 
 | Capability ID | State | Flows affected | What the flows may state | What remains undecided, and what must not be implemented |
 | ------------- | ----- | -------------- | ------------------------ | -------------------------------------------------------- |
-| DQ-CAP-026 — Mistake allowance and gating | Approved; mechanism undecided under `02_MVP_SCOPE.md` 14.2 | DQ-FLOW-009 through DQ-FLOW-013 | That incorrect answers consume an allowance, that the learner is told what remains, and that exhaustion ends the attempt without shame | The allowance size, its scope, and its reset rule. No deduction, no gating, and no allowance display may be implemented. |
-| DQ-CAP-027 — Refill | Approved; mechanism undecided under `02_MVP_SCOPE.md` 14.2 | DQ-FLOW-009 | That a non-coercive recovery path must exist | The permitted mechanism. No refill action, waiting period, payment, advertisement, or artificial delay may be implemented. If the allowance resolves as per-attempt, retry is the recovery and no mechanism exists. |
+| DQ-CAP-026 — Mistake allowance and gating | **Decided** — energy, `DQ-DEC-015` (section 2.1) | DQ-FLOW-009 through DQ-FLOW-013 | Everything in section 2.1 | Nothing pending. |
+| DQ-CAP-027 — Refill | **Decided** — time-based refill, `DQ-DEC-015` (section 2.1) | DQ-FLOW-009, DQ-FLOW-012 | Refill by time only, and the time until the next unit | No payment, advertisement, gem, or subscription refill may be implemented (`02_MVP_SCOPE.md` section 7). |
 | DQ-CAP-028 — Streaks | Approved; day boundary undecided under `02_MVP_SCOPE.md` 14.4 | DQ-FLOW-008, DQ-FLOW-013, DQ-FLOW-015, DQ-FLOW-016 | That a streak may be shown as an encouraging signal, and that its absence is neutral | When a day changes. No streak calculation may be implemented. No streak-loss message, urgency prompt, countdown, reminder, or notification is approved in any resolution. |
 | DQ-CAP-041 — Validation analytics | Approved; event set undecided under `02_MVP_SCOPE.md` 14.5 | Potentially all flows | Nothing; no flow describes analytics behavior | The event set, properties, retention, and consent treatment. No product-event collection may be implemented. Privacy-minimised operational diagnostics under DQ-CAP-040 remain separate and are permitted. |
 | DQ-CAP-045 — Time-zone preference | Approved; precondition not met under `02_MVP_SCOPE.md` 14.4 | DQ-FLOW-003, DQ-FLOW-016, only if a local-day rule is adopted | Nothing; no flow collects a time zone | Whether any rule requires local-day behavior. No time-zone field, collection surface, or location inference may be implemented. |

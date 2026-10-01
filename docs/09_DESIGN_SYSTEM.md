@@ -1,7 +1,7 @@
 # DineroQuest Design System
 
 **Document:** `docs/09_DESIGN_SYSTEM.md`  
-**Version:** 0.5  
+**Version:** 0.6  
 **Status:** ACTIVE — CANONICAL  
 **Last updated:** 2026-10-01  
 **Governs:** Visual language, components, interaction design, accessibility, asset governance, and design versioning.  
@@ -65,6 +65,7 @@ At large Dynamic Type/font scale, type may grow but must not be reduced below th
 | Answer choice | Single selection never auto-submits. Selected state has border/fill/icon, not color alone. Submit remains disabled until selected. |
 | Cards | Use for bounded content and progress; avoid cards-within-cards. All interactive cards have a single accessible action. |
 | Progress | Show clear completion/progress meaning; never imply financial value. XP is nonredeemable. |
+| Energy (`DQ-DEC-015`) | A compact meter: symbol plus the number, the whole read as "Energía: [n] de 25"; the symbol is decorative. Shown only with a server value. Never styled as a warning or error, at 0 included; the out-of-energy notice uses the information treatment. No animation of the balance. The symbol is a text placeholder until a DineroQuest glyph is approved through the Asset Registry (section 6); it must not imitate another product's energy artwork. |
 | Tabs/navigation | Navigation labels always visible or accessible; active state has text/indicator as well as color. Deferred features never appear as empty tabs. |
 | Modal/sheet/dialog | Modal receives focus on title or destructive warning; blocks background accessibility; one clear dismissal route; destructive confirmation names the consequence. |
 | Loading | Preserve structure where useful, use non-deceptive skeletons, announce loading sparingly, and never show a skeleton as empty content. |
@@ -85,7 +86,7 @@ Phone portrait is the MVP layout. Rotation must not crash. On narrow screens ret
 
 VoiceOver and TalkBack are first-class requirements. Focus order follows visual/reading order; focus moves to a modal title or destructive warning; answer result, completion, error, session-expiration, and uncertain-outcome changes are announced. Every icon control has a localized label; decorative art is hidden from the accessibility tree; meaningful images have localized descriptions.
 
-Respect system reduced-motion preference. Use no timed questions, countdowns, streak-loss warnings, or animation-only feedback. Haptics can supplement feedback but never convey required meaning. Support dark mode, high text scales, and non-color communication on every active surface.
+Respect system reduced-motion preference. Use no timed questions, countdowns, streak-loss warnings, or animation-only feedback. **One exception (`DQ-DEC-015`):** while energy is 0, the out-of-energy notice may state the whole minutes until the next unit ("Siguiente energía en [minutes] min"), from the server's time. It appears nowhere else — never on a question, never while energy remains — updates at most every 15 seconds without motion, is not re-announced as it changes, and carries no urgency colour, styling, or language. Haptics can supplement feedback but never convey required meaning. Support dark mode, high text scales, and non-color communication on every active surface.
 
 ## 6. Asset governance
 
