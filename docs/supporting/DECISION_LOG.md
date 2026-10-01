@@ -2,6 +2,30 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-018 — Polish Pass 01 owner decisions D1–D12
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-018` |
+| Date | 2026-10-01 |
+| Status | APPROVED — D2 and D8 each with a checkpoint before implementation (`POLISH_PASS_01_CHECKPOINTS.md`) |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `POLISH_PASS_01_PROPOSAL.md` section 6; `09_DESIGN_SYSTEM.md`; `11_TEST_STRATEGY.md`; `COPY_DECK.md` |
+| D1 | The proposed architecture is approved: central feedback system, upgraded components, energy chip, designed zero-energy state, stronger feedback sheet, deliberate review presentation, original geometric marks, and motion, haptics, Reduce Motion, and screen-reader behaviour defined centrally. No server, database, route, or flow change — a blocker that seems to need one is stopped and reported first. |
+| D2 | New semantic colour and motion roles approved **with a checkpoint**: names, exact values, use, light/dark behaviour, WCAG evidence, and Reduce Motion behaviour are presented first, then implemented once documented. |
+| D3 | `react-native-svg` and `react-native-reanimated` approved as direct dependencies, installed with `npx expo install` so the versions match the Expo SDK. |
+| D4 | Low energy is a balance ≤ 5. |
+| D5 | The incorrect-answer haptic is the stronger Error pattern. |
+| D6 | No per-question "key idea" field in this pass; the explanation stays in the body. |
+| D7 | Tapping the energy chip opens a short "How energy works" sheet. |
+| D8 | New bilingual copy **checkpoint**: review-start card, low energy, zero energy, energy explainer, energy cost, refill, praise variants — drafted in both languages before implementation; Spanish natural consumer-app Spanish, not literal translation. |
+| D9 | Original geometric DineroQuest feedback marks for this pass; a character system may be evaluated later. |
+| D10 | Claude Code may create clearly labelled temporary geometric marks and energy-symbol placeholders; `OA-008` stays OPEN for production art; placeholders are never presented as final. |
+| D11 | Reference media lives in a local, Git-ignored `inspiration/` folder; copyrighted reference media is never committed. |
+| D12 | The A/B/C completion standard is added to `11_TEST_STRATEGY.md`. |
+| Experiential target | Not decoration: state changes must be unmistakable and the prototype feel materially reduced. Principles to keep from the reference: high-contrast state changes, substantial feedback surfaces, action→consequence immediacy, persistent progress context, tactile feedback, clear button states, purposeful motion, strong hierarchy, intentional success and failure moments. No Duolingo branding, characters, illustrations, or assets. |
+| Approval record | Hector Davila, explicit decisions in this project session, 2026-10-01. |
+
 ## DQ-DEC-017 — Interaction & Visual Polish Pass 01, and a three-part completion standard
 
 | Field | Record |

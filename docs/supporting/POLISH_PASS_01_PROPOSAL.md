@@ -1,6 +1,6 @@
 # Interaction & Visual Polish Pass 01 — gap analysis and proposal
 
-**Status:** PROPOSAL — no implementation until the owner decides section 6. Prepared by Claude Code
+**Status:** APPROVED 2026-10-01 (`DQ-DEC-018`), with checkpoints for D2 (tokens) and D8 (copy) in `POLISH_PASS_01_CHECKPOINTS.md`; implementation begins after those are signed off. Prepared by Claude Code
 (`DQ-AI-018`), 2026-10-01. **Baseline:** `9b1b79e`, preserved as branch `backup/pre-polish-01-9b1b79e` and tag
 `pre-polish-01-9b1b79e`. **Direction:** `DQ-DEC-017`. Duolingo is a reference for interaction principles and
 quality only; no Duolingo asset, character, shape, animation, or branding is copied.

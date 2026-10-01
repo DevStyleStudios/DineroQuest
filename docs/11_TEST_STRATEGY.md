@@ -351,6 +351,18 @@ Falling short of any of these leaves the capability at `IMPLEMENTED — UNVERIFI
 
 A change is done when: the code is merged; automated tests covering it pass; any schema change has a migration verified from clean; the affected capability's ledger entry is updated; evidence is recorded for any criterion the change satisfies; affected canonical documents are updated in the same pull request; and no P0 or P1 was introduced.
 
+## 11.2 Completion standard for user-facing interaction work (`DQ-DEC-017`, `DQ-DEC-018` D12)
+
+A user-facing feature or interaction change is **not complete solely because automated tests pass**. It is complete only when it passes all three:
+
+| Gate | Meaning | Evidence |
+| --- | --- | --- |
+| **A. Functional correctness** | It does what its flows, states, and acceptance criteria say, with no regression | The automated suites in section 4, and the E2E matrix where the change is reachable |
+| **B. Real-device QA** | It works on a physical device in the conditions of section 6 — languages, text sizes, appearances, Reduce Motion, screen readers where applicable | The device checklist steps for the change, run by a person, recorded per section 3.1 |
+| **C. Experiential QA** | It feels as intended: state changes are unmistakable, feedback is immediate, and the interaction meets the owner's quality bar | The Product Owner's ratings against the targets set for the change, recorded in the owner's words |
+
+Claude Code produces A and prepares B and C; it never records B or C itself (section 3.2 rule 6). A failed C is a defect in the change, not a matter of taste to be argued away: it is recorded and the change returns to work.
+
 ---
 
 # 12. Testability requirements on the product
