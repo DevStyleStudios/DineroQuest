@@ -20,6 +20,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-014` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Apply the Product Owner decisions of 2026-09-30 before Step 7: record `DQ-DEC-008` approval and the new decisions; darken the light primary green (4.5:1 with white) and the light default and uncertain-status boundaries (3:1), enforced by the contrast tests; drop the `DQ-SCR-015` body at zero correct; update `CLAUDE.md`, `DECISION_LOG.md`, `COPY_DECK.md`, `10_DESIGN_HANDOFF.md`, and this log; validate with `npm run check`, pgTAP, and the E2E tour; commit and push. Explicitly not authorized: an E2E CI workflow; fixing the unexplained duplicate `/signup` without a proven cause; changing the `DQ-FLOW-004` recovery or the ² copy; Step 7 device QA; capability-status changes; `main`. | Completed within scope. `DQ-DEC-008` approved; `DQ-DEC-009`–`011` recorded; `09` v0.4, `10` v0.3, `11` v0.3, Copy Deck v0.7. Three light tokens changed; contrast pairs enforced; 015 body conditional. Two E2E runner defects found and fixed (anti-aliasing false positive; 32.7 GB of leaked APK copies that filled C:). One development-only warning recorded, not fixed. Step 7 not begun. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **338/338**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E at `249b685`: matrix 29/29 outside the Spanish baseline, Spanish baseline rerun 9/9, all tours 16/16, rendered-colour checks pass — emulator-verified, not physical-device-verified. |
 | `DQ-AI-015` | 2026-09-30 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Step 7 under `DQ-DEC-012`: a Duolingo-parity gap analysis first, then the Step 7 fixes and parity gaps already supported by canonical requirements, as one controlled batch, with specification and test updates; investigate the open observations without blind changes; full validation; commit and push. Explicitly not authorized: overriding a canonical requirement or approved decision; merging to `main`; recording device results; capability-status changes. | Completed within scope. Gap analysis (26 areas; 5 governance conflicts and 7 observations for owner decision). Ten GAP rows implemented; one regression found by the emulator run and fixed (Continuar pushed out of view); one E2E flow made robust. No device result exists or was recorded. | All commits carry `Assisted-by: Claude Code`; hashes in the session report. `jest` **361/361**; `bundle:check` pass; `supabase test db` **155/155** (no reset); E2E at `53cc818`/`7c10686`: every flow and tour screen passed after two non-app failures were rerun — emulator-verified, not physical-device-verified. |
 | `DQ-AI-016` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Apply the Product Owner decisions of 2026-10-01 on the Step 7 proposals: P-09 (show the correct option after a mistake), O-3/O-4/O-6 (contrast and divider tokens), O-5/O-7 (copy), P-23 (sounds plan), and record the owner's energy direction (P-14) as the written scope-change proposal `02` §12 requires. Explicitly not authorized: energy code before the record is approved; device results; ledger status changes. | Completed within scope: `DQ-DEC-013`, `DQ-DEC-014`, Copy Deck v0.9, `OA-006`/`OA-007`, and `DQ-DEC-015` recorded as PROPOSED with its scope-change record. | `3ea0f60`, `defa4e0`, `9de681f`, `103872b`, all with `Assisted-by: Claude Code`. `supabase test db` **158/158** (at `3ea0f60`); `jest` **374/374**. E2E at `103872b` (run during `DQ-AI-017`): both baselines 9/9 flows and 16/16 tour screens, 8/8 cross-checks; largest text partial; three conditions not run — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-016.md`. Emulator-verified, not physical-device-verified. |
+| `DQ-AI-017` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` (work on `slice-01/dq-dec-015-energy`, fast-forwarded) | After the Product Owner approved the `DQ-DEC-015` record "as written" and asked for E2E first: run the E2E matrix at `103872b` for `DQ-AI-016`; then implement energy as one controlled batch — migration, pgTAP, client, E2E, and every document the record lists, including the `02` and `05` status fields for `DQ-CAP-026`/`027`/`030` under the owner's authority. Explicitly not authorized: device results; any other ledger status; paid or ad refill; merge to `main`. | Completed within scope. Energy implemented end to end; `DQ-SCR-015` retired; state IDs renumbered 195–199 (collision with 194). Three test-harness defects found by the runs and fixed (tour 14, tour 07, runner dump retry). | `8d7689a`, `45b6e07`, `d2f2c33`, `4ef41e9`, `6311ce3`, `59f0890`, `966ae9c`, and this record, all with `Assisted-by: Claude Code`. `supabase test db` **212/212**; `jest` **397/397**; `bundle:check` pass; E2E at `59f0890` 50/50 flow runs, tours completed at `966ae9c` — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-017.md`. Emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -1063,3 +1064,47 @@ The owner decided the Step 7 proposals (`DUOLINGO_PARITY_GAP_ANALYSIS.md` sectio
 | P-14 → `DQ-DEC-015` | The owner chose energy and every parameter; `02` §12 requires a written proposal, so `SCOPE_CHANGE_DQ-DEC-015_ENERGY.md` set out the ten elements, the Charter conflict and proposed amendment, schema, states, copy, and test plan. Recorded PROPOSED; no energy code. | `103872b` |
 
 **Verification.** `supabase test db` 158/158 after `202610010001` was applied with `supabase migration up` (no reset; the owner's local accounts kept); `npm run check` 374/374 at `9de681f`. E2E was not run in this session; it was run at `103872b` at the start of `DQ-AI-017` — see `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-016.md` — and passed every flow and tour screen in both baselines (including the revealed-option flow and the `DQ-DEC-014` token census). Largest text passed flows 02–07 before the run aborted on a killed `uiautomator dump` (tooling); dark, reduced motion, and dark + largest text were not run at this commit. **No device result was recorded, and no status in `05_FEATURE_LEDGER.md` changed in this session.**
+
+### `DQ-AI-017` — Energy (`DQ-DEC-015`) approved and implemented
+
+**Approval.** The owner answered "Approve as written" to the `DQ-DEC-015` record: the element 2 rules, the
+Charter v0.4 wording, the `09` §5 countdown exception, the new states, the copy, and authority for Claude Code to
+apply the `02` and `05` status-field edits for `DQ-CAP-026`, `027`, `030`. The owner also chose to run E2E on
+`103872b` first.
+
+**Baseline first.** The matrix at `103872b` is recorded under `DQ-AI-016` (`8d7689a`): both baselines passed
+completely; largest text partly; three conditions not run, after the emulator's `uiautomator dump` was killed —
+the second tooling abort of the day (the first was a stalled adb daemon).
+
+**Surfaced, not silently changed.** The approved state IDs `DQ-STATE-194`–`198` collide with the existing
+`DQ-STATE-194` (Foreground return). IDs are never reused (`04` §5), so the states are `195`–`199`, in the same
+order and with the same meaning; the record, `04`, and `DQ-DEC-015` say so.
+
+**Implemented.**
+
+| Area | Change |
+| --- | --- |
+| Database (`45b6e07`) | Migration `202610010002`: `learner_energy` (RLS forced, select-own, no client write); `private` schema with the refill (+1 per 30 min of server time, remainder carried, cap 25), spend (1, or 2 for a wrong answer, floor 0), and queue helpers; `attempt_answers.round` and key `(attempt_id, question_id, round)`; one-mistake constraints dropped; `start_lesson_attempt`, 4-argument `submit_answer`, `complete_lesson_attempt`, `get_attempt_status` replaced; `get_energy` added. Applied locally with `supabase migration up` after a rolled-back dry run; no reset. |
+| App (`d2f2c33`) | The client asks exactly the server's `next` item and computes no balance, refill, or queue; energy lives in the query cache, seeded from replies; the countdown uses the server's clock with skew correction; meter, out-of-energy and energy-back notices, review marker; refusal at 0 keeps the selection; `attempt-ended` route removed. |
+| E2E (`4ef41e9`, `59f0890`, `966ae9c`) | Flow 05 "wrong answer continues"; flows 10 (re-ask, then completion) and 11 (out of energy, then back by server time; the runner sets a scratch account's balance by SQL — its only write); tour 13/15/16/17; dump retry; two tour fixes. |
+| Documents (`6311ce3`) | `01` v0.4; `02` v0.4; `03` v0.4 §2.1; `04` v0.4; `05` v0.4 (`026`, `027` BLOCKED → SPECIFIED; `030` restated; criteria rewritten); `06` v0.3; `07` v0.4; `08` v0.3; `09` v0.6; `10` v0.5; `11` v0.4; Copy Deck v1.0; `DECISION_LOG`; the record; checklists; parity analysis; `OA-008`; `CLAUDE.md`. |
+
+**Verification.**
+
+| Check | Result |
+| --- | --- |
+| `supabase test db` (no reset) | **212/212** in 6 files (`05_energy` 39 new). A first run failed one assertion in `01` — an expected count I had not updated (7 operations pin `search_path`, the test still said 6); corrected. |
+| Planted defect | Refill without the carried remainder: 4 assertions in `05_energy` failed; function restored from the migration; 212/212 again |
+| `npm run check` | pass: `tsc`, `eslint`, `jest` **397/397** in 25 suites |
+| `npm run bundle:check` | pass |
+| E2E run `2026-10-01_13-59-07` at `59f0890`, clean tree | **50/50 flow runs** in 6 conditions; all database cross-checks pass; tours 17/17 in four conditions, stopped at 07 in the two largest-text conditions (test script, fixed in `966ae9c`) |
+| E2E run `2026-10-01_15-45-06` at `966ae9c` (tour only, largest text and dark + largest) | 17/17 screens each; both colour censuses pass |
+| Accessibility hierarchy checks, both runs | No target under 48 dp, unlabelled control, English in Spanish mode, or clipping suspect; every result screen, the re-asked question included, has text and a glyph |
+| Cleanup | Every run: scratch accounts deleted, other accounts 2 → 2, device settings restored; one stopped run cleaned up by hand |
+
+Every E2E result is **emulator-verified, not physical-device-verified**. **Not verified, and not claimed:**
+anything on the iPhone; how the out-of-energy block and countdown feel; VoiceOver or TalkBack on the meter, the
+notice, and the review marker; whether the minutes are announced only once; a clean rebuild from zero (no reset,
+to keep the owner's accounts); bilingual review of the new copy (`OA-004`). The energy symbol is a placeholder
+(`OA-008`). **Ledger:** `DQ-CAP-026` and `027` moved from `BLOCKED` to `SPECIFIED`, and `030`'s rule was
+restated, under the owner's explicit authority; no other status changed. Device QA Part 8 is the owner's.
