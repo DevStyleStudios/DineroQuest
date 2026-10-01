@@ -2,6 +2,19 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-015 — Energy replaces the one-mistake attempt (PROPOSED)
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-015` |
+| Date | 2026-10-01 |
+| Status | **PROPOSED — awaiting the Product Owner's approval of the written scope-change record** (`02` §12 element 10). The owner gave the direction and every parameter in this session; no energy code exists until the record is approved. |
+| Decision owner | Hector Davila — Product Owner |
+| Record | `docs/supporting/SCOPE_CHANGE_DQ-DEC-015_ENERGY.md` (all ten §12 elements, schema design, new state IDs, proposed copy, test plan) |
+| Summary | Account-level energy: max 25, start full; 1 per answer, +1 for a wrong answer; +1 per 30 min server-side; lessons and answers blocked at 0 with the time to the next unit shown; a wrong answer no longer ends the attempt — the question returns at the end until correct; completion when every question is answered correctly once. Ads, gems, and subscriptions recorded as future intent only; they remain PROHIBITED IN MVP. |
+| Conflicts to resolve on approval | `01_PRODUCT_CHARTER.md` lines 57 and 103 (coercion) — amendment wording proposed; `09` §5 (no countdowns); `DQ-FLOW-009` step 7 and `DQ-FLOW-011` step 6; `02` `DQ-CAP-026`, `027`, `030` and `05` rows (status fields — owner); supersedes `DQ-DEC-001` and `DQ-DEC-002`. |
+| Approval record | Pending. |
+
 ## DQ-DEC-014 — Contrast follow-ups: dark boundary, one green, divider token (`09` v0.5)
 
 | Field | Record |
