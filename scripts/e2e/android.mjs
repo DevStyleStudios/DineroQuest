@@ -817,7 +817,7 @@ try {
           condition: conditionName,
           check: 'uncertain outcome recorded exactly once',
           passed: dbOk,
-          detail: `answers ${answersBefore} -> ${answersAfter}; duplicate (attempt, question) pairs: ${duplicates}`,
+          detail: `answers ${answersBefore} -> ${answersAfter}; duplicate (attempt, question, round): ${duplicates}`,
         });
         const passed = partA.passed && partB.passed && partC.passed && dbOk;
         const failure = [partA.failure, partB.failure, partC.failure].filter(Boolean).join(' / ') || (dbOk ? null : 'database check failed');

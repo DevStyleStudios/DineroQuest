@@ -3,12 +3,19 @@
 appId: host.exp.exponent
 name: tour 07-path
 ---
-- tapOn:
-    id: register-email
+# At the largest text sizes the email field can be above the viewport after step 06
+# scrolled to the password message, so each field is scrolled to before it is tapped
+# (as flow 02 since 7c10686; found here in DQ-AI-017, largest text and dark + largest).
+- runFlow:
+    file: ../subflows/tap-up.yaml
+    env:
+      TARGET: register-email
 - eraseText: 40
 - inputText: ${EMAIL}
-- tapOn:
-    id: register-password
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-password
 - eraseText: 40
 - inputText: ${PASSWORD}
 - pressKey: Enter
