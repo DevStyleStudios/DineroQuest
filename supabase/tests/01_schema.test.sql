@@ -3,10 +3,11 @@
 -- Covers 11_TEST_STRATEGY.md section 4.3 items 2, 3, 5, 7.
 --
 -- STATUS: NEVER EXECUTED. See supabase/tests/00_helpers.sql.
+-- DQ-DEC-015: learner_energy, the round key, and the private schema added.
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(56);
 
 -- --- Tables that must exist -------------------------------------------------
 select has_table('public', 'profiles',           'profiles exists');
@@ -17,6 +18,7 @@ select has_table('public', 'questions',          'questions exists');
 select has_table('public', 'lesson_attempts',    'lesson_attempts exists');
 select has_table('public', 'attempt_answers',    'attempt_answers exists');
 select has_table('public', 'lesson_progress',    'lesson_progress exists');
+select has_table('public', 'learner_energy',     'learner_energy exists (DQ-DEC-015)');
 
 -- --- Tables that must NOT exist (DQ-DEC-006 boundary) -----------------------
 select hasnt_table('public', 'activity_days',    'activity_days not created: streaks outside Slice 01');
@@ -28,7 +30,7 @@ select hasnt_table('public', 'user_badges',      'user_badges not created: DQ-CA
 select hasnt_column('public', 'profiles', 'xp',
   'profiles.xp not created: no XP schema in Slice 01');
 select hasnt_column('public', 'profiles', 'mistake_allowance_remaining',
-  'profiles.mistake_allowance_remaining not created: the allowance is per attempt');
+  'profiles.mistake_allowance_remaining not created: energy lives in learner_energy (DQ-DEC-015)');
 select hasnt_column('public', 'profiles', 'current_streak',
   'profiles.current_streak not created: streaks outside Slice 01');
 select hasnt_column('public', 'profiles', 'longest_streak',
@@ -46,7 +48,7 @@ select hasnt_column('public', 'lesson_attempts', 'xp_awarded',
 
 -- --- Functions that must NOT exist ------------------------------------------
 select hasnt_function('public', 'restore_mistake_allowance',
-  'restore_mistake_allowance absent: DQ-CAP-027 deferred, DQ-DEC-002');
+  'restore_mistake_allowance absent: refill is time-based inside the operations, never a client call (DQ-DEC-015)');
 select hasnt_function('public', 'delete_own_account',
   'delete_own_account absent: DQ-CAP-009 outside Slice 01');
 select hasnt_function('public', 'submit_support_request',
@@ -81,6 +83,10 @@ select is((select relrowsecurity from pg_class where oid = 'public.lesson_progre
   true, 'lesson_progress has RLS enabled');
 select is((select relforcerowsecurity from pg_class where oid = 'public.lesson_progress'::regclass),
   true, 'lesson_progress forces RLS');
+select is((select relrowsecurity from pg_class where oid = 'public.learner_energy'::regclass),
+  true, 'learner_energy has RLS enabled');
+select is((select relforcerowsecurity from pg_class where oid = 'public.learner_energy'::regclass),
+  true, 'learner_energy forces RLS');
 
 -- --- The answer key has no client-reachable policy (07 section 7.2 layer 1) -
 select is(
@@ -93,10 +99,10 @@ select is(
 select is(
   (select count(*)::integer from pg_policies
     where schemaname = 'public'
-      and tablename in ('lesson_attempts', 'attempt_answers', 'lesson_progress')
+      and tablename in ('lesson_attempts', 'attempt_answers', 'lesson_progress', 'learner_energy')
       and cmd <> 'SELECT'),
   0,
-  'attempts, answers and progress have no client write policy'
+  'attempts, answers, progress and energy have no client write policy'
 );
 
 select is(
@@ -118,8 +124,8 @@ select is(
 );
 
 -- --- Idempotency constraints (07 section 7.3) -------------------------------
-select col_is_pk('public', 'attempt_answers', array['attempt_id', 'question_id'],
-  'attempt_answers PK is (attempt_id, question_id): submit_answer cannot duplicate');
+select col_is_pk('public', 'attempt_answers', array['attempt_id', 'question_id', 'round'],
+  'attempt_answers PK is (attempt_id, question_id, round): a repeat of a round cannot duplicate (DQ-DEC-015)');
 select col_is_pk('public', 'policy_acceptances', array['user_id', 'policy_type', 'policy_version'],
   'policy_acceptances composite key prevents a duplicate consent record');
 select col_is_unique('public', 'lesson_attempts', array['completion_idempotency_key'],
@@ -127,9 +133,16 @@ select col_is_unique('public', 'lesson_attempts', array['completion_idempotency_
 select col_is_pk('public', 'lesson_progress', array['user_id', 'lesson_id'],
   'lesson_progress PK is (user_id, lesson_id)');
 
--- --- Terminal-attempt model (DQ-DEC-001) ------------------------------------
+-- --- Attempt model --------------------------------------------------------
 select col_is_null('public', 'lesson_attempts', 'threshold_met',
   'threshold_met is nullable: not-yet-evaluated differs from evaluated-and-not-met');
+select is(
+  (select count(*)::integer from pg_constraint
+    where conrelid = 'public.lesson_attempts'::regclass
+      and conname in ('lesson_attempts_one_allowance_per_attempt', 'lesson_attempts_counts_within_total')),
+  0,
+  'the one-mistake constraints are gone: a wrong answer no longer ends the attempt (DQ-DEC-015)'
+);
 
 -- --- Controlled operations are SECURITY DEFINER with a pinned search_path ---
 select is(
@@ -137,10 +150,10 @@ select is(
      join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.proname in ('create_own_profile','get_lesson_content','start_lesson_attempt',
-                        'submit_answer','complete_lesson_attempt','get_attempt_status')
+                        'submit_answer','complete_lesson_attempt','get_attempt_status','get_energy')
       and p.prosecdef),
-  6,
-  'all six controlled operations are SECURITY DEFINER'
+  7,
+  'all seven controlled operations are SECURITY DEFINER'
 );
 
 select is(
@@ -148,11 +161,11 @@ select is(
      join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.proname in ('create_own_profile','get_lesson_content','start_lesson_attempt',
-                        'submit_answer','complete_lesson_attempt','get_attempt_status')
+                        'submit_answer','complete_lesson_attempt','get_attempt_status','get_energy')
       and exists (select 1 from unnest(coalesce(p.proconfig, array[]::text[])) c
                    where c like 'search_path=%')),
-  6,
-  'all six controlled operations pin search_path'
+  7,
+  'all seven controlled operations pin search_path'
 );
 
 -- --- Anonymous callers may not execute any controlled operation -------------
@@ -161,11 +174,17 @@ select is(
      join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.proname in ('create_own_profile','get_lesson_content','start_lesson_attempt',
-                        'submit_answer','complete_lesson_attempt','get_attempt_status')
+                        'submit_answer','complete_lesson_attempt','get_attempt_status','get_energy')
       and has_function_privilege('anon', p.oid, 'EXECUTE')),
   0,
   'anon may not execute any controlled operation'
 );
+
+-- --- The private schema is unreachable by any client role (DQ-DEC-015) -----
+select is(has_schema_privilege('authenticated', 'private', 'USAGE'), false,
+  'authenticated has no USAGE on private: the refill helpers that take a time are server-only');
+select is(has_schema_privilege('anon', 'private', 'USAGE'), false,
+  'anon has no USAGE on private');
 
 select * from finish();
 rollback;

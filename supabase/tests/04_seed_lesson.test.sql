@@ -255,16 +255,16 @@ select is(
   'the attempt is fixed to content_version 2 and three questions');
 
 select is(
-  public.submit_answer(:'attempt1', 'b1010000-0000-4000-8000-000000000001', :c1) ->> 'is_correct',
+  public.submit_answer(:'attempt1', 'b1010000-0000-4000-8000-000000000001', :c1, 1) ->> 'is_correct',
   'true',
   'question 1: the seeded correct option is accepted');
 
 select is(
-  public.submit_answer(:'attempt1', 'b1010000-0000-4000-8000-000000000002', :c2) ->> 'is_correct',
+  public.submit_answer(:'attempt1', 'b1010000-0000-4000-8000-000000000002', :c2, 1) ->> 'is_correct',
   'true',
   'question 2: the seeded correct option is accepted');
 
-select public.submit_answer(:'attempt1', 'b1010000-0000-4000-8000-000000000003', :c3)::text
+select public.submit_answer(:'attempt1', 'b1010000-0000-4000-8000-000000000003', :c3, 1)::text
   as final_result \gset
 
 select is((:'final_result')::jsonb ->> 'is_correct', 'true',
@@ -285,19 +285,19 @@ select is(
   'true|2',
   'progress records the completion against content_version 2');
 
--- --- Terminal first-wrong attempt with the real content ------------------------
+-- --- A wrong answer with the real content (DQ-DEC-015) --------------------------
 select public.start_lesson_attempt('budgeting-101', 'en') -> 'attempt' ->> 'id' as attempt2 \gset
 
 select isnt(:'attempt2'::uuid, :'attempt1'::uuid, 'a retry after completion is a new attempt');
 
-select public.submit_answer(:'attempt2', 'b1010000-0000-4000-8000-000000000001', :w1)::text
+select public.submit_answer(:'attempt2', 'b1010000-0000-4000-8000-000000000001', :w1, 1)::text
   as wrong_result \gset
 
 select is((:'wrong_result')::jsonb ->> 'is_correct', 'false',
   'a non-correct option on question 1 is evaluated as incorrect');
 
-select is((:'wrong_result')::jsonb ->> 'attempt_ended', 'true',
-  'the first incorrect answer ends the attempt (DQ-DEC-001)');
+select is((:'wrong_result')::jsonb ->> 'attempt_ended', 'false',
+  'an incorrect answer no longer ends the attempt (DQ-DEC-015)');
 
 select ok(
   strpos((:'wrong_result')::jsonb ->> 'explanation', 'lease') > 0,

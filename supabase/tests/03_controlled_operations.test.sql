@@ -1,9 +1,10 @@
 -- =============================================================================
 -- Controlled-operation behaviour tests.
 --
--- Covers the Slice 01 rules that matter most: terminal first-wrong attempts,
--- retry as a new attempt, perfect-score completion, idempotency, and the
--- answer key never leaving the database.
+-- Covers the Slice 01 rules that matter most: a wrong answer returns the
+-- question instead of ending the attempt (DQ-DEC-015), completion when every
+-- question is answered correctly once, idempotency, and the answer key never
+-- leaving the database. Energy itself is covered in 05_energy.
 -- Covers 11_TEST_STRATEGY.md section 4.3 item 6 and the DQ-DEC-006 boundary.
 --
 -- ROLE DISCIPLINE — read before editing. Everything below the act_as() call
@@ -22,7 +23,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(38);
 
 -- Resolve the fixed learner identifier while still the owning role.
 select dq_test.learner_a() as learner_a \gset
@@ -148,25 +149,31 @@ select is(
 );
 
 -- =============================================================================
--- TERMINAL FIRST-WRONG ANSWER (DQ-DEC-001, DQ-DEC-006)
+-- A WRONG ANSWER NO LONGER ENDS THE ATTEMPT (DQ-DEC-015, superseding DQ-DEC-001)
 -- =============================================================================
 create temporary table t_ids (attempt_id uuid);
 insert into t_ids
 select (public.start_lesson_attempt('l1','es') -> 'attempt' ->> 'id')::uuid;
 
+select is(
+  public.start_lesson_attempt('l1','es') -> 'attempt' -> 'next' ->> 'question_id',
+  'aaaaaaaa-0000-0000-0000-000000000001',
+  'the server names the first question as the next item'
+);
+
 -- Answer question 1 incorrectly (correct index is 0; submit 1).
 select is(
   public.submit_answer((select attempt_id from t_ids),
-                       'aaaaaaaa-0000-0000-0000-000000000001', 1) ->> 'is_correct',
+                       'aaaaaaaa-0000-0000-0000-000000000001', 1, 1) ->> 'is_correct',
   'false',
   'an incorrect answer is evaluated as incorrect by the server'
 );
 
 select is(
   (public.submit_answer((select attempt_id from t_ids),
-                        'aaaaaaaa-0000-0000-0000-000000000001', 1) ->> 'attempt_ended'),
-  'true',
-  'the repeat of the terminal answer still reports the attempt as ended'
+                        'aaaaaaaa-0000-0000-0000-000000000001', 1, 1) ->> 'attempt_ended'),
+  'false',
+  'a wrong answer does not end the attempt (its repeat says so too)'
 );
 
 -- DQ-DEC-013: once the answer is recorded, the correct option is revealed — on the
@@ -174,94 +181,108 @@ select is(
 -- see 01_schema and 04_seed_lesson).
 select is(
   (public.submit_answer((select attempt_id from t_ids),
-                        'aaaaaaaa-0000-0000-0000-000000000001', 1) ->> 'correct_option_index'),
+                        'aaaaaaaa-0000-0000-0000-000000000001', 1, 1) ->> 'correct_option_index'),
   '0',
   'after an incorrect answer is recorded, submit_answer reveals the correct option'
 );
 
 select is(
-  (select completed_at is not null from public.lesson_attempts
+  (select completed_at is null and threshold_met is null from public.lesson_attempts
     where id = (select attempt_id from t_ids)),
   true,
-  'the first incorrect answer ends that attempt'
+  'after a wrong answer the attempt stays open and unevaluated'
 );
 
-select is(
-  (select threshold_met from public.lesson_attempts where id = (select attempt_id from t_ids)),
-  false,
-  'the ended attempt records threshold_met = false, not null'
-);
-
--- The repeat above must not have created a second answer row.
+-- The repeats above must not have created a second answer row.
 select is(
   (select count(*)::integer from public.attempt_answers
     where attempt_id = (select attempt_id from t_ids)),
   1,
-  'submit_answer is idempotent: a repeat creates no second answer row'
+  'submit_answer is idempotent: a repeat of a round creates no second answer row'
 );
 
--- A second wrong answer cannot be recorded, because the attempt has ended.
+-- The first pass continues before the missed question returns.
 select is(
   public.submit_answer((select attempt_id from t_ids),
-                       'aaaaaaaa-0000-0000-0000-000000000002', 0) ->> 'status',
-  'attempt_already_ended',
-  'no further answer can be recorded once the attempt has ended'
+                       'aaaaaaaa-0000-0000-0000-000000000001', 0, 2) ->> 'status',
+  'question_not_expected',
+  'a missed question cannot be answered again before the first pass is over'
 );
-
--- Retry is a NEW attempt with a fresh allowance.
-select isnt(
-  (public.start_lesson_attempt('l1','es') -> 'attempt' ->> 'id')::uuid,
-  (select attempt_id from t_ids),
-  'retry after a terminal wrong answer creates a NEW attempt'
-);
-
--- =============================================================================
--- PERFECT-SCORE COMPLETION (DQ-CAP-030) AND IDEMPOTENCY (DQ-CAP-021)
--- =============================================================================
-create temporary table t_ids2 (attempt_id uuid);
-insert into t_ids2
-select id from public.lesson_attempts
- where user_id = :'learner_a' and completed_at is null;
 
 select is(
-  public.submit_answer((select attempt_id from t_ids2),
-                       'aaaaaaaa-0000-0000-0000-000000000001', 0) ->> 'is_correct',
+  public.get_attempt_status((select attempt_id from t_ids)) -> 'next' ->> 'question_id',
+  'aaaaaaaa-0000-0000-0000-000000000002',
+  'after a wrong first answer the next item is the second question'
+);
+
+select is(
+  (public.start_lesson_attempt('l1','es') -> 'attempt' ->> 'id')::uuid,
+  (select attempt_id from t_ids),
+  'starting again resumes the same attempt; there is no retry attempt'
+);
+
+-- =============================================================================
+-- RE-ASK, COMPLETION (DQ-CAP-030 restated) AND IDEMPOTENCY (DQ-CAP-021)
+-- =============================================================================
+select is(
+  public.submit_answer((select attempt_id from t_ids),
+                       'aaaaaaaa-0000-0000-0000-000000000002', 1, 1) ->> 'is_correct',
   'true',
   'a correct answer is evaluated as correct'
 );
 
 select is(
-  public.submit_answer((select attempt_id from t_ids2),
-                       'aaaaaaaa-0000-0000-0000-000000000001', 0) ->> 'correct_option_index',
-  '0',
+  public.submit_answer((select attempt_id from t_ids),
+                       'aaaaaaaa-0000-0000-0000-000000000002', 1, 1) ->> 'correct_option_index',
+  '1',
   'a correct answer reports its own option as the correct one'
+);
+
+select is(
+  public.submit_answer((select attempt_id from t_ids),
+                       'aaaaaaaa-0000-0000-0000-000000000002', 1, 1) ->> 'is_final_question',
+  'false',
+  'the last question of the first pass is not final while a missed question remains'
+);
+
+select is(
+  public.get_attempt_status((select attempt_id from t_ids)) -> 'next',
+  jsonb_build_object('question_id', 'aaaaaaaa-0000-0000-0000-000000000001', 'round', 2),
+  'the missed question returns at the end, as round 2'
 );
 
 -- Nothing is revealed before an answer is recorded: a rejected submission (an
 -- out-of-range option, so no row is written) carries no correct_option_index.
 select ok(
-  not (public.submit_answer((select attempt_id from t_ids2),
-                            'aaaaaaaa-0000-0000-0000-000000000002', 99) ? 'correct_option_index'),
+  not (public.submit_answer((select attempt_id from t_ids),
+                            'aaaaaaaa-0000-0000-0000-000000000001', 99, 2) ? 'correct_option_index'),
   'a submission that is rejected before recording reveals no correct option'
 );
 
 select is(
-  public.submit_answer((select attempt_id from t_ids2),
-                       'aaaaaaaa-0000-0000-0000-000000000002', 1) ->> 'is_final_question',
-  'true',
-  'the last remaining question is reported as the final question'
+  public.complete_lesson_attempt((select attempt_id from t_ids),
+                                 '66666666-6666-6666-6666-666666666666') ->> 'status',
+  'attempt_incomplete',
+  'an attempt with a missed question still to answer cannot complete'
 );
 
 select is(
-  public.complete_lesson_attempt((select attempt_id from t_ids2),
+  public.submit_answer((select attempt_id from t_ids),
+                       'aaaaaaaa-0000-0000-0000-000000000001', 0, 2) ->> 'is_final_question',
+  'true',
+  'the re-asked question answered correctly is the final question'
+);
+
+select is(
+  public.complete_lesson_attempt((select attempt_id from t_ids),
                                  '66666666-6666-6666-6666-666666666666') ->> 'status',
   'completed',
-  'an all-correct attempt completes under the perfect-score rule'
+  'every question answered correctly once completes the lesson, re-asked ones included'
 );
 
 -- A repeat with the SAME key returns the original result, not a second one.
 select is(
-  public.complete_lesson_attempt((select attempt_id from t_ids2),
+  public.complete_lesson_attempt((select attempt_id from t_ids),
                                  '66666666-6666-6666-6666-666666666666') ->> 'repeat',
   'true',
   'completing twice with the same key returns the original result'
@@ -269,7 +290,7 @@ select is(
 
 -- A repeat with a DIFFERENT key must also not apply a second completion.
 select is(
-  public.complete_lesson_attempt((select attempt_id from t_ids2),
+  public.complete_lesson_attempt((select attempt_id from t_ids),
                                  '77777777-7777-7777-7777-777777777777') ->> 'repeat',
   'true',
   'completing again with a different key still returns the original result'
@@ -277,7 +298,7 @@ select is(
 
 select is(
   (select completion_idempotency_key from public.lesson_attempts
-    where id = (select attempt_id from t_ids2)),
+    where id = (select attempt_id from t_ids)),
   '66666666-6666-6666-6666-666666666666'::uuid,
   'the originally recorded idempotency key is not overwritten'
 );
@@ -292,14 +313,20 @@ select is(
 select is(
   (select attempt_count from public.lesson_progress
     where user_id = :'learner_a' and lesson_id = 'l1'),
-  2,
-  'attempt_count counts the ended attempt and the completed attempt exactly once each'
+  1,
+  'attempt_count counts the one completed attempt exactly once'
 );
 
 select is(
-  public.get_attempt_status((select attempt_id from t_ids2)) ->> 'completion_recorded',
+  public.get_attempt_status((select attempt_id from t_ids)) ->> 'completion_recorded',
   'true',
   'get_attempt_status resolves an uncertain outcome to the recorded completion'
+);
+
+select is(
+  public.get_energy() -> 'energy' ->> 'balance',
+  '21',
+  'energy after one wrong answer (2) and two correct ones (1 each) is 21 of 25'
 );
 
 select * from finish();

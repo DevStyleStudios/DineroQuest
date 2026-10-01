@@ -15,6 +15,7 @@ export type Database = {
           attempt_id: string
           is_correct: boolean
           question_id: string
+          round: number
           selected_option_index: number
         }
         Insert: {
@@ -22,6 +23,7 @@ export type Database = {
           attempt_id: string
           is_correct: boolean
           question_id: string
+          round?: number
           selected_option_index: number
         }
         Update: {
@@ -29,6 +31,7 @@ export type Database = {
           attempt_id?: string
           is_correct?: boolean
           question_id?: string
+          round?: number
           selected_option_index?: number
         }
         Relationships: [
@@ -44,6 +47,32 @@ export type Database = {
             columns: ["question_id"]
             isOneToOne: false
             referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learner_energy: {
+        Row: {
+          balance: number
+          computed_at: string
+          user_id: string
+        }
+        Insert: {
+          balance: number
+          computed_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          computed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_energy_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -362,6 +391,7 @@ export type Database = {
         Returns: Json
       }
       get_attempt_status: { Args: { p_attempt_id: string }; Returns: Json }
+      get_energy: { Args: never; Returns: Json }
       get_lesson_content: {
         Args: { p_language: string; p_lesson_id: string }
         Returns: Json
@@ -374,6 +404,7 @@ export type Database = {
         Args: {
           p_attempt_id: string
           p_question_id: string
+          p_round: number
           p_selected_option_index: number
         }
         Returns: Json

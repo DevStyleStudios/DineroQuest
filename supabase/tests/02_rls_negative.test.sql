@@ -27,7 +27,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(25);
 
 -- Resolve the fixed learner identifiers while still the owning role. After the
 -- role switch these are plain literals, so no dq_test lookup happens again.
@@ -72,6 +72,10 @@ values ('44444444-4444-4444-4444-444444444444',
 
 insert into public.lesson_progress (user_id, lesson_id, best_correct_answers, attempt_count)
 values (:'learner_b', 'l-pub', 1, 1);
+
+-- DQ-DEC-015: Learner B has spent energy.
+insert into public.learner_energy (user_id, balance, computed_at)
+values (:'learner_b', 7, now());
 
 -- =============================================================================
 -- Act as Learner A. Every assertion below must show a denial.
@@ -172,7 +176,8 @@ select is(
   public.submit_answer(
     '44444444-4444-4444-4444-444444444444',
     '33333333-3333-3333-3333-333333333333',
-    0
+    0,
+    1
   ) ->> 'status',
   'attempt_not_found',
   'NEG 14: submit_answer on Learner B attempt is refused without disclosing it exists'
@@ -186,6 +191,27 @@ select is(
   ) ->> 'status',
   'attempt_not_found',
   'NEG 13: complete_lesson_attempt on Learner B attempt is refused'
+);
+
+-- DQ-DEC-015: energy is private to its learner and has no client write path.
+select is(
+  (select count(*)::integer from public.learner_energy where user_id = :'learner_b'),
+  0,
+  'NEG E1: Learner A cannot select Learner B learner_energy'
+);
+
+select throws_ok(
+  format('update public.learner_energy set balance = 25 where user_id = %L', :'learner_b'),
+  '42501',
+  null,
+  'NEG E2: Learner A cannot update Learner B learner_energy'
+);
+
+select throws_ok(
+  format('insert into public.learner_energy (user_id, balance) values (%L, 25)', :'learner_a'),
+  '42501',
+  null,
+  'NEG E3: Learner A cannot create an energy row for themselves'
 );
 
 -- 07 section 6.3 test 20
@@ -221,6 +247,11 @@ select is(
     where id = '44444444-4444-4444-4444-444444444444'),
   null,
   'Learner B attempt threshold_met is still unevaluated after every attack above'
+);
+select is(
+  (select balance from public.learner_energy where user_id = :'learner_b'),
+  7,
+  'Learner B energy is unchanged after every attack above'
 );
 
 -- =============================================================================
