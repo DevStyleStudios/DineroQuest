@@ -170,7 +170,7 @@ export function Screen({
             <View
               style={[
                 styles.header,
-                { backgroundColor: colors.surfaceCanvas, borderBottomColor: colors.borderDefault },
+                { backgroundColor: colors.surfaceCanvas, borderBottomColor: colors.borderDivider },
               ]}
             >
               <View style={styles.centeringRow}>
@@ -209,7 +209,7 @@ export function Screen({
                 {
                   paddingBottom: bottomPadding,
                   backgroundColor: colors.surfaceCanvas,
-                  borderTopColor: colors.borderDefault,
+                  borderTopColor: colors.borderDivider,
                 },
               ]}
             >

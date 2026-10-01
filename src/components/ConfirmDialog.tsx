@@ -87,7 +87,7 @@ export function ConfirmDialog({
           accessibilityViewIsModal
           style={[
             styles.card,
-            { backgroundColor: colors.surfaceRaised, borderColor: colors.borderDefault },
+            { backgroundColor: colors.surfaceRaised, borderColor: colors.borderDivider },
           ]}
         >
           {/* The title is the first element, and focus is moved to it on open. */}

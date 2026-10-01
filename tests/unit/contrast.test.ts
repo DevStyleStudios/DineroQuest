@@ -21,11 +21,11 @@
  * border `color.action.secondary` against the page and their own fill (3:1, WCAG
  * 1.4.11). Those requirements are also asserted by name below.
  *
- * OPEN. `09` section 7 forbids changing a token without an approving human. The one
- * pair still under its threshold — the dark-appearance default boundary, which
- * `DQ-DEC-009` did not cover — is listed in OPEN_OWNER_DECISIONS and asserted to STILL
- * fail, so when the owner changes that token this test forces the record to be removed
- * rather than going stale. No light-appearance pair may be listed there.
+ * NOTHING IS EXEMPT (`DQ-DEC-014`, 2026-10-01). The last recorded failure, the dark
+ * default boundary, was lightened to `#6F6C65`; the record of open pairs is gone, and a
+ * test below keeps it empty. `color.border.divider` is deliberately absent from the
+ * pairs: it draws only lines that identify no control (WCAG 1.4.11 does not apply), and
+ * `09` v0.5 forbids using it as a control boundary.
  */
 
 import { palettes, type ColorScheme, type Palette } from '@/theme/tokens';
@@ -188,24 +188,6 @@ const USED_PAIRS: UsedPair[] = [
   },
 ];
 
-/**
- * Pairs still under AA, recorded for the Product Owner. Changing a token is a
- * design-system decision (`09` section 7), not Claude Code's.
- */
-const OPEN_OWNER_DECISIONS: Array<{ scheme: ColorScheme; foreground: Role; background: keyof Palette }> = [
-  // Dark `color.border.default` #48453E as a control boundary is 1.88:1 on the canvas and
-  // 1.64:1 on raised surfaces. `DQ-DEC-009` approved darkening the LIGHT boundary only;
-  // the dark value needs its own decision.
-  { scheme: 'dark', foreground: 'borderDefault', background: 'surfaceCanvas' },
-  { scheme: 'dark', foreground: 'borderDefault', background: 'surfaceRaised' },
-];
-
-function isOpenDecision(scheme: ColorScheme, pair: UsedPair): boolean {
-  return OPEN_OWNER_DECISIONS.some(
-    (f) => f.scheme === scheme && f.foreground === pair.foreground && f.background === pair.background,
-  );
-}
-
 describe('the ratio formula', () => {
   it('matches the WCAG reference points', () => {
     expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
@@ -216,27 +198,13 @@ describe('the ratio formula', () => {
 });
 
 describe.each<ColorScheme>(['light', 'dark'])('%s appearance', (scheme) => {
-  const passing = USED_PAIRS.filter((pair) => !isOpenDecision(scheme, pair));
-
-  it.each(passing.map((pair) => [`${pair.foreground} on ${pair.background}`, pair] as const))(
+  it.each(USED_PAIRS.map((pair) => [`${pair.foreground} on ${pair.background}`, pair] as const))(
     '%s meets its WCAG AA threshold',
     (_name, pair) => {
       const ratio = contrastRatio(resolve(pair.foreground, scheme), resolve(pair.background, scheme));
       expect({ pair: `${pair.foreground}/${pair.background}`, usedBy: pair.usedBy, ratio: Number(ratio.toFixed(2)), pass: ratio >= pair.threshold }).toEqual(
         expect.objectContaining({ pass: true }),
       );
-    },
-  );
-});
-
-describe('pairs open for an owner decision', () => {
-  it.each(OPEN_OWNER_DECISIONS.map((f) => [`${f.scheme}: ${f.foreground} on ${f.background}`, f] as const))(
-    '%s still fails, so the record is still true',
-    (_name, failure) => {
-      const pair = USED_PAIRS.find((p) => p.foreground === failure.foreground && p.background === failure.background);
-      expect(pair).toBeDefined();
-      const ratio = contrastRatio(resolve(failure.foreground, failure.scheme), resolve(failure.background, failure.scheme));
-      expect(ratio).toBeLessThan(pair?.threshold ?? 0);
     },
   );
 });
@@ -258,8 +226,36 @@ describe('DQ-DEC-009 light-appearance requirements', () => {
     expect(contrastRatio(light.actionSecondary, light[background])).toBeGreaterThanOrEqual(LARGE_OR_NON_TEXT);
   });
 
-  it('no light-appearance pair is exempted', () => {
-    expect(OPEN_OWNER_DECISIONS.filter((entry) => entry.scheme === 'light')).toEqual([]);
+});
+
+describe('DQ-DEC-014 requirements', () => {
+  it.each(['surfaceCanvas', 'surfaceRaised'] as const)('dark: the default boundary meets 3:1 on %s', (background) => {
+    expect(contrastRatio(palettes.dark.borderDefault, palettes.dark[background])).toBeGreaterThanOrEqual(
+      LARGE_OR_NON_TEXT,
+    );
+  });
+
+  it('light: the success colour is the primary green, so the app has one green', () => {
+    expect(palettes.light.feedbackSuccess).toBe(palettes.light.actionPrimary);
+  });
+
+  it.each<ColorScheme>(['light', 'dark'])(
+    '%s: the divider is a separate, lighter-weight line than the control boundary',
+    (scheme) => {
+      const p = palettes[scheme];
+      expect(p.borderDivider).not.toBe(p.borderDefault);
+      expect(contrastRatio(p.borderDivider, p.surfaceCanvas)).toBeLessThan(contrastRatio(p.borderDefault, p.surfaceCanvas));
+    },
+  );
+
+  it('no used pair is exempted from its threshold any more', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const pair of USED_PAIRS) {
+        expect(contrastRatio(resolve(pair.foreground, scheme), resolve(pair.background, scheme))).toBeGreaterThanOrEqual(
+          pair.threshold,
+        );
+      }
+    }
   });
 });
 

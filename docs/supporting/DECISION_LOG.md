@@ -2,6 +2,23 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-014 — Contrast follow-ups: dark boundary, one green, divider token (`09` v0.5)
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-014` |
+| Date | 2026-10-01 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `09_DESIGN_SYSTEM.md` §2.1 and §7; `DQ-DEC-009` |
+| Affected IDs | Every active screen; `DQ-STATE-155`, `160`, `185`, `192` |
+| Decision | (1) Dark `color.border.default` `#48453E` → `#6F6C65` (OKLCH lightness raised, hue and chroma kept): 1.88 → 3.43:1 on the canvas, 1.64 → 3.00:1 on raised. (2) Light `color.feedback.success` `#1E8F67` → `#0E8760`, the primary green (4.05 → 4.51:1 on white). (3) New `color.border.divider`: `#E5E0D8` light, `#48453E` dark, for lines that identify no control — the separators under and above fixed chrome, the dialog outline, and the explanation card — and never a control boundary. |
+| Alternatives considered | Treat the dark boundary as exempt; keep two greens; keep dividers on the control-boundary token. |
+| Rationale | Closes the last contrast pair under AA; one green reads as one meaning; separators that identify nothing do not need 3:1 (WCAG 1.4.11), and the heavier lines from `DQ-DEC-009` were noted as visually heavy. |
+| Consequences | `tests/unit/contrast.test.ts` no longer records any exempt pair and asserts the three changes. The E2E colour census checks both appearances and treats `#1E8F67` and `#EAB308` as retired (drawn nowhere); the old boundaries are expected, as dividers. |
+| Documents changed | `09` v0.5; `10` §3.1; `DEVICE_QA_CHECKLIST.md` Part 6; this log. |
+| Approval record | Hector Davila, explicit approval in this project session, 2026-10-01. |
+
 ## DQ-DEC-013 — Show the correct option after a mistake
 
 | Field | Record |

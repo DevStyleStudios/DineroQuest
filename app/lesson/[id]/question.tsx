@@ -321,7 +321,7 @@ export default function LessonQuestionScreen(): ReactNode {
             padding: space.lg,
             borderRadius: radius.md,
             borderWidth: 1,
-            borderColor: colors.borderDefault,
+            borderColor: colors.borderDivider,
             backgroundColor: colors.surfaceRaised,
           }}
         >

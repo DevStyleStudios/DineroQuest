@@ -446,16 +446,19 @@ function checkScreen(screenName, xml, { density, width, height, lang }) {
 }
 
 // ---------------------------------------------------------------------------
-// Rendered colours (DQ-DEC-009): the light tokens reach the screen at their new values
+// Rendered colours (DQ-DEC-009, DQ-DEC-014): the tokens reach the screen at their values
 // ---------------------------------------------------------------------------
 
 const { palettes } = await import(pathToImport(join(ROOT, 'src', 'theme', 'tokens.ts')));
 
-/** The light values `DQ-DEC-009` replaced (`09_DESIGN_SYSTEM.md` v0.3). */
-const REPLACED_LIGHT = { borderDefault: '#E5E0D8', actionPrimary: '#1E8F67', actionSecondary: '#EAB308' };
-// `color.feedback.success` kept #1E8F67, so the old primary value legitimately appears
-// where the success colour is drawn: the correct-result border and the completion mark.
-const SUCCESS_SCREENS = new Set(['feedback-correct', 'complete']);
+/**
+ * Values that are no longer any token in that appearance, so must be drawn nowhere.
+ * Light: `#1E8F67` was the primary green until `DQ-DEC-009` and the success green
+ * until `DQ-DEC-014`; `#EAB308` was the uncertain border until `DQ-DEC-009`. The old
+ * boundaries (`#E5E0D8` light, `#48453E` dark) are not retired: since `DQ-DEC-014`
+ * they are `color.border.divider`, so they are expected.
+ */
+const RETIRED = { light: ['#1E8F67', '#EAB308'], dark: [] };
 
 /**
  * A drawn border or fill is a straight run of one colour; anti-aliased text and edges
@@ -497,34 +500,40 @@ function colourCensus(colours) {
   return counts;
 }
 
-function lightTokenCensus() {
-  const light = palettes.light;
-  const counts = colourCensus({
-    borderDefault: light.borderDefault,
-    actionPrimary: light.actionPrimary,
-    actionSecondary: light.actionSecondary,
-    replacedBorderDefault: REPLACED_LIGHT.borderDefault,
-    replacedActionPrimary: REPLACED_LIGHT.actionPrimary,
-    replacedActionSecondary: REPLACED_LIGHT.actionSecondary,
-  });
-  return counts;
+/** The tokens a tour screen can draw, and every retired value, for one appearance. */
+function tokenCensus(scheme) {
+  const p = palettes[scheme];
+  const colours = {
+    actionPrimary: p.actionPrimary,
+    borderDefault: p.borderDefault,
+    borderDivider: p.borderDivider,
+    actionSecondary: p.actionSecondary,
+  };
+  for (const hex of RETIRED[scheme]) colours[`retired ${hex}`] = hex;
+  return colourCensus(colours);
+}
+
+function retiredPixels(colours) {
+  return Object.entries(colours).filter(([name, count]) => name.startsWith('retired ') && count > 0);
 }
 
 /**
- * Across a light-appearance tour: the new primary and boundary values are drawn, and
- * the replaced values are drawn nowhere (the old primary value only where the success
- * colour is expected).
+ * Across a tour: the primary, the control boundary, and the divider are each drawn on
+ * some screen, and no retired value is drawn on any screen.
  */
-function checkLightTour(tour) {
+function checkTourColours(tour, scheme) {
+  const p = palettes[scheme];
   const reached = tour.filter((step) => step.reached && step.colours);
   const problems = [];
-  if (!reached.some((step) => step.colours.actionPrimary > 0)) problems.push(`no screen drew the primary fill ${palettes.light.actionPrimary}`);
-  if (!reached.some((step) => step.colours.borderDefault > 0)) problems.push(`no screen drew the default boundary ${palettes.light.borderDefault}`);
+  for (const [token, label] of [
+    ['actionPrimary', 'primary fill'],
+    ['borderDefault', 'control boundary'],
+    ['borderDivider', 'divider'],
+  ]) {
+    if (!reached.some((step) => step.colours[token] > 0)) problems.push(`no screen drew the ${label} ${p[token]}`);
+  }
   for (const step of reached) {
-    const name = step.screen.replace(/^\d+-/, '');
-    if (step.colours.replacedBorderDefault > 0) problems.push(`${step.screen}: ${step.colours.replacedBorderDefault} px of the replaced boundary ${REPLACED_LIGHT.borderDefault}`);
-    if (step.colours.replacedActionSecondary > 0) problems.push(`${step.screen}: ${step.colours.replacedActionSecondary} px of the replaced ${REPLACED_LIGHT.actionSecondary}`);
-    if (!SUCCESS_SCREENS.has(name) && step.colours.replacedActionPrimary > 0) problems.push(`${step.screen}: ${step.colours.replacedActionPrimary} px of the replaced primary ${REPLACED_LIGHT.actionPrimary}`);
+    for (const [name, count] of retiredPixels(step.colours)) problems.push(`${step.screen}: ${count} px of the ${name} value`);
   }
   return problems;
 }
@@ -554,7 +563,7 @@ function runTour(conditionName, condition, runDir, accounts) {
     writeFileSync(join(outputDir, 'hierarchy.xml'), xml);
     const shot = join(outputDir, `${name}.png`);
     writeFileSync(shot, execFileSync(ADB, ['exec-out', 'screencap', '-p']));
-    const colours = condition.dark ? null : lightTokenCensus();
+    const colours = tokenCensus(condition.dark ? 'dark' : 'light');
     results.push({ ...checkScreen(name, xml, { density, width, height, lang: condition.lang }), reached: true, colours, screenshot: relative(ROOT, shot).replace(/\\/g, '/') });
   }
   return results;
@@ -743,13 +752,13 @@ try {
             // The uncertain status is still on screen while the gateway is paused: its
             // border is the one place `color.action.secondary` is drawn (DQ-DEC-009).
             if (partB.passed && !condition.dark) {
-              const colours = lightTokenCensus();
-              const ok = colours.actionSecondary > 0 && colours.replacedActionSecondary === 0;
+              const colours = tokenCensus('light');
+              const ok = colours.actionSecondary > 0 && colours['retired #EAB308'] === 0;
               manifest.checks.push({
                 condition: conditionName,
                 check: `uncertain-status border renders at ${palettes.light.actionSecondary} (DQ-DEC-009)`,
                 passed: ok,
-                detail: `${colours.actionSecondary} px at ${palettes.light.actionSecondary}; ${colours.replacedActionSecondary} px at the replaced ${REPLACED_LIGHT.actionSecondary}`,
+                detail: `${colours.actionSecondary} px at ${palettes.light.actionSecondary}; ${colours['retired #EAB308']} px at the retired #EAB308`,
               });
               if (!ok) exitCode = 1;
             }
@@ -799,11 +808,12 @@ try {
       record.tour = runTour(conditionName, condition, runDir, accounts);
       const reached = record.tour.filter((step) => step.reached).length;
       console.log(`  tour ${reached}/${record.tour.length} screens checked`);
-      if (!condition.dark) {
-        const problems = checkLightTour(record.tour);
+      {
+        const scheme = condition.dark ? 'dark' : 'light';
+        const problems = checkTourColours(record.tour, scheme);
         manifest.checks.push({
           condition: conditionName,
-          check: 'light tokens render at their DQ-DEC-009 values; replaced values absent',
+          check: `${scheme} tokens render at their DQ-DEC-009/014 values; retired values absent`,
           passed: problems.length === 0,
           detail: problems.length === 0 ? `${reached} screens sampled` : problems.join('; '),
         });
@@ -895,17 +905,18 @@ function renderReport(m) {
       lines.push('');
     }
   }
-  const lightTours = tours.filter((c) => c.tour.some((s) => s.colours));
-  if (lightTours.length > 0) {
-    const L = palettes.light;
-    const R = REPLACED_LIGHT;
-    lines.push('## Rendered light tokens (`DQ-DEC-009`)', '');
-    lines.push(`Pixels of each tour screen, in horizontal runs of at least ${MIN_RUN_PX} px (a drawn border or fill, not anti-aliasing), within one step per channel of the new light values (primary \`${L.actionPrimary}\`, boundary \`${L.borderDefault}\`, uncertain \`${L.actionSecondary}\`) and of the values they replaced (\`${R.actionPrimary}\`, \`${R.borderDefault}\`, \`${R.actionSecondary}\`). \`${R.actionPrimary}\` is still \`color.feedback.success\`, expected on the correct-result and completion screens. Dark conditions are not sampled; dark tokens did not change.`, '');
-    for (const c of lightTours) {
-      lines.push(`### ${c.label}`, '', '| Screen | Primary new / replaced | Boundary new / replaced | Uncertain new / replaced |', '| --- | --- | --- | --- |');
+  const colourTours = tours.filter((c) => c.tour.some((s) => s.colours));
+  if (colourTours.length > 0) {
+    lines.push('## Rendered tokens (`DQ-DEC-009`, `DQ-DEC-014`)', '');
+    lines.push(`Pixels of each tour screen, in horizontal runs of at least ${MIN_RUN_PX} px (a drawn border or fill, not anti-aliasing), within one step per channel of each token value in that appearance, and of every retired value (light: ${RETIRED.light.map((h) => `\`${h}\``).join(', ')}; dark: none). The old boundaries are now \`color.border.divider\`, so they are expected.`, '');
+    for (const c of colourTours) {
+      const scheme = c.tour.some((s) => s.colours && Object.keys(s.colours).some((k) => k.startsWith('retired '))) ? 'light' : 'dark';
+      const p = palettes[scheme];
+      lines.push(`### ${c.label}`, '', `| Screen | Primary \`${p.actionPrimary}\` | Boundary \`${p.borderDefault}\` | Divider \`${p.borderDivider}\` | Uncertain \`${p.actionSecondary}\` | Retired values |`, '| --- | --- | --- | --- | --- | --- |');
       for (const s of c.tour.filter((step) => step.colours)) {
         const k = s.colours;
-        lines.push(`| ${s.screen} | ${k.actionPrimary} / ${k.replacedActionPrimary} | ${k.borderDefault} / ${k.replacedBorderDefault} | ${k.actionSecondary} / ${k.replacedActionSecondary} |`);
+        const retired = retiredPixels(k).map(([name, count]) => `${name.replace('retired ', '')}: ${count}`).join('; ') || '0';
+        lines.push(`| ${s.screen} | ${k.actionPrimary} | ${k.borderDefault} | ${k.borderDivider} | ${k.actionSecondary} | ${retired} |`);
       }
       lines.push('');
     }

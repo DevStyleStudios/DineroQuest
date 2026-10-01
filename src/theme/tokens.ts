@@ -21,6 +21,8 @@ export type Palette = {
   textSecondary: string;
   textMuted: string;
   borderDefault: string;
+  /** `09` v0.5: non-interactive lines only (separators, a dialog outline); never a control boundary. */
+  borderDivider: string;
   actionPrimary: string;
   actionPrimaryPressed: string;
   actionSecondary: string;
@@ -39,11 +41,14 @@ const light: Palette = {
   // `09` v0.4 (2026-09-30, Product Owner): these three were darkened, hue and chroma
   // kept, until they met WCAG 2.2 AA (`tests/unit/contrast.test.ts`).
   borderDefault: '#948F88',
+  // `09` v0.5 (`DQ-DEC-014`): the pre-v0.4 light boundary, kept for dividers.
+  borderDivider: '#E5E0D8',
   actionPrimary: '#0E8760',
   actionPrimaryPressed: '#0E5B40',
   actionSecondary: '#BC8600',
   feedbackError: '#E05D52',
-  feedbackSuccess: '#1E8F67',
+  // `09` v0.5 (`DQ-DEC-014`): the same green as the primary action.
+  feedbackSuccess: '#0E8760',
   focusRing: '#0E5B40',
 };
 
@@ -54,7 +59,10 @@ const dark: Palette = {
   textPrimary: '#F5F1EA',
   textSecondary: '#D1CCC3',
   textMuted: '#ABA59B',
-  borderDefault: '#48453E',
+  // `09` v0.5 (`DQ-DEC-014`): lightened, hue and chroma kept, to 3:1 as a boundary.
+  borderDefault: '#6F6C65',
+  // `09` v0.5: the pre-v0.5 dark boundary, kept for dividers.
+  borderDivider: '#48453E',
   actionPrimary: '#56C89A',
   actionPrimaryPressed: '#A0E5C9',
   actionSecondary: '#F1C84B',
