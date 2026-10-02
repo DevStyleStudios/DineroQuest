@@ -20,7 +20,10 @@ appId: host.exp.exponent
     file: tap.yaml
     env:
       TARGET: signin-submit
+# Arrival is the path's energy chip, in the header at the top. At the largest text
+# size the zero-energy card (Polish Pass 01) fills the first screen, so the lesson
+# row can sit below the fold; steps that need it scroll to it through tap.yaml.
 - extendedWaitUntil:
     visible:
-      id: path-lesson-budgeting-101
+      id: path-energy
     timeout: 60000

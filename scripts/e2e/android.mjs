@@ -365,6 +365,26 @@ const ENGLISH_ONLY = new Set(
  * restarting the adb server between tries. A screen whose dump still fails throws as
  * before.
  */
+function adbRecover() {
+  spawnSync(ADB, ['start-server']);
+  spawnSync(ADB, ['wait-for-device']);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+}
+
+/** A screen capture (raw, or PNG with `-p`), retried like `dumpHierarchy` if the adb daemon drops. */
+function screencap(...flags) {
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return execFileSync(ADB, ['exec-out', 'screencap', ...flags], { maxBuffer: 64 * 1024 * 1024 });
+    } catch (error) {
+      lastError = error;
+      adbRecover();
+    }
+  }
+  throw lastError;
+}
+
 function dumpHierarchy() {
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -375,9 +395,7 @@ function dumpHierarchy() {
       return adb('shell', 'cat', '/sdcard/dq-e2e-ui.xml');
     } catch (error) {
       lastError = error;
-      spawnSync(ADB, ['start-server']);
-      spawnSync(ADB, ['wait-for-device']);
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+      adbRecover();
     }
   }
   throw lastError;
@@ -517,7 +535,7 @@ const MIN_RUN_PX = 16;
  * differs across Android versions, so it is taken from the buffer size.
  */
 function colourCensus(colours) {
-  const buffer = execFileSync(ADB, ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
+  const buffer = screencap();
   const width = buffer.readUInt32LE(0);
   const height = buffer.readUInt32LE(4);
   const offset = buffer.length - width * height * 4;
@@ -603,7 +621,7 @@ function runTour(conditionName, condition, runDir, accounts) {
     const xml = dumpHierarchy();
     writeFileSync(join(outputDir, 'hierarchy.xml'), xml);
     const shot = join(outputDir, `${name}.png`);
-    writeFileSync(shot, execFileSync(ADB, ['exec-out', 'screencap', '-p']));
+    writeFileSync(shot, screencap('-p'));
     const colours = tokenCensus(condition.dark ? 'dark' : 'light');
     results.push({ ...checkScreen(name, xml, { density, width, height, lang: condition.lang }), reached: true, colours, screenshot: relative(ROOT, shot).replace(/\\/g, '/') });
   }

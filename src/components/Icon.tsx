@@ -12,9 +12,9 @@
  */
 
 import type { ReactNode } from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review' | 'clock';
+export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review';
 
 type IconProps = { name: IconName; size?: number; color: string; strokeWidth?: number };
 
@@ -40,12 +40,6 @@ export function Icon({ name, size = 24, color, strokeWidth = 3 }: IconProps): Re
         <>
           <Path d="M19 12a7 7 0 1 1-2.05-4.95" {...common} />
           <Path d="M19 4v4h-4" {...common} />
-        </>
-      ) : null}
-      {name === 'clock' ? (
-        <>
-          <Circle cx={12} cy={12} r={9} {...common} />
-          <Path d="M12 7v5l3 2" {...common} />
         </>
       ) : null}
     </Svg>
