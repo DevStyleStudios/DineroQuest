@@ -122,16 +122,25 @@ export function useEnergy(userId: string | null): EnergyState {
   const blocked = entry !== null && entry.snapshot.balance === 0;
 
   // Remembered for this mount only: the surface was blocked and the server now reports
-  // energy again.
+  // energy again. `DQ-STATE-197` exits on "Continue", so it ends the next time the
+  // server's balance goes down — the learner answered. The question route and the path
+  // stay mounted across questions; without this exit every later question would show
+  // and announce it again, and the path would still offer to continue a finished lesson.
   const wasBlocked = useRef(false);
+  const lastBalance = useRef<number | null>(null);
   const [refilled, setRefilled] = useState(false);
   useEffect(() => {
+    const balance = entry?.snapshot.balance ?? null;
+    const before = lastBalance.current;
+    lastBalance.current = balance;
     if (blocked) {
       wasBlocked.current = true;
       setRefilled(false);
     } else if (wasBlocked.current && entry !== null) {
       wasBlocked.current = false;
       setRefilled(true);
+    } else if (before !== null && balance !== null && balance < before) {
+      setRefilled(false);
     }
   }, [blocked, entry]);
 
