@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 1.0 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-01  
+**Version:** 1.1 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-01  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -245,6 +245,40 @@ Approved with the scope-change record (`SCOPE_CHANGE_DQ-DEC-015_ENERGY.md`, "Cop
 | `scr011.reasked` — `DQ-STATE-198`, above a re-asked prompt | Repasemos esta pregunta | Let’s review this one |
 
 The energy symbol in the meter is a placeholder, not copy; the glyph awaits design review (`OWNER_ACTIONS.md` OA-008).
+
+## Additions — Polish Pass 01 (`DQ-DEC-018` D8) · APPROVED BY THE PRODUCT OWNER, 2026-10-01
+
+Drafted in `POLISH_PASS_01_CHECKPOINTS.md` Part 2; the owner's edits are applied verbatim. Bilingual review under `OA-004` remains outstanding.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `review.title` — review card, `DQ-STATE-198` | Hora de repasar | Time to review |
+| `review.body` | Vamos a volver a las preguntas que se te complicaron. Ya viste las respuestas; ahora toca reforzarlas. | Let’s revisit the questions you missed. You’ve seen the answers—now let’s reinforce them. |
+| `review.start` | Empezar repaso | Start review |
+| `review.tag` — on each returning question (`scr011.reasked` stays its screen-reader label) | Repaso | Review |
+| `energy.lowLabel` — chip at ≤ 5 | Poca energía | Low energy |
+| `energy.lowAnnounce` — announced once on crossing into low | Te queda poca energía: [n] de 25. | You’re running low on energy: [n] of 25 remaining. |
+| `energy.emptyTitle` — zero-energy state; replaces `energy.outTitle` as the visible title | Tu energía se está recargando | Your energy is recharging |
+| `energy.emptyBody` | Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado. | You recover 1 energy every 30 minutes. Your progress is saved. |
+| `energy.nextA11y` — the ring's screen-reader text (`energy.next` stays the visible caption) | Siguiente energía en [minutes] minutos | Next energy in [minutes] minutes |
+| `energy.emptyAction` | Volver a mi camino | Back to my path |
+| `energyInfo.title` — explainer sheet (D7) | Cómo funciona la energía | How Energy works |
+| `energyInfo.status` | Tienes [n] de 25. | You have [n] of 25. |
+| `energyInfo.point1` | Cada respuesta usa 1 de energía. | Each answer uses 1 energy. |
+| `energyInfo.point2` | Si te equivocas, usa 1 más. | A mistake uses 1 more. |
+| `energyInfo.point3` | Recuperas 1 cada 30 minutos, hasta llegar a 25. | You get 1 back every 30 minutes, up to 25. |
+| `energyInfo.point4` | Las preguntas que falles vuelven al final para que las repases. | Questions you miss come back at the end so you can review them. |
+| `energyInfo.close` | Entendido | Got it |
+| `energyInfo.chipHint` — the chip's accessibility hint | Toca para ver cómo funciona la energía | Tap to see how energy works |
+| `energy.cost` — in the feedback sheet | −[n] energía | −[n] Energy |
+| `energy.costA11y` — announced once, after the result | Usaste [n] de energía. Te quedan [left]. | You used [n] energy. [left] left. |
+| `energy.refilledMessage` — refill banner | ¡Tu energía volvió! Ya puedes continuar con tu lección. | Energy’s back! You can continue your lesson. |
+| `energy.refilledAction` | Seguir | Keep going |
+| `praise.1` (= `scr012.correct`) … `praise.5` — correct heading, rotated by question position | ¡Correcto! · ¡Exacto! · ¡Muy bien! · ¡Eso es! · ¡Buen trabajo! | That’s right! · Exactly! · Nicely done! · That’s it! · Good thinking! |
+| `praise.reviewed` — a returning question answered correctly | ¡Ahora sí! | Got it this time! |
+| `feedback.correctAnswer` — on a miss | Respuesta correcta: [answer] | Correct answer: [answer] |
+
+`energy.outTitle`, `energy.outBody`, and `energy.refilled` stay: the first as the reason on an unavailable control, the others as screen-reader announcements.
 
 ## Copy governance
 

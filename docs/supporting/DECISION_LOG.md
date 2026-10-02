@@ -24,6 +24,7 @@
 | D11 | Reference media lives in a local, Git-ignored `inspiration/` folder; copyrighted reference media is never committed. |
 | D12 | The A/B/C completion standard is added to `11_TEST_STRATEGY.md`. |
 | Experiential target | Not decoration: state changes must be unmistakable and the prototype feel materially reduced. Principles to keep from the reference: high-contrast state changes, substantial feedback surfaces, action→consequence immediacy, persistent progress context, tactile feedback, clear button states, purposeful motion, strong hierarchy, intentional success and failure moments. No Duolingo branding, characters, illustrations, or assets. |
+| Checkpoints | **Signed off 2026-10-01.** D2: every role, value, depth, motion, and haptic in `POLISH_PASS_01_CHECKPOINTS.md` Part 1 approved, blue for review; the energy-spend haptic fires only when the server's balance actually went down and stays separate in time from the result haptic. D8: approved with the owner's edits (review body, low announcement, zero body, explainer title, "−2 energía" / "−2 Energy", refill line, praise 4 and 5), recorded in `COPY_DECK.md` v1.1. Recorded in `09` v0.7. |
 | Approval record | Hector Davila, explicit decisions in this project session, 2026-10-01. |
 
 ## DQ-DEC-017 — Interaction & Visual Polish Pass 01, and a three-part completion standard

@@ -37,8 +37,8 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { EnergyMeter } from '@/components/EnergyMeter';
-import { EnergyNotice } from '@/components/EnergyNotice';
+import { EnergyChip } from '@/components/EnergyChip';
+import { EnergyEmptyState, EnergyRefillBanner } from '@/components/EnergyStates';
 import { LoadingStatus } from '@/components/LoadingStatus';
 import { PathLessonRow } from '@/components/PathLessonRow';
 import { Screen } from '@/components/Screen';
@@ -150,25 +150,25 @@ export default function LearningPathScreen(): ReactNode {
           <AppText variant="h1">{title}</AppText>
         </View>
         {energy.energy !== null ? (
-          <EnergyMeter
+          <EnergyChip
             balance={energy.energy.balance}
             max={energy.energy.max}
-            accessibilityLabel={fillCopy(t('energy.a11y'), { n: energy.energy.balance, max: energy.energy.max })}
+            serverNow={energy.energy.serverNow}
+            minutesToNext={energy.minutesToNext}
             testID="path-energy"
           />
         ) : null}
       </View>
 
       {energy.blocked ? (
-        <EnergyNotice
-          kind="out"
-          title={t('energy.outTitle')}
-          body={t('energy.outBody')}
-          nextLine={energy.minutesToNext === null ? null : fillCopy(t('energy.next'), { minutes: energy.minutesToNext })}
+        <EnergyEmptyState
+          variant="compact"
+          minutesToNext={energy.minutesToNext}
+          intervalElapsed={energy.intervalElapsed}
           testID="path-out-of-energy"
         />
       ) : energy.refilled ? (
-        <EnergyNotice kind="refilled" message={t('energy.refilled')} testID="path-energy-refilled" />
+        <EnergyRefillBanner testID="path-energy-refilled" />
       ) : null}
 
       {/* `DQ-STATE-109`: connectivity is back; reconciliation, then the re-read, are

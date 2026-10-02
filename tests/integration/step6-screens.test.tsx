@@ -16,7 +16,7 @@
  * where focus lands on a real screen, is for `DEVICE_QA_CHECKLIST.md`.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -299,11 +299,16 @@ describe('energy (DQ-DEC-015)', () => {
     expect(submit.props.accessibilityHint).toBe(en('energy.outTitle'));
     await fireEvent.press(submit);
     expect(mockActions.submit).not.toHaveBeenCalled();
-    expect(screen.getByText(en('energy.outBody'))).toBeTruthy();
+    // Polish Pass 01 (`COPY_DECK.md` v1.1): zero energy is a designed state, titled
+    // "Your energy is recharging", no longer the "out of energy" card.
+    expect(screen.getByText(en('energy.emptyTitle'))).toBeTruthy();
+    expect(screen.getByText(en('energy.emptyBody'))).toBeTruthy();
+    // The visible caption, which carries the full-word label for screen readers.
     expect(screen.getByTestId('question-out-of-energy-next').props.children).toBe('Next energy in 12 min');
+    expect(screen.getByLabelText('Next energy in 12 minutes')).toBeTruthy();
     expect(screen.getByTestId('question-selected')).toBeTruthy();
     // Announced once, without the minutes, which would otherwise repeat every minute.
-    expect(announced).toHaveBeenCalledWith(`${en('energy.outTitle')}. ${en('energy.outBody')}`);
+    expect(announced).toHaveBeenCalledWith(`${en('energy.emptyTitle')}. ${en('energy.emptyBody')}`);
   });
 
   it('a refusal at 0 is never shown as an error', async () => {
@@ -323,7 +328,9 @@ describe('energy (DQ-DEC-015)', () => {
     mockEnergy = { ...FULL_ENERGY, energy: { balance: 1, max: 25, nextRefillAt: '2026-10-01T13:00:00Z', serverNow: '2026-10-01T12:31:00Z' }, refilled: true };
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
     await show(LessonQuestionScreen);
-    expect(screen.getByText(en('energy.refilled'))).toBeTruthy();
+    // Shown as the approved refill line; the earlier line is now its announcement.
+    expect(screen.getByText(en('energy.refilledMessage'))).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith(en('energy.refilled'));
     await fireEvent.press(screen.getByTestId('question-submit'));
     expect(mockActions.submit).toHaveBeenCalledTimes(1);
   });
@@ -331,7 +338,16 @@ describe('energy (DQ-DEC-015)', () => {
   it('marks a missed question that comes back, as part of its prompt (DQ-STATE-198)', async () => {
     mockLessonState = { ...ACTIVE, currentQuestionIndex: 0, currentRound: 2, correctAnswers: 2 };
     await show(LessonQuestionScreen);
-    expect(screen.getByTestId('question-reasked').props.children).toBe(en('scr011.reasked'));
+    // Polish Pass 01: the first returning question is introduced by the review card,
+    // announced once, before the question itself.
+    expect(screen.getByText(en('review.title'))).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith(`${en('review.title')}. ${en('review.body')}`);
+    expect(screen.queryByTestId('question-reasked')).toBeNull();
+    await fireEvent.press(screen.getByTestId('review-card-start'));
+    // Then the question carries the review tag, and is read as a returning question.
+    expect(screen.getByTestId('question-reasked')).toBeTruthy();
+    expect(within(screen.getByTestId('question-reasked')).getByText(en('review.tag'))).toBeTruthy();
+    expect(screen.getByTestId('question-prompt').props.accessibilityLabel).toBe(`${en('scr011.reasked')}. First prompt?`);
   });
 
   it('the lesson start states the energy rule and, at 0 after a refusal, cannot start (DQ-STATE-196)', async () => {

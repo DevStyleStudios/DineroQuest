@@ -57,7 +57,7 @@ clock, foreground refresh, non-colour meaning, focus order, single announcements
 
 ### 4.1 Feedback signatures — one table, one module
 
-Every learner-facing event is defined once in `src/feedback/signatures.ts` and played through one hook. A screen
+Every learner-facing event is defined once in `src/lib/feedbackSignatures.ts` and played through one hook. A screen
 asks for an event; it never picks its own haptic or timing.
 
 | Event | Visual | Motion (allowed) | Reduced motion | Haptic (supplement only) | Screen reader |

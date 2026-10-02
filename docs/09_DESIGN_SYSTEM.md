@@ -1,7 +1,7 @@
 # DineroQuest Design System
 
 **Document:** `docs/09_DESIGN_SYSTEM.md`  
-**Version:** 0.6  
+**Version:** 0.7  
 **Status:** ACTIVE — CANONICAL  
 **Last updated:** 2026-10-01  
 **Governs:** Visual language, components, interaction design, accessibility, asset governance, and design versioning.  
@@ -38,6 +38,56 @@ Design and write for Spanish and English together from inception; neither langua
 
 ² Changed in v0.5 (2026-10-01) by `DQ-DEC-014`, approved by Hector Davila — Product Owner. Dark `color.border.default` `#48453E` measured 1.64–1.88:1 as a boundary; lightened with hue and chroma kept to `#6F6C65` (3.43:1 on the canvas, 3.00:1 on raised). Light `color.feedback.success` now equals `color.action.primary` (`#0E8760`), one green throughout. `color.border.divider` is new: it keeps the previous light (`#E5E0D8`) and dark (`#48453E`) boundary values for lines that identify no control, to which WCAG 1.4.11 does not apply; it must never mark a control.
 
+### 2.1.1 Feedback, energy, and review roles (v0.7, `DQ-DEC-018`, Polish Pass 01)
+
+Approved by Hector Davila — Product Owner, 2026-10-01, with the contrast evidence below. No earlier token changed. A tinted surface is never the only signal: every state that uses one also has a ≥ 3:1 edge or icon and a text label (`DQ-STATE-191`). `tests/unit/contrast.test.ts` enforces every pair.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `color.feedback.successSurface` | `#E3F3EB` | `#14301F` | Correct-answer sheet background; correct option fill |
+| `color.feedback.successText` | `#0B6B4C` | `#7DD8B1` | Correct heading and praise on the success surface |
+| `color.feedback.errorSurface` | `#FCE9E6` | `#3A1E1A` | Incorrect-answer sheet background; chosen-wrong option fill |
+| `color.feedback.errorText` | `#A8281E` | `#F7A79F` | Incorrect heading and "Respuesta correcta" line on the error surface |
+| `color.feedback.errorStrong` | `#B3362B` | `#F08A80` | **Continuar** fill after a miss; ✕ badge; chosen-wrong option border |
+| `color.feedback.errorStrongPressed` | `#7E241C` | `#F7B8B1` | Its pressed state and depth edge |
+| `color.energy.accent` | `#9A5B00` | `#F5C451` | Energy icon; refill ring |
+| `color.energy.surface` | `#FFF2D1` | `#3A2F14` | Energy chip and zero-state background |
+| `color.energy.text` | `#7A4700` | `#F8D47E` | Energy labels and explainer emphasis on the energy surface |
+| `color.energy.low` | `#B4400F` | `#FF9F6B` | Low-energy (≤ 5) chip icon, number, and label |
+| `color.energy.lowSurface` | `#FDE7DA` | `#3D2216` | Low-energy chip background |
+| `color.energy.empty` | `#6D6964` | `#ABA59B` | Chip number and icon at 0 (calm, not an error) |
+| `color.energy.emptySurface` | `#F0EBE1` | `#302E29` | Chip background at 0 |
+| `color.review.accent` | `#23609E` | `#8DB8EB` | Review badge, review progress segment, review card accent |
+| `color.review.surface` | `#E6F0FA` | `#172536` | Review card and badge background |
+| `color.control.edge` | `#C9C2B6` | `#0E0E0C` | The depth edge under neutral buttons and options — decorative only; the control boundary stays `color.border.default` |
+
+Contrast evidence (WCAG 2.2; text and numbers 4.5:1, icons, edges, and control fills 3:1):
+
+| Pair | Light | Dark | Needs |
+| --- | --- | --- | --- |
+| `text.primary` on `successSurface` | 12.32 | 12.67 | 4.5 |
+| `successText` on `successSurface` | 5.68 | 8.37 | 4.5 |
+| `feedback.success` (icon, edge) on `successSurface` | 3.93 | 6.88 | 3.0 |
+| `onAction` on `action.primary` (existing Continuar) | 4.51 | 8.65 | 4.5 |
+| `text.primary` on `errorSurface` | 12.08 | 13.51 | 4.5 |
+| `errorText` on `errorSurface` | 6.00 | 7.96 | 4.5 |
+| `errorStrong` (icon, edge) on `errorSurface` | 5.16 | 6.27 | 3.0 |
+| `onAction` on `errorStrong` (Continuar after a miss) | 6.04 | 7.40 | 4.5 |
+| `errorStrong` on `surface.canvas` (control identified) | 5.65 | 7.40 | 3.0 |
+| `errorStrong` on `surface.raised` (option border) | 6.04 | 6.48 | 3.0 |
+| `action.primary` on `surface.raised` (correct option border) | 4.51 | 7.58 | 3.0 |
+| `text.primary` on `energy.surface` (chip number, zero-state body) | 12.71 | 11.68 | 4.5 |
+| `energy.text` on `energy.surface` | 6.92 | 9.21 | 4.5 |
+| `energy.accent` on `energy.surface` (icon) | 4.88 | 8.08 | 3.0 |
+| `energy.accent` on `surface.canvas` | 5.08 | 11.03 | 3.0 |
+| `energy.accent` on `surface.subtle` (refill ring on its track) | 4.57 | 8.33 | 3.0 |
+| `energy.low` on `energy.lowSurface` (number and label) | 4.79 | 7.24 | 4.5 |
+| `energy.low` on `surface.canvas` | 5.34 | 8.91 | 3.0 |
+| `energy.empty` on `energy.emptySurface` (number) | 4.59 | 5.55 | 4.5 |
+| `review.accent` on `review.surface` (badge text) | 5.62 | 7.52 | 4.5 |
+| `review.accent` on `surface.canvas` (progress segment) | 6.07 | 8.71 | 3.0 |
+| `review.accent` on `surface.raised` | 6.48 | 7.63 | 3.0 |
+
 All text/background and control states must meet WCAG 2.2 AA. Semantic meaning must pair color with localized text and an icon or shape. Do not use the legacy `muted #8B8884` for small essential copy if it fails contrast in context.
 
 ### 2.2 Type, spacing, elevation
@@ -55,6 +105,18 @@ System fonts are required for MVP: SF Pro on iOS and Roboto/system sans on Andro
 | `elevation` | 0 for default; level 1 uses low-opacity neutral shadow only; no shadow is needed to communicate selection, error, or hierarchy |
 
 At large Dynamic Type/font scale, type may grow but must not be reduced below the base token. Use intrinsic height; never clip, truncate essential text, or rely on two-line labels. Spanish labels often require 20–35% more width than English—buttons wrap only when needed and preserve a 48-point minimum target.
+
+### 2.3 Depth and lesson sizes (v0.7, `DQ-DEC-018`)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `elevation.press.depth` | 4 pt | The visible edge under a raised button or option; pressing moves the face down by this amount |
+| `elevation.press.depthSmall` | 2 pt | Chips and the ✕ control |
+| `radius.lg` (existing 20) | — | Options, buttons, sheets, cards — one radius for every lesson surface |
+| `size.lesson.progress` | 16 pt | Progress bar height (from 12) |
+| `size.lesson.option` | 56 pt min | Option row minimum height (from 48; the 48 pt target stays the floor elsewhere) |
+
+Disabled controls have no depth: flat, tinted surface, muted label, and the visible reason, so disabled differs from enabled by shape as well as colour.
 
 ## 3. Component rules
 
@@ -88,9 +150,44 @@ VoiceOver and TalkBack are first-class requirements. Focus order follows visual/
 
 Respect system reduced-motion preference. Use no timed questions, countdowns, streak-loss warnings, or animation-only feedback. **One exception (`DQ-DEC-015`):** while energy is 0, the out-of-energy notice may state the whole minutes until the next unit ("Siguiente energía en [minutes] min"), from the server's time. It appears nowhere else — never on a question, never while energy remains — updates at most every 15 seconds without motion, is not re-announced as it changes, and carries no urgency colour, styling, or language. Haptics can supplement feedback but never convey required meaning. Support dark mode, high text scales, and non-color communication on every active surface.
 
+### 5.1 Motion roles (v0.7, `DQ-DEC-018`)
+
+Durations are upper bounds. No control waits for motion to finish (`DQ-STATE-190`). Reduce Motion removes movement, scaling, and repetition, never information, and does not affect haptics.
+
+| Token | Allowed motion | Reduce Motion |
+| --- | --- | --- |
+| `motion.press` | Face travels `depth` down, 80 ms, ease-out; back in 120 ms | Colour change only, no travel |
+| `motion.select` | Selected badge scales 0.8 → 1, 140 ms, ease-out | Badge appears at full size |
+| `motion.sheet.enter` | Feedback sheet rises 24 pt with fade, 220 ms, ease-out-cubic | Sheet appears; no rise, no fade |
+| `motion.result.pop` | ✓ / ✕ badge scales 0.6 → 1.08 → 1, 260 ms, spring (damping 14) | Badge appears at full size |
+| `motion.result.nudge` | Chosen-wrong option shifts ±6 pt three times, 240 ms total | No movement; the error fill and ✕ carry it |
+| `motion.energy.delta` | "−n" rises from the sheet's cost line to the chip, 420 ms; chip number counts down over the same time | "−n" shown in the sheet; the chip shows the new number at once |
+| `motion.energy.pulse` | Chip scales 1 → 1.12 → 1, 300 ms, on spend and on crossing into low | None |
+| `motion.energy.refill` | Ring completes, "+1" rises into the chip, chip glows, 450 ms | Ring and chip show the new state at once |
+| `motion.review.enter` | Review card slides in from the right 24 pt with fade, 250 ms; the badge on the returning question pops (`result.pop`) | Card and badge appear |
+| `motion.question.enter` | Existing 200 ms entrance (kept) | Existing: none |
+| `motion.progress.fill` | Bar fill animates, 300 ms, ease-in-out (from 250) | Set directly (existing) |
+| `motion.mark` | Geometric feedback mark draws or turns, 500–600 ms | Mark shown in its end state |
+
+### 5.2 Haptic signatures (v0.7, `DQ-DEC-018`)
+
+Defined once in `src/lib/feedbackSignatures.ts`; every one is a supplement to text, an icon, and a screen-reader announcement, and the operating-system setting decides whether it plays.
+
+| Event | Haptic | Note |
+| --- | --- | --- |
+| Option selected | `impactAsync(Light)` | |
+| Correct answer | `notificationAsync(Success)` | existing |
+| Incorrect answer | `notificationAsync(Error)` | D5; was Warning |
+| Energy spent | `impactAsync(Light)`, 250 ms after the result haptic | only when the server's balance actually went down; never for a repeat that spent nothing |
+| Energy becomes low | `notificationAsync(Warning)`, once per crossing | |
+| Energy reaches 0 | `notificationAsync(Warning)` | |
+| Energy refilled | `notificationAsync(Success)` | |
+| Review starts | `impactAsync(Soft)` | |
+| Lesson complete | `notificationAsync(Success)` | existing |
+
 ## 6. Asset governance
 
-Production icon, splash, onboarding art, and unit art are **REQUIRED — NOT YET CREATED**. Development placeholders may use a simple DQ monogram, emerald field, mustard accent, and flat vector geometry; no stock-photo faces, national flags as identity, dollar-sign mascot, or imitation of another learning product.
+Production icon, splash, onboarding art, and unit art are **REQUIRED — NOT YET CREATED**. Polish Pass 01 (`DQ-DEC-018` D9, D10) adds original geometric feedback marks and an energy-symbol placeholder drawn as vectors in code; each is labelled a placeholder in the code and the Asset Registry, is never presented as final art, and `OA-008` stays open for production art. Development placeholders may use a simple DQ monogram, emerald field, mustard accent, and flat vector geometry; no stock-photo faces, national flags as identity, dollar-sign mascot, or imitation of another learning product.
 
 Every asset requires an Asset Registry record before implementation use: ID, source, author/license, version, approval state, intended screens/states, light/dark variant, export requirements, and localized accessibility description. Production assets require explicit approval.
 

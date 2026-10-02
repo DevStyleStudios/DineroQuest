@@ -29,8 +29,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { EnergyMeter } from '@/components/EnergyMeter';
-import { EnergyNotice } from '@/components/EnergyNotice';
+import { EnergyChip } from '@/components/EnergyChip';
+import { EnergyEmptyState, EnergyRefillBanner } from '@/components/EnergyStates';
 import { LoadingStatus } from '@/components/LoadingStatus';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
@@ -166,28 +166,29 @@ export default function LessonStartScreen(): ReactNode {
             })}`}
           </AppText>
 
-          {energy.energy !== null ? (
-            <EnergyMeter
+          <View style={{ alignItems: 'flex-start', marginBottom: space.sm }}>
+            {energy.energy !== null ? (
+            <EnergyChip
               balance={energy.energy.balance}
               max={energy.energy.max}
-              accessibilityLabel={fillCopy(t('energy.a11y'), { n: energy.energy.balance, max: energy.energy.max })}
+              serverNow={energy.energy.serverNow}
+              minutesToNext={energy.minutesToNext}
               testID="lesson-start-energy"
             />
           ) : null}
+          </View>
 
           {/* The rule, before it matters (`DQ-CAP-030`, `DQ-DEC-015`). */}
           <StatusMessage message={t('scr010.rule')} tone="info" testID="lesson-start-rule" />
 
           {outOfEnergy ? (
-            <EnergyNotice
-              kind="out"
-              title={t('energy.outTitle')}
-              body={t('energy.outBody')}
-              nextLine={energy.minutesToNext === null ? null : fillCopy(t('energy.next'), { minutes: energy.minutesToNext })}
+            <EnergyEmptyState
+              minutesToNext={energy.minutesToNext}
+              intervalElapsed={energy.intervalElapsed}
               testID="lesson-start-out-of-energy"
             />
           ) : energy.refilled ? (
-            <EnergyNotice kind="refilled" message={t('energy.refilled')} testID="lesson-start-energy-refilled" />
+            <EnergyRefillBanner testID="lesson-start-energy-refilled" />
           ) : null}
 
           {isOffline ? (

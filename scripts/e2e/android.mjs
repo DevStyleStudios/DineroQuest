@@ -207,13 +207,21 @@ function copyEnv(lang) {
     T_INCORRECT: 'scr012.incorrect',
     T_RULE: 'scr010.rule',
     T_REASKED: 'scr011.reasked',
-    T_OUT_TITLE: 'energy.outTitle',
-    T_REFILLED: 'energy.refilled',
+    // Polish Pass 01 (`COPY_DECK.md` v1.1): visible energy and review copy.
+    T_OUT_TITLE: 'energy.emptyTitle',
+    T_REFILLED: 'energy.refilledMessage',
+    T_REVIEW_TITLE: 'review.title',
+    T_REVIEW_TAG: 'review.tag',
     T_COMPLETE_TITLE: 'scr014.title',
     T_EXIT_TITLE: 'scr013.title',
     T_OFFLINE_LESSON: 'state.108.offlineLesson',
   };
-  return Object.fromEntries(Object.entries(keys).map(([name, key]) => [`MAESTRO_${name}`, regexEscape(resolveCopy(lang, key))]));
+  const env = Object.fromEntries(Object.entries(keys).map(([name, key]) => [`MAESTRO_${name}`, regexEscape(resolveCopy(lang, key))]));
+  // Polish Pass 01: the correct-answer heading rotates through the approved praise
+  // lines (`praiseCopyKey`), so a correct result matches any of them.
+  const praise = ['scr012.correct', 'praise.2', 'praise.3', 'praise.4', 'praise.5', 'praise.reviewed'];
+  env.MAESTRO_T_PRAISE = `(${praise.map((key) => regexEscape(resolveCopy(lang, key))).join('|')})`;
+  return env;
 }
 
 // ---------------------------------------------------------------------------
@@ -460,11 +468,18 @@ function checkScreen(screenName, xml, { density, width, height, lang }) {
   const texts = nodes.map((node) => node.text ?? '');
   const nonColour = {
     'feedback-incorrect': () => texts.includes(resolveCopy(lang, 'scr012.incorrect')) && texts.includes('✗'),
-    'feedback-correct': () => texts.includes(resolveCopy(lang, 'scr012.correct')) && texts.includes('✓'),
+    // Polish Pass 01: the correct heading rotates through the approved praise lines.
+    'feedback-correct': () =>
+      ['scr012.correct', 'praise.2', 'praise.3', 'praise.4', 'praise.5', 'praise.reviewed'].some((key) =>
+        texts.includes(resolveCopy(lang, key)),
+      ) && texts.includes('✓'),
     // DQ-STATE-198: a re-asked question says so in words, not only by its position.
     reasked: () =>
       nodes.some((node) => `${node.text ?? ''} ${node['content-desc'] ?? ''}`.includes(resolveCopy(lang, 'scr011.reasked'))),
-    complete: () => texts.includes(resolveCopy(lang, 'scr014.title')) && texts.includes('✓'),
+    // Polish Pass 01: the check is drawn by the feedback mark (resource-id complete-mark), not a text glyph.
+    complete: () =>
+      texts.includes(resolveCopy(lang, 'scr014.title')) &&
+      (texts.includes('✓') || nodes.some((node) => node['resource-id'] === 'complete-mark')),
   };
   const key = Object.keys(nonColour).find((name) => screenName.replace(/^\d+-/, '') === name);
   const nonColourOk = key === undefined ? null : nonColour[key]();

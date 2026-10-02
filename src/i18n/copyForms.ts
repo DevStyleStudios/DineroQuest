@@ -40,3 +40,15 @@ export function completionNotRecordedCopyKey(answersConfirmedByServer: boolean):
     ? 'state.071.completionNotRecordedAnswersSaved'
     : 'state.071.completionNotRecorded';
 }
+
+const PRAISE: readonly CopyKey[] = ['scr012.correct', 'praise.2', 'praise.3', 'praise.4', 'praise.5'];
+
+/**
+ * The heading for a correct answer (`COPY_DECK.md` v1.1, `DQ-DEC-018` D8). Rotated by
+ * the question's position, so the same word is not shown every time and the choice is
+ * deterministic; a missed question answered correctly on its return gets its own line.
+ */
+export function praiseCopyKey(questionIndex: number, reviewed: boolean): CopyKey {
+  if (reviewed) return 'praise.reviewed';
+  return PRAISE[((questionIndex % PRAISE.length) + PRAISE.length) % PRAISE.length] ?? 'scr012.correct';
+}

@@ -32,7 +32,7 @@ tags:
           file: ../subflows/answer.yaml
           env:
             OPTION: "2"
-      - assertVisible: ${MAESTRO_T_CORRECT}
+      - assertVisible: ${MAESTRO_T_PRAISE}
       - runFlow:
           file: ../subflows/tap.yaml
           env:
@@ -45,17 +45,28 @@ tags:
     file: ../subflows/answer.yaml
     env:
       OPTION: "0"
-- assertVisible: ${MAESTRO_T_CORRECT}
+- assertVisible: ${MAESTRO_T_PRAISE}
 - runFlow:
     file: ../subflows/tap.yaml
     env:
       TARGET: question-continue
+# The review card introduces the returning question (Polish Pass 01).
+- extendedWaitUntil:
+    visible:
+      id: review-card
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_REVIEW_TITLE}
+- takeScreenshot: 10-0-review-card
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: review-card-start
 # Question 1 returns, marked as a review (DQ-STATE-198).
 - extendedWaitUntil:
     visible:
       id: question-reasked
     timeout: 30000
-- assertVisible: ${MAESTRO_T_REASKED}
+- assertVisible: ${MAESTRO_T_REVIEW_TAG}
 - assertVisible: ".*1.*3.*"
 - assertVisible:
     id: question-submit
@@ -65,7 +76,7 @@ tags:
     file: ../subflows/answer.yaml
     env:
       OPTION: "1"
-- assertVisible: ${MAESTRO_T_CORRECT}
+- assertVisible: ${MAESTRO_T_PRAISE}
 - runFlow:
     file: ../subflows/tap.yaml
     env:

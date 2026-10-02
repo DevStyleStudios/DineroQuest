@@ -1,13 +1,13 @@
-# Accessibility tour, step 17-path-complete: learning path, all complete (DQ-STATE-025)
+# Accessibility tour, step 16-reasked: a missed question returns (DQ-STATE-198)
 # Ends on one screen; the runner then dumps and checks its view hierarchy.
 appId: host.exp.exponent
-name: tour 17-path-complete
+name: tour 16-reasked
 ---
 - runFlow:
     file: ../subflows/tap.yaml
     env:
-      TARGET: complete-next
+      TARGET: review-card-start
 - extendedWaitUntil:
     visible:
-      id: path-all-complete
+      id: question-reasked
     timeout: 30000

@@ -41,5 +41,5 @@ tags:
           visible:
             id: question-result
           timeout: 30000
-- assertVisible: ${MAESTRO_T_CORRECT}
+- assertVisible: ${MAESTRO_T_PRAISE}
 - takeScreenshot: 08-3-result

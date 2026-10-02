@@ -1,18 +1,14 @@
 /**
- * Haptic feedback that supplements a result.
+ * The low-level haptic player. Screens never call this directly: they play a feedback
+ * signature (`src/lib/feedbackSignatures.ts`), which decides which haptic an event gets.
  *
  * Authority: `09_DESIGN_SYSTEM.md` section 5 ("Haptics can supplement feedback but
- * never convey required meaning"); `DQ-FLOW-011` ("Result announcements must not rely
- * on motion, haptics, or color alone"); `DQ-DEC-012` (Duolingo parity, gap P-22 in
- * `DUOLINGO_PARITY_GAP_ANALYSIS.md`).
+ * never convey required meaning") and section 5.2 (v0.7 signatures, `DQ-DEC-018`).
  *
- * Every result this accompanies is already stated in text, by a glyph, and to screen
+ * Every event this accompanies is also stated in text, by an icon, and to screen
  * readers, so a missing, disabled, or failed haptic loses nothing. The operating
  * system decides whether haptics play at all (for example, iOS System Haptics), and
  * nothing here overrides that.
- *
- * An incorrect answer uses the "warning" pattern, not "error": the feedback is meant
- * to be respectful and educational (`DQ-FLOW-011` step 5), not an alarm.
  *
  * Failures are swallowed on purpose. A device without a haptic engine, or a module
  * that is unavailable, must never interrupt the lesson.
@@ -20,20 +16,28 @@
 
 import * as Haptics from 'expo-haptics';
 
-function play(type: Haptics.NotificationFeedbackType): void {
+export type HapticPattern = 'selection' | 'soft' | 'success' | 'warning' | 'error';
+
+export function playHaptic(pattern: HapticPattern): void {
   try {
-    void Haptics.notificationAsync(type).catch(() => undefined);
+    switch (pattern) {
+      case 'selection':
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        return;
+      case 'soft':
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => undefined);
+        return;
+      case 'success':
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+        return;
+      case 'warning':
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+        return;
+      case 'error':
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+        return;
+    }
   } catch {
     // No haptic engine or module: nothing to supplement with.
   }
-}
-
-/** After the server's evaluation of an answer is shown. */
-export function answerResultHaptic(correct: boolean): void {
-  play(correct ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
-}
-
-/** After a completion the server confirmed. */
-export function completionHaptic(): void {
-  play(Haptics.NotificationFeedbackType.Success);
 }

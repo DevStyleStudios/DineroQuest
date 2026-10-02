@@ -300,7 +300,8 @@ describe('options after checking (P-06, DQ-FLOW-010)', () => {
 describe('announcement and haptic, once per result (P-22, DQ-STATE-186)', () => {
   it.each([
     [true, 'success', 'a11y.resultCorrect'],
-    [false, 'warning', 'a11y.resultIncorrect'],
+    // `DQ-DEC-018` D5: the incorrect-answer haptic is the stronger Error pattern (was Warning).
+    [false, 'error', 'a11y.resultIncorrect'],
   ] as const)('correct=%s: one %s haptic and one announcement, not repeated on re-render', async (correct, type, key) => {
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(correct) };
     const view = await show(LessonQuestionScreen);
@@ -361,8 +362,10 @@ describe('motion (P-13, DQ-STATE-190)', () => {
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(true) };
     await show(LessonQuestionScreen);
     expect(timing.mock.calls.length).toBeGreaterThanOrEqual(3);
+    // `09` v0.7 section 5.1 (`DQ-DEC-018`): the longest role on this surface is the
+    // progress fill, 300 ms (was 250).
     for (const [, config] of timing.mock.calls) {
-      expect((config as { duration: number }).duration).toBeLessThanOrEqual(250);
+      expect((config as { duration: number }).duration).toBeLessThanOrEqual(300);
     }
     await fireEvent.press(screen.getByTestId('question-continue'));
     expect(mockActions.continueAfterFeedback).toHaveBeenCalledTimes(1);

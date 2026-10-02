@@ -40,7 +40,7 @@ tags:
     file: ../subflows/answer.yaml
     env:
       OPTION: "1"
-- assertVisible: ${MAESTRO_T_CORRECT}
+- assertVisible: ${MAESTRO_T_PRAISE}
 - takeScreenshot: 04-3-correct
 - runFlow:
     file: ../subflows/tap.yaml
@@ -54,7 +54,7 @@ tags:
     file: ../subflows/answer.yaml
     env:
       OPTION: "2"
-- assertVisible: ${MAESTRO_T_CORRECT}
+- assertVisible: ${MAESTRO_T_PRAISE}
 - runFlow:
     file: ../subflows/tap.yaml
     env:
@@ -67,7 +67,7 @@ tags:
     file: ../subflows/answer.yaml
     env:
       OPTION: "0"
-- assertVisible: ${MAESTRO_T_CORRECT}
+- assertVisible: ${MAESTRO_T_PRAISE}
 - runFlow:
     file: ../subflows/tap.yaml
     env:

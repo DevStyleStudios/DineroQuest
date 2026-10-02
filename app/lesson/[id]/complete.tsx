@@ -30,7 +30,8 @@ import { lessonHref, PATH_HREF } from '@/features/attempt/lessonRoutes';
 import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { announce } from '@/lib/a11y';
-import { completionHaptic } from '@/lib/haptics';
+import { playSignature } from '@/lib/feedbackSignatures';
+import { FeedbackMark } from '@/components/FeedbackMark';
 import { completionNotRecordedCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
@@ -54,14 +55,14 @@ export default function LessonCompleteScreen(): ReactNode {
     if (confirmed) announce(t('a11y.lessonComplete'));
   }, [confirmed, t]);
 
-  // Step 7 (`DQ-DEC-012`, gap P-15): a success haptic once the server has confirmed the
-  // completion — a supplement to the announced, written, and ✓-marked confirmation,
-  // never a substitute (`09` section 5). Once per confirmation.
+  // Step 7 (`DQ-DEC-012`, gap P-15), now the `lessonComplete` signature (Polish Pass 01):
+  // a success haptic once the server has confirmed the completion — a supplement to the
+  // announced, written, and marked confirmation, never a substitute (`09` section 5).
   const hapticPlayed = useRef(false);
   useEffect(() => {
     if (!confirmed || hapticPlayed.current) return;
     hapticPlayed.current = true;
-    completionHaptic();
+    playSignature('lessonComplete');
   }, [confirmed]);
 
   // Once confirmed, back leaves to the path; it can never resubmit (`06` 6.2 rule 3).
@@ -89,21 +90,18 @@ export default function LessonCompleteScreen(): ReactNode {
           <Button label={t('scr014.next')} onPress={() => router.dismissTo(PATH_HREF)} testID="complete-next" />
         }
       >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: space.md }}>
-          {/* A static mark, not an animation: meaning survives reduced motion. */}
-          <AppText
-            variant="display"
-            style={{ color: colors.feedbackSuccess, width: space.xxxl }}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          >
-            ✓
-          </AppText>
-          <View ref={titleRef} accessible accessibilityRole="header" style={{ flex: 1 }} testID="complete-title">
-            <AppText variant="h1">{t('scr014.title')}</AppText>
-          </View>
+        {/* The completion moment (Polish Pass 01): the feedback mark with its check, drawn
+            in code as a placeholder (`DQ-DEC-018` D10, OA-008 open). It scales in, and
+            under Reduce Motion is simply shown; the title carries the meaning. */}
+        <View style={{ alignItems: 'center', marginTop: space.xl, marginBottom: space.lg }}>
+          <FeedbackMark state="complete" size={112} testID="complete-mark" />
         </View>
-        <AppText variant="body" style={{ marginBottom: space.lg }}>
+        <View ref={titleRef} accessible accessibilityRole="header" style={{ marginBottom: space.md }} testID="complete-title">
+          <AppText variant="display" style={{ color: colors.successText, textAlign: 'center' }}>
+            {t('scr014.title')}
+          </AppText>
+        </View>
+        <AppText variant="body" style={{ marginBottom: space.lg, textAlign: 'center' }}>
           {t('scr014.body')}
         </AppText>
         {state.completionReconciled || state.completionResult?.repeat === true ? (

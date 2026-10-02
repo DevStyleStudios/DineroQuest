@@ -36,6 +36,20 @@ export function announce(message: string): void {
  * Called when a surface unmounts, so that re-entering it and hitting the same
  * error is still announced.
  */
+/**
+ * Announce after whatever is being spoken now, instead of interrupting it (iOS queues;
+ * where queuing is unavailable this is a plain announcement). Used for a follow-up such
+ * as the energy an answer cost, which must not cut off the result itself.
+ */
+export function announceAfterCurrent(message: string): void {
+  if (message.length === 0 || message === lastAnnounced) return;
+  lastAnnounced = message;
+  const withOptions = (AccessibilityInfo as { announceForAccessibilityWithOptions?: (m: string, o: { queue: boolean }) => void })
+    .announceForAccessibilityWithOptions;
+  if (typeof withOptions === 'function') withOptions(message, { queue: true });
+  else AccessibilityInfo.announceForAccessibility(message);
+}
+
 export function resetAnnouncements(): void {
   lastAnnounced = null;
 }

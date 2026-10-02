@@ -27,14 +27,22 @@
  * reduced motion, and `09` section 5 forbids animation-only feedback, so the
  * in-flight state is carried by the label text and by `accessibilityState.busy`.
  * That also means there is no animation to suppress under reduced motion.
+ *
+ * DEPTH (Polish Pass 01, `09` v0.7 section 2.3, `DQ-DEC-018`). Raised variants sit on a
+ * darker edge `depth.press` tall; pressing moves the face down into it, so a press is
+ * felt as travel, not only a colour change. Under Reduce Motion the face does not move
+ * and only the colour changes (`motion.press`). Disabled and tertiary controls are flat:
+ * disabled differs from enabled by shape as well as colour. `error` is the filled
+ * **Continuar** after a missed answer (`color.feedback.errorStrong`).
  */
 
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './Text';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { MIN_TOUCH_TARGET, radius, space } from '@/theme/tokens';
+import { depth, MIN_TOUCH_TARGET, radius, space } from '@/theme/tokens';
 
 /**
  * `destructive` is the section 3 destructive variant, first needed by `DQ-SCR-013`,
@@ -44,7 +52,7 @@ import { MIN_TOUCH_TARGET, radius, space } from '@/theme/tokens';
  * 16pt text measures 3.59:1 on a raised surface in light appearance, under the 4.5:1
  * that `09` section 2.1 requires (Step 6 contrast check).
  */
-type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
+type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'error';
 
 type ButtonProps =
   | {
@@ -84,6 +92,7 @@ export function Button(props: ButtonProps): ReactNode {
     testID,
   } = props;
   const { colors } = useAppTheme();
+  const reduceMotion = useReducedMotion();
 
   const disabled = props.disabled === true;
   const inert = disabled || loading;
@@ -106,6 +115,7 @@ export function Button(props: ButtonProps): ReactNode {
         style={({ pressed }) => [
           styles.base,
           variantSurface(variant, colors, { pressed, disabled }),
+          raisedEdge(variant, colors, { pressed: pressed && !reduceMotion, flat: disabled || variant === 'tertiary' }),
         ]}
       >
         <View style={styles.labelRow}>
@@ -114,7 +124,7 @@ export function Button(props: ButtonProps): ReactNode {
             tone={
               disabled
                 ? 'muted'
-                : variant === 'primary'
+                : variant === 'primary' || variant === 'error'
                   ? 'onAction'
                   : 'primary'
             }
@@ -162,6 +172,13 @@ function variantSurface(
       borderWidth: 1,
     };
   }
+  if (variant === 'error') {
+    return {
+      backgroundColor: state.pressed ? colors.errorStrongPressed : colors.errorStrong,
+      borderColor: state.pressed ? colors.errorStrongPressed : colors.errorStrong,
+      borderWidth: 1,
+    };
+  }
   if (variant === 'destructive') {
     return {
       backgroundColor: state.pressed ? colors.surfaceSubtle : colors.surfaceRaised,
@@ -183,10 +200,32 @@ function variantSurface(
   };
 }
 
+/**
+ * The depth edge: a bottom border `depth.press` tall in a darker shade. Pressed, the
+ * edge collapses and the face moves down by the same amount, so the layout below never
+ * shifts. Flat controls keep the same outer height with a margin instead of an edge.
+ */
+function raisedEdge(
+  variant: Variant,
+  colors: ReturnType<typeof useAppTheme>['colors'],
+  state: { pressed: boolean; flat: boolean },
+): { borderBottomWidth: number; borderBottomColor?: string; marginTop: number } {
+  if (state.flat) return { borderBottomWidth: 1, marginTop: depth.press };
+  const edge =
+    variant === 'primary'
+      ? colors.actionPrimaryPressed
+      : variant === 'error'
+        ? colors.errorStrongPressed
+        : colors.controlEdge;
+  return state.pressed
+    ? { borderBottomWidth: 1, borderBottomColor: edge, marginTop: depth.press }
+    : { borderBottomWidth: depth.press + 1, borderBottomColor: edge, marginTop: 0 };
+}
+
 const styles = StyleSheet.create({
   base: {
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     justifyContent: 'center',

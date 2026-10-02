@@ -1,20 +1,13 @@
-# Accessibility tour, step 15-reasked: a missed question returns (DQ-STATE-198)
+# Accessibility tour, step 17-complete: lesson complete (DQ-SCR-014)
 # Ends on one screen; the runner then dumps and checks its view hierarchy.
 appId: host.exp.exponent
-name: tour 15-reasked
+name: tour 17-complete
 ---
-# From the correct result for question 2 (step 14): on to question 3, correct option 0.
+# Continues from step 16, on the re-asked question 1: correct option 1.
 - runFlow:
     file: ../subflows/tap.yaml
     env:
-      TARGET: question-continue
-- extendedWaitUntil:
-    visible: ".*3.*3.*"
-    timeout: 30000
-- runFlow:
-    file: ../subflows/tap.yaml
-    env:
-      TARGET: question-option-0
+      TARGET: question-option-1
 - runFlow:
     file: ../subflows/tap.yaml
     env:
@@ -29,8 +22,7 @@ name: tour 15-reasked
     file: ../subflows/tap.yaml
     env:
       TARGET: question-continue
-# Question 1 returns, marked as a review.
 - extendedWaitUntil:
     visible:
-      id: question-reasked
+      id: complete-title
     timeout: 30000

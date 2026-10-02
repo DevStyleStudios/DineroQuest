@@ -133,6 +133,34 @@ export type CopyKey =
   | 'energy.outBody'
   | 'energy.next'
   | 'energy.refilled'
+  | 'review.title'
+  | 'review.body'
+  | 'review.start'
+  | 'review.tag'
+  | 'energy.lowLabel'
+  | 'energy.lowAnnounce'
+  | 'energy.emptyTitle'
+  | 'energy.emptyBody'
+  | 'energy.nextA11y'
+  | 'energy.emptyAction'
+  | 'energyInfo.title'
+  | 'energyInfo.status'
+  | 'energyInfo.point1'
+  | 'energyInfo.point2'
+  | 'energyInfo.point3'
+  | 'energyInfo.point4'
+  | 'energyInfo.close'
+  | 'energyInfo.chipHint'
+  | 'energy.cost'
+  | 'energy.costA11y'
+  | 'energy.refilledMessage'
+  | 'energy.refilledAction'
+  | 'praise.2'
+  | 'praise.3'
+  | 'praise.4'
+  | 'praise.5'
+  | 'praise.reviewed'
+  | 'feedback.correctAnswer'
   | 'scr016.title'
   | 'scr016.body'
   | 'scr016.check'
@@ -275,6 +303,34 @@ const es: Record<CopyKey, string> = {
   'energy.outBody': 'La energía se recarga sola: 1 cada 30 minutos.',
   'energy.next': 'Siguiente energía en [minutes] min',
   'energy.refilled': 'Ya tienes energía. Puedes continuar.',
+  'review.title': 'Hora de repasar',
+  'review.body': 'Vamos a volver a las preguntas que se te complicaron. Ya viste las respuestas; ahora toca reforzarlas.',
+  'review.start': 'Empezar repaso',
+  'review.tag': 'Repaso',
+  'energy.lowLabel': 'Poca energía',
+  'energy.lowAnnounce': 'Te queda poca energía: [n] de 25.',
+  'energy.emptyTitle': 'Tu energía se está recargando',
+  'energy.emptyBody': 'Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado.',
+  'energy.nextA11y': 'Siguiente energía en [minutes] minutos',
+  'energy.emptyAction': 'Volver a mi camino',
+  'energyInfo.title': 'Cómo funciona la energía',
+  'energyInfo.status': 'Tienes [n] de 25.',
+  'energyInfo.point1': 'Cada respuesta usa 1 de energía.',
+  'energyInfo.point2': 'Si te equivocas, usa 1 más.',
+  'energyInfo.point3': 'Recuperas 1 cada 30 minutos, hasta llegar a 25.',
+  'energyInfo.point4': 'Las preguntas que falles vuelven al final para que las repases.',
+  'energyInfo.close': 'Entendido',
+  'energyInfo.chipHint': 'Toca para ver cómo funciona la energía',
+  'energy.cost': '−[n] energía',
+  'energy.costA11y': 'Usaste [n] de energía. Te quedan [left].',
+  'energy.refilledMessage': '¡Tu energía volvió! Ya puedes continuar con tu lección.',
+  'energy.refilledAction': 'Seguir',
+  'praise.2': '¡Exacto!',
+  'praise.3': '¡Muy bien!',
+  'praise.4': '¡Eso es!',
+  'praise.5': '¡Buen trabajo!',
+  'praise.reviewed': '¡Ahora sí!',
+  'feedback.correctAnswer': 'Respuesta correcta: [answer]',
   'scr016.title': 'Verificando tu resultado',
   'scr016.body': 'Estamos confirmando si se registró tu lección.',
   'scr016.check': 'Comprobar de nuevo',
@@ -407,6 +463,34 @@ const en: Record<CopyKey, string> = {
   'energy.outBody': 'Energy refills on its own: 1 every 30 minutes.',
   'energy.next': 'Next energy in [minutes] min',
   'energy.refilled': 'You have energy again. You can continue.',
+  'review.title': 'Time to review',
+  'review.body': 'Let’s revisit the questions you missed. You’ve seen the answers—now let’s reinforce them.',
+  'review.start': 'Start review',
+  'review.tag': 'Review',
+  'energy.lowLabel': 'Low energy',
+  'energy.lowAnnounce': 'You’re running low on energy: [n] of 25 remaining.',
+  'energy.emptyTitle': 'Your energy is recharging',
+  'energy.emptyBody': 'You recover 1 energy every 30 minutes. Your progress is saved.',
+  'energy.nextA11y': 'Next energy in [minutes] minutes',
+  'energy.emptyAction': 'Back to my path',
+  'energyInfo.title': 'How Energy works',
+  'energyInfo.status': 'You have [n] of 25.',
+  'energyInfo.point1': 'Each answer uses 1 energy.',
+  'energyInfo.point2': 'A mistake uses 1 more.',
+  'energyInfo.point3': 'You get 1 back every 30 minutes, up to 25.',
+  'energyInfo.point4': 'Questions you miss come back at the end so you can review them.',
+  'energyInfo.close': 'Got it',
+  'energyInfo.chipHint': 'Tap to see how energy works',
+  'energy.cost': '−[n] Energy',
+  'energy.costA11y': 'You used [n] energy. [left] left.',
+  'energy.refilledMessage': 'Energy’s back! You can continue your lesson.',
+  'energy.refilledAction': 'Keep going',
+  'praise.2': 'Exactly!',
+  'praise.3': 'Nicely done!',
+  'praise.4': 'That’s it!',
+  'praise.5': 'Good thinking!',
+  'praise.reviewed': 'Got it this time!',
+  'feedback.correctAnswer': 'Correct answer: [answer]',
   'scr016.title': 'Checking your result',
   'scr016.body': 'We’re confirming whether your lesson was recorded.',
   'scr016.check': 'Check again',

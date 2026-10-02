@@ -14,19 +14,22 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { Icon, type IconName } from './Icon';
 import { AppText } from './Text';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { MIN_TOUCH_TARGET, radius } from '@/theme/tokens';
 
 type IconButtonProps = {
   glyph: string;
+  /** A vector icon drawn instead of the glyph (Polish Pass 01); still hidden from assistive technology. */
+  icon?: IconName;
   label: string;
   onPress: () => void;
   accessibilityHint?: string;
   testID?: string;
 };
 
-export function IconButton({ glyph, label, onPress, accessibilityHint, testID }: IconButtonProps): ReactNode {
+export function IconButton({ glyph, icon, label, onPress, accessibilityHint, testID }: IconButtonProps): ReactNode {
   const { colors } = useAppTheme();
   return (
     <Pressable
@@ -40,9 +43,13 @@ export function IconButton({ glyph, label, onPress, accessibilityHint, testID }:
         { backgroundColor: pressed ? colors.surfaceSubtle : 'transparent' },
       ]}
     >
-      <AppText variant="h3" tone="secondary" accessibilityElementsHidden importantForAccessibility="no">
-        {glyph}
-      </AppText>
+      {icon !== undefined ? (
+        <Icon name={icon} size={24} color={colors.textSecondary} strokeWidth={3} />
+      ) : (
+        <AppText variant="h3" tone="secondary" accessibilityElementsHidden importantForAccessibility="no">
+          {glyph}
+        </AppText>
+      )}
     </Pressable>
   );
 }

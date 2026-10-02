@@ -39,6 +39,9 @@ class EnergyReadError extends Error {}
 
 const TICK_MS = 15_000;
 
+/** `DQ-DEC-015`: the server refills 1 unit per 30 minutes; used only to draw the ring. */
+const REFILL_INTERVAL_MS = 30 * 60_000;
+
 /** Put a server-returned snapshot in the cache. */
 export function seedEnergy(queryClient: QueryClient, userId: string, snapshot: EnergySnapshot): void {
   const entry: EnergyEntry = { snapshot, receivedAt: Date.now() };
@@ -65,6 +68,8 @@ export type EnergyState = {
   blocked: boolean;
   /** Minutes until the next unit, while one is due. */
   minutesToNext: number | null;
+  /** Share of the current 30-minute interval already waited, 0 to 1, for the refill ring; null at the maximum. */
+  intervalElapsed: number | null;
   /** Energy came back while this surface was blocked (`DQ-STATE-197`). */
   refilled: boolean;
   refresh: () => void;
@@ -133,6 +138,7 @@ export function useEnergy(userId: string | null): EnergyState {
     energy: entry?.snapshot ?? null,
     blocked,
     minutesToNext: msLeft === null ? null : minutesUntil(msLeft),
+    intervalElapsed: msLeft === null ? null : Math.min(1, Math.max(0, 1 - msLeft / REFILL_INTERVAL_MS)),
     refilled,
     refresh: () => void refetch(),
   };

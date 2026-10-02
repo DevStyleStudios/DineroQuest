@@ -1,9 +1,9 @@
 /**
- * A single-select option row, used by language selection and by the consent
- * acknowledgement.
+ * A single-select option row: answer options in the lesson, language selection, and
+ * the consent acknowledgement.
  *
- * Authority: `09_DESIGN_SYSTEM.md` section 3 (Answer choice, Buttons);
- * `DQ-STATE-057`, `DQ-STATE-185`, `DQ-STATE-191`.
+ * Authority: `09_DESIGN_SYSTEM.md` section 3 (Answer choice, Buttons) and v0.7
+ * sections 2.1.1, 2.3, 5.1 (`DQ-DEC-018`); `DQ-STATE-057`, `DQ-STATE-185`, `DQ-STATE-191`.
  *
  * Section 3, Answer choice: "Single selection never auto-submits. Selected state
  * has border/fill/icon, not color alone." Both halves matter here.
@@ -14,21 +14,27 @@
  *
  * The selected state is carried by a border-width change, a surface change, and a
  * text mark, so removing colour leaves the selection legible (`DQ-STATE-191`).
- * The mark is a text glyph rather than an image because every asset requires an
- * Asset Registry record before implementation use (`09` section 6), and no such
- * record exists.
+ *
+ * LESSON SIZE (Polish Pass 01). Answer options use `size="lesson"`: 56 pt minimum,
+ * `radius.lg`, a depth edge that a press travels into, and five states that differ by
+ * fill, border weight, and a filled disc — not by border colour alone: idle, selected,
+ * locked (flat and dimmed, still legible), correct (success surface, white ✓ on green),
+ * and incorrect (error surface, white ✗ on red, and a short nudge). The mark stays a
+ * text glyph inside the disc and is hidden from assistive technology, as before.
+ * Language and consent rows keep the default size.
  *
  * `role` chooses the accessibility semantics. Language options are radios — one of
  * a set, exactly one selected. The consent acknowledgement is a checkbox, because
  * it is an independent yes/no and `DQ-STATE-057` requires it to start unchecked.
  */
 
-import type { ReactNode, RefObject } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './Text';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { MIN_TOUCH_TARGET, radius, space } from '@/theme/tokens';
+import { depth, lessonSize, MIN_TOUCH_TARGET, motion, radius, space } from '@/theme/tokens';
 
 type ChoiceRowProps = {
   label: string;
@@ -47,8 +53,8 @@ type ChoiceRowProps = {
   locked?: boolean;
   /**
    * On the chosen row after checking, the server's result, drawn as a ✓ or ✗ mark and
-   * a success or error border (`DQ-DEC-012`, gap P-06). The same result is already
-   * stated in text by the feedback panel and announced, so the mark is hidden from
+   * a success or error treatment (`DQ-DEC-012`, gap P-06). The same result is already
+   * stated in text by the feedback sheet and announced, so the mark is hidden from
    * assistive technology and never the only signal.
    */
   result?: 'correct' | 'incorrect';
@@ -58,6 +64,8 @@ type ChoiceRowProps = {
    * revealed as correct (`DQ-DEC-013`).
    */
   resultLabel?: string;
+  /** `lesson` is the answer-option treatment described above. */
+  size?: 'default' | 'lesson';
   testID?: string;
 };
 
@@ -72,11 +80,32 @@ export function ChoiceRow({
   locked = false,
   result,
   resultLabel,
+  size = 'default',
   testID,
 }: ChoiceRowProps): ReactNode {
   const { colors } = useAppTheme();
+  const reduceMotion = useReducedMotion();
+  const lesson = size === 'lesson';
+
+  // `motion.result.nudge`: the chosen-wrong option shifts ±6 pt, once, when the result
+  // arrives. Under Reduce Motion it does not move; the fill and the ✗ carry it.
+  const nudge = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!lesson || result !== 'incorrect' || reduceMotion) return;
+    const step = motion.resultNudge / 4;
+    const distance = motion.nudgeDistance;
+    const animation = Animated.sequence([
+      Animated.timing(nudge, { toValue: distance, duration: step, useNativeDriver: true }),
+      Animated.timing(nudge, { toValue: -distance, duration: step, useNativeDriver: true }),
+      Animated.timing(nudge, { toValue: distance / 2, duration: step, useNativeDriver: true }),
+      Animated.timing(nudge, { toValue: 0, duration: step, useNativeDriver: true }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [lesson, nudge, reduceMotion, result]);
+
   const resultColor =
-    result === 'correct' ? colors.feedbackSuccess : result === 'incorrect' ? colors.feedbackError : null;
+    result === 'correct' ? colors.feedbackSuccess : result === 'incorrect' ? colors.errorStrong : null;
   const mark =
     result === 'correct'
       ? '✓'
@@ -90,49 +119,83 @@ export function ChoiceRow({
             ? '○'
             : '□';
 
+  const fill = (pressed: boolean): string => {
+    if (result === 'correct' && lesson) return colors.successSurface;
+    if (result === 'incorrect' && lesson) return colors.errorSurface;
+    if (selected || (lesson && pressed)) return colors.surfaceSubtle;
+    return colors.surfaceRaised;
+  };
+  const border = (pressed: boolean): string =>
+    resultColor ?? (pressed ? colors.focusRing : selected ? colors.actionPrimary : colors.borderDefault);
+  const borderWidth = lesson ? (selected || result !== undefined ? 3 : 2) : selected ? 2 : 1;
+
+  // Raised only while it can still be pressed; a locked row is flat. Pressed, the face
+  // moves down into the edge (none under Reduce Motion), so nothing below shifts.
+  const raised = lesson && !locked;
+  const edgeStyle = (pressed: boolean) => {
+    if (!lesson) return null;
+    if (!raised || (pressed && !reduceMotion)) return { borderBottomWidth: borderWidth, marginTop: depth.press };
+    return {
+      borderBottomWidth: borderWidth + depth.press,
+      borderBottomColor: selected ? colors.actionPrimaryPressed : colors.controlEdge,
+      marginTop: 0,
+    };
+  };
+  const dimmed = lesson && locked && result === undefined && !selected;
+
   return (
-    <Pressable
-      ref={targetRef}
-      testID={testID}
-      onPress={onPress}
-      disabled={locked}
-      accessibilityRole={role}
-      accessibilityLabel={resultLabel === undefined ? label : `${label}. ${resultLabel}`}
-      // `checked` is what a screen reader reads out. Without it the row announces
-      // as an unlabelled control and the selection is invisible to the learner.
-      accessibilityState={{ checked: selected, selected, disabled: locked }}
-      accessibilityHint={accessibilityHint}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          backgroundColor: selected ? colors.surfaceSubtle : colors.surfaceRaised,
-          borderColor:
-            resultColor ??
-            (pressed ? colors.focusRing : selected ? colors.actionPrimary : colors.borderDefault),
-          borderWidth: selected ? 2 : 1,
-        },
-      ]}
-    >
-      <View style={styles.markColumn}>
-        <AppText
-          variant="bodyStrong"
-          tone={result === 'incorrect' ? 'error' : selected ? 'primary' : 'muted'}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          testID={testID === undefined ? undefined : `${testID}-mark`}
-        >
-          {mark}
-        </AppText>
-      </View>
-      <View style={styles.textColumn}>
-        <AppText variant="bodyStrong">{label}</AppText>
-        {detail === undefined ? null : (
-          <AppText variant="caption" tone="secondary" style={styles.detail}>
-            {detail}
+    <Animated.View style={lesson ? { transform: [{ translateX: nudge }] } : undefined}>
+      <Pressable
+        ref={targetRef}
+        testID={testID}
+        onPress={onPress}
+        disabled={locked}
+        accessibilityRole={role}
+        accessibilityLabel={resultLabel === undefined ? label : `${label}. ${resultLabel}`}
+        // `checked` is what a screen reader reads out. Without it the row announces
+        // as an unlabelled control and the selection is invisible to the learner.
+        accessibilityState={{ checked: selected, selected, disabled: locked }}
+        accessibilityHint={accessibilityHint}
+        style={({ pressed }) => [
+          styles.row,
+          lesson ? styles.lessonRow : null,
+          { backgroundColor: fill(pressed), borderColor: border(pressed), borderWidth },
+          edgeStyle(pressed),
+        ]}
+      >
+        <View style={[styles.markColumn, lesson ? styles.lessonMarkColumn : null]}>
+          <View style={lesson ? [styles.disc, resultColor === null ? null : { backgroundColor: resultColor }] : undefined}>
+            <AppText
+              variant={lesson ? 'h3' : 'bodyStrong'}
+              tone={
+                lesson && resultColor !== null
+                  ? 'onAction'
+                  : result === 'incorrect'
+                    ? 'error'
+                    : selected
+                      ? 'primary'
+                      : 'muted'
+              }
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              testID={testID === undefined ? undefined : `${testID}-mark`}
+            >
+              {mark}
+            </AppText>
+          </View>
+        </View>
+        <View style={styles.textColumn}>
+          <AppText variant="bodyStrong" tone={dimmed ? 'secondary' : 'primary'}>
+            {label}
           </AppText>
-        )}
-      </View>
-    </Pressable>
+          {detail === undefined ? null : (
+            <AppText variant="caption" tone="secondary" style={styles.detail}>
+              {detail}
+            </AppText>
+          )}
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -145,7 +208,15 @@ const styles = StyleSheet.create({
     padding: space.lg,
     marginBottom: space.md,
   },
+  lessonRow: {
+    minHeight: lessonSize.optionMinHeight,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    marginBottom: space.sm,
+  },
   markColumn: { width: space.xxl },
+  lessonMarkColumn: { width: space.xxxl - space.xs },
+  disc: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   textColumn: { flex: 1 },
   detail: { marginTop: space.xs },
 });

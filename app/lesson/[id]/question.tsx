@@ -57,20 +57,33 @@
  * - A wrong answer no longer ends the attempt: the server returns the question after
  *   the first pass, marked "Repasemos esta pregunta" (`DQ-STATE-198`). The progress bar
  *   fills by questions answered correctly.
+ *
+ * Polish Pass 01 (`DQ-DEC-018`, `09` v0.7):
+ * - Header: vector ✕, a 16 pt progress bar (a review segment while missed questions
+ *   return), the counter, and the energy chip, which animates each server change.
+ * - Feedback: a tinted `FeedbackSheet` with an icon disc, rotating praise, "Respuesta
+ *   correcta: …" after a miss, the energy the answer cost (the drop in the server's
+ *   balance), and **Continuar** in the result's tone.
+ * - Review: the first returning question in an attempt is introduced by a review card;
+ *   returning questions carry a "Repaso" tag and are read as "Repasemos esta pregunta".
+ * - Zero energy: a designed state above the paused question; the choice is kept.
+ * - Every haptic is a feedback signature (`src/lib/feedbackSignatures.ts`).
  */
 
 import { router, Redirect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, BackHandler, View } from 'react-native';
 
-import { AnswerResult } from '@/components/AnswerResult';
 import { Button } from '@/components/Button';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { EnergyMeter } from '@/components/EnergyMeter';
-import { EnergyNotice } from '@/components/EnergyNotice';
+import { EnergyChip } from '@/components/EnergyChip';
+import { EnergyEmptyState, EnergyRefillBanner } from '@/components/EnergyStates';
+import { FeedbackSheet } from '@/components/FeedbackSheet';
+import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
+import { ReviewCard } from '@/components/ReviewCard';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
@@ -81,9 +94,10 @@ import { useConnectivity } from '@/hooks/useConnectivity';
 import { useEnergy } from '@/hooks/useEnergy';
 import { ENTER_OFFSET, useEnterMotion } from '@/hooks/useEnterMotion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { announce } from '@/lib/a11y';
-import { answerResultHaptic } from '@/lib/haptics';
+import { announce, announceAfterCurrent } from '@/lib/a11y';
+import { playSignature } from '@/lib/feedbackSignatures';
 import { fillCopy } from '@/i18n/copy';
+import { praiseCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -101,21 +115,39 @@ export default function LessonQuestionScreen(): ReactNode {
   const content = state.content;
   const question = content?.questions[state.currentQuestionIndex];
   const result = state.lastResult;
+  const attemptId = state.attempt?.attemptId ?? null;
+
+  // `DQ-STATE-198` (Polish Pass 01): the first time a returning question comes up in
+  // this attempt, the review card introduces it. Derived from the server's round only.
+  const [reviewIntroFor, setReviewIntroFor] = useState<string | null>(null);
+  const showReviewCard =
+    result === null && state.currentRound > 1 && attemptId !== null && reviewIntroFor !== attemptId;
+  useEffect(() => {
+    if (showReviewCard) playSignature('reviewStart');
+  }, [attemptId, showReviewCard]);
 
   // Focus follows the question, not the render: it moves once per new question, and
-  // not while a result is shown, because `AnswerResult` takes focus then.
+  // not while a result or the review card is shown, because each takes focus then.
   // Keyed by round as well: a missed question asked again is a new item to focus,
   // animate, and announce, even when it is the same question as the one before.
   const itemKey = question === undefined ? null : `question:${question.id}:${state.currentRound}`;
   const promptRef = useRef<View | null>(null);
-  useAccessibilityFocus(promptRef, result !== null ? null : itemKey);
+  useAccessibilityFocus(promptRef, result !== null || showReviewCard ? null : itemKey);
 
-  const questionMotion = useEnterMotion(itemKey, reduceMotion);
-  const panelMotion = useEnterMotion(result === null ? null : `result:${result.questionId}:${result.round}`, reduceMotion);
+  const questionMotion = useEnterMotion(showReviewCard ? null : itemKey, reduceMotion);
 
-  // One announcement and one haptic per result, however often the panel re-mounts.
+  // The energy cost of this answer is the drop in the SERVER's balance across it: the
+  // balance before the result (held while no result is shown) minus the balance the
+  // result carries. A repeat that spent nothing shows no cost.
+  const balanceBefore = useRef<number | null>(null);
+  if (result === null) balanceBefore.current = energy.energy?.balance ?? null;
+  const cost =
+    result !== null && balanceBefore.current !== null && balanceBefore.current > result.energy.balance
+      ? balanceBefore.current - result.energy.balance
+      : null;
+
+  // One announcement and one signature per result, however often the sheet re-mounts.
   const signalledResult = useRef<string | null>(null);
-  const attemptId = state.attempt?.attemptId ?? null;
   useEffect(() => {
     if (result === null) return;
     const resultKey = `${attemptId ?? ''}:${result.questionId}:${result.round}`;
@@ -126,8 +158,12 @@ export default function LessonQuestionScreen(): ReactNode {
         explanation: result.explanation,
       }),
     );
-    answerResultHaptic(result.isCorrect);
-  }, [attemptId, result, t]);
+    playSignature(result.isCorrect ? 'correct' : 'incorrect');
+    // The energy it cost, after the result rather than over it.
+    if (cost !== null) {
+      announceAfterCurrent(fillCopy(t('energy.costA11y'), { n: cost, left: result.energy.balance }));
+    }
+  }, [attemptId, cost, result, t]);
 
   // `DQ-FLOW-012`: confirmation only after meaningful interaction.
   const interacted =
@@ -166,6 +202,7 @@ export default function LessonQuestionScreen(): ReactNode {
   const submitting = state.submission === 'submitting';
   const uncertain = state.submission === 'unknown' || state.submission === 'reconciling';
   const locked = result !== null || submitting || uncertain;
+  const reviewing = state.currentRound > 1;
 
   // The bar fills by questions answered correctly, as the server counts them; a
   // missed question fills its share only when it is answered correctly later.
@@ -177,9 +214,9 @@ export default function LessonQuestionScreen(): ReactNode {
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.sm }}>
-      <IconButton glyph="✕" label={t('scr013.leave')} onPress={requestExit} testID="question-exit" />
+      <IconButton glyph="✕" icon="close" label={t('scr013.leave')} onPress={requestExit} testID="question-exit" />
       <View style={{ flex: 1, rowGap: space.xs }}>
-        <ProgressBar value={total === 0 ? 0 : answered / total} testID="question-progress-bar" />
+        <ProgressBar value={total === 0 ? 0 : answered / total} reviewing={reviewing} testID="question-progress-bar" />
         <AppText
           variant="label"
           tone="secondary"
@@ -190,41 +227,45 @@ export default function LessonQuestionScreen(): ReactNode {
         </AppText>
       </View>
       {energy.energy !== null ? (
-        <EnergyMeter
+        <EnergyChip
           balance={energy.energy.balance}
           max={energy.energy.max}
-          accessibilityLabel={fillCopy(t('energy.a11y'), { n: energy.energy.balance, max: energy.energy.max })}
+          serverNow={energy.energy.serverNow}
+          minutesToNext={energy.minutesToNext}
           testID="question-energy"
         />
       ) : null}
     </View>
   );
 
+  const revealedAnswer =
+    result !== null && !result.isCorrect && result.correctOptionIndex !== null
+      ? question.options[result.correctOptionIndex]
+      : undefined;
+
   let footer: ReactNode;
-  if (result !== null) {
+  if (showReviewCard) {
+    footer = null;
+  } else if (result !== null) {
     footer = (
-      <Animated.View
+      <FeedbackSheet
         testID="question-feedback-panel"
-        style={{
-          opacity: panelMotion,
-          transform: [{ translateY: panelMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }],
-        }}
-      >
-        <AnswerResult
-          testID="question-result"
-          correct={result.isCorrect}
-          heading={result.isCorrect ? t('scr012.correct') : t('scr012.incorrect')}
-          note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
-        />
-        <Button
-          label={t('scr012.continue')}
-          loadingLabel={t('state.005.submitting')}
-          // Continuing from the final answer sends the completion (`DQ-STATE-005`).
-          loading={state.completion === 'submitting' || state.completion === 'reconciling'}
-          onPress={() => void actions.continueAfterFeedback().then(go)}
-          testID="question-continue"
-        />
-      </Animated.View>
+        resultTestID="question-result"
+        continueTestID="question-continue"
+        entranceKey={`${attemptId ?? ''}:${result.questionId}:${result.round}`}
+        correct={result.isCorrect}
+        heading={
+          result.isCorrect ? t(praiseCopyKey(state.currentQuestionIndex, result.round > 1)) : t('scr012.incorrect')
+        }
+        correctAnswer={revealedAnswer === undefined ? undefined : fillCopy(t('feedback.correctAnswer'), { answer: revealedAnswer })}
+        cost={cost === null ? undefined : fillCopy(t('energy.cost'), { n: cost })}
+        note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
+        continueLabel={t('scr012.continue')}
+        continueLoadingLabel={t('state.005.submitting')}
+        // Continuing from the final answer sends the completion (`DQ-STATE-005`).
+        continueLoading={state.completion === 'submitting' || state.completion === 'reconciling'}
+        onContinue={() => void actions.continueAfterFeedback().then(go)}
+      />
     );
   } else if (uncertain) {
     // `DQ-STATE-072`: never a plain resubmit. Only an authoritative check.
@@ -252,7 +293,7 @@ export default function LessonQuestionScreen(): ReactNode {
               ? t('energy.outTitle')
               : t('state.043.noSelection')
         }
-        // Offline or out of energy, the visible reason is the notice on the screen.
+        // Offline or out of energy, the visible reason is the state on the screen.
         showReason={!isOffline && !outOfEnergy}
         testID="question-submit"
       />
@@ -280,53 +321,100 @@ export default function LessonQuestionScreen(): ReactNode {
       accessibilityLabel={question.prompt}
       scrollToEndKey={result === null ? null : `result:${attemptId ?? ''}:${result.questionId}:${result.round}`}
     >
-      {state.resumed ? (
+      {state.resumed && !showReviewCard ? (
         <StatusMessage message={t('state.167.resumed')} tone="info" testID="question-resumed" />
       ) : null}
 
-      <Animated.View
-        style={{
-          opacity: questionMotion,
-          transform: [{ translateX: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }],
-        }}
-      >
-        <View ref={promptRef} accessible accessibilityRole="header" style={{ marginBottom: space.lg }} testID="question-prompt">
-          {state.currentRound > 1 ? (
-            // `DQ-STATE-198`: read before the prompt, as part of it.
-            <AppText variant="label" tone="secondary" style={{ marginBottom: space.xs }} testID="question-reasked">
-              {t('scr011.reasked')}
-            </AppText>
-          ) : null}
-          <AppText variant="h2">{question.prompt}</AppText>
-        </View>
+      {/* `DQ-STATE-196`: zero energy is a designed state, above the question it paused. */}
+      {outOfEnergy && !showReviewCard ? (
+        <EnergyEmptyState
+          minutesToNext={energy.minutesToNext}
+          intervalElapsed={energy.intervalElapsed}
+          action={{ label: t('energy.emptyAction'), onPress: leave, testID: 'question-out-of-energy-path' }}
+          testID="question-out-of-energy"
+        />
+      ) : null}
 
-        <View accessibilityRole="radiogroup" accessibilityLabel={question.prompt}>
-          {question.options.map((option, index) => {
-            const chosen = state.selectedOptionIndex === index;
-            // The option the server revealed as correct after a wrong answer.
-            const revealed =
-              result !== null && !result.isCorrect && !chosen && result.correctOptionIndex === index;
-            const mark =
-              chosen && result !== null ? (result.isCorrect ? 'correct' : 'incorrect') : revealed ? 'correct' : undefined;
-            return (
-              <ChoiceRow
-                key={`${question.id}:${index}`}
-                role="radio"
-                label={option}
-                selected={chosen}
-                locked={locked}
-                result={mark}
-                resultLabel={revealed ? t('a11y.optionCorrect') : undefined}
-                onPress={() => actions.select(index)}
-                testID={`question-option-${index}`}
-              />
-            );
-          })}
-        </View>
-      </Animated.View>
+      {result === null && !outOfEnergy && energy.refilled && !showReviewCard ? (
+        <EnergyRefillBanner testID="question-energy-refilled" />
+      ) : null}
+
+      {showReviewCard ? (
+        <ReviewCard onStart={() => setReviewIntroFor(attemptId)} testID="review-card" />
+      ) : (
+        <Animated.View
+          style={{
+            opacity: questionMotion,
+            transform: [{ translateX: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }],
+          }}
+        >
+          <View
+            ref={promptRef}
+            accessible
+            accessibilityRole="header"
+            // A returning question is read as such, before its prompt (`DQ-STATE-198`).
+            accessibilityLabel={reviewing ? `${t('scr011.reasked')}. ${question.prompt}` : undefined}
+            style={{ marginBottom: space.lg }}
+            testID="question-prompt"
+          >
+            {reviewing ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignSelf: 'flex-start',
+                  alignItems: 'center',
+                  columnGap: space.xs,
+                  paddingHorizontal: space.md,
+                  paddingVertical: space.xs,
+                  marginBottom: space.sm,
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.reviewSurface,
+                  borderWidth: 1,
+                  borderColor: colors.reviewAccent,
+                }}
+                testID="question-reasked"
+              >
+                <Icon name="review" size={16} color={colors.reviewAccent} strokeWidth={3} />
+                <AppText variant="label" style={{ color: colors.reviewAccent }}>
+                  {t('review.tag')}
+                </AppText>
+              </View>
+            ) : null}
+            <AppText variant="h2">{question.prompt}</AppText>
+          </View>
+
+          <View accessibilityRole="radiogroup" accessibilityLabel={question.prompt}>
+            {question.options.map((option, index) => {
+              const chosen = state.selectedOptionIndex === index;
+              // The option the server revealed as correct after a wrong answer.
+              const revealed =
+                result !== null && !result.isCorrect && !chosen && result.correctOptionIndex === index;
+              const mark =
+                chosen && result !== null ? (result.isCorrect ? 'correct' : 'incorrect') : revealed ? 'correct' : undefined;
+              return (
+                <ChoiceRow
+                  key={`${question.id}:${index}`}
+                  role="radio"
+                  size="lesson"
+                  label={option}
+                  selected={chosen}
+                  locked={locked}
+                  result={mark}
+                  resultLabel={revealed ? t('a11y.optionCorrect') : undefined}
+                  onPress={() => {
+                    playSignature('select');
+                    actions.select(index);
+                  }}
+                  testID={`question-option-${index}`}
+                />
+              );
+            })}
+          </View>
+        </Animated.View>
+      )}
 
       {/* The selected option is restated in text, not only by the row's mark. */}
-      {selectedLabel !== null && result === null ? (
+      {selectedLabel !== null && result === null && !showReviewCard ? (
         <AppText variant="caption" tone="secondary" testID="question-selected">
           {fillCopy(t('a11y.selectedAnswer'), { answer: selectedLabel })}
         </AppText>
@@ -344,20 +432,6 @@ export default function LessonQuestionScreen(): ReactNode {
         <StatusMessage message={t('state.071.answerNotRecorded')} tone="info" testID="question-not-recorded" />
       ) : null}
 
-      {outOfEnergy ? (
-        <EnergyNotice
-          kind="out"
-          title={t('energy.outTitle')}
-          body={t('energy.outBody')}
-          nextLine={energy.minutesToNext === null ? null : fillCopy(t('energy.next'), { minutes: energy.minutesToNext })}
-          testID="question-out-of-energy"
-        />
-      ) : null}
-
-      {result === null && !outOfEnergy && energy.refilled ? (
-        <EnergyNotice kind="refilled" message={t('energy.refilled')} testID="question-energy-refilled" />
-      ) : null}
-
       {state.submission === 'failed' && state.submissionError !== null && !refusedForEnergy ? (
         <StatusMessage
           message={t(lessonCopyKeyForErrorCode(state.submissionError.code, 'answer'))}
@@ -372,7 +446,7 @@ export default function LessonQuestionScreen(): ReactNode {
           style={{
             marginTop: space.lg,
             padding: space.lg,
-            borderRadius: radius.md,
+            borderRadius: radius.lg,
             borderWidth: 1,
             borderColor: colors.borderDivider,
             backgroundColor: colors.surfaceRaised,
