@@ -42,10 +42,32 @@ const TICK_MS = 15_000;
 /** `DQ-DEC-015`: the server refills 1 unit per 30 minutes; used only to draw the ring. */
 const REFILL_INTERVAL_MS = 30 * 60_000;
 
+/** How many reply snapshots have been seeded, per account; see `readEnergy`. */
+const seeds = new Map<string, number>();
+
 /** Put a server-returned snapshot in the cache. */
 export function seedEnergy(queryClient: QueryClient, userId: string, snapshot: EnergySnapshot): void {
+  seeds.set(userId, (seeds.get(userId) ?? 0) + 1);
   const entry: EnergyEntry = { snapshot, receivedAt: Date.now() };
   queryClient.setQueryData(queryKeys.energy(userId), entry);
+}
+
+/**
+ * The query's read. A READ IN FLIGHT NEVER REPLACES A NEWER REPLY: when a write's reply
+ * was seeded while this read was outstanding, the read may have run on the server
+ * before that write, and react-query would otherwise store it over the reply — the
+ * chip would count back up past the energy just spent and, from 0, report energy back
+ * (`DQ-STATE-197`) that never came. The seeded reply is at least as new as the write,
+ * so it is kept; the due-time re-read still picks up any later refill.
+ */
+export async function readEnergy(queryClient: QueryClient, userId: string): Promise<EnergyEntry> {
+  const seedsBefore = seeds.get(userId) ?? 0;
+  const result = await getEnergy();
+  // Thrown, so a failed refetch keeps the last server value on screen.
+  if (!result.ok) throw new EnergyReadError(result.error.code);
+  const cached = queryClient.getQueryData<EnergyEntry>(queryKeys.energy(userId));
+  if (cached !== undefined && (seeds.get(userId) ?? 0) !== seedsBefore) return cached;
+  return { snapshot: result.data, receivedAt: Date.now() };
 }
 
 /** Milliseconds until the next unit by the server's clock; null at the maximum. */
@@ -81,12 +103,7 @@ export function useEnergy(userId: string | null): EnergyState {
     queryKey: queryKeys.energy(userId ?? ''),
     enabled: userId !== null,
     refetchOnMount: 'always',
-    queryFn: async (): Promise<EnergyEntry> => {
-      const result = await getEnergy();
-      // Thrown, so a failed refetch keeps the last server value on screen.
-      if (!result.ok) throw new EnergyReadError(result.error.code);
-      return { snapshot: result.data, receivedAt: Date.now() };
-    },
+    queryFn: () => readEnergy(queryClient, userId ?? ''),
   });
 
   // Foreground return re-reads, as the path does. Nothing polls in the background.
