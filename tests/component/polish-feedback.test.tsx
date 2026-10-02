@@ -223,6 +223,24 @@ describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
     expect(screen.queryByText(/Correct answer:/)).toBeNull();
     expect(screen.getByTestId('icon-check', { includeHiddenElements: true })).toBeTruthy();
   });
+
+  // Carried over from the retired `AnswerResult` (DQ-STATE-191, DQ-FLOW-011, DQ-DEC-010).
+  it.each([true, false])(
+    'correct=%s: focus moves to the heading, the icon is hidden, and the sheet announces nothing itself',
+    async (correct) => {
+      const focusEvents = AccessibilityInfo.sendAccessibilityEvent as jest.Mock;
+      focusEvents.mockClear();
+      announced.mockClear();
+      await render(sheet(correct));
+      // The question screen announces each result once; a re-mount of the sheet when
+      // large text moves the footer inline must not announce it again.
+      expect(announced).not.toHaveBeenCalled();
+      expect(focusEvents).toHaveBeenCalledWith(expect.anything(), 'focus');
+      expect(screen.getByRole('header')).toBeTruthy();
+      const icon = screen.getByTestId(correct ? 'icon-check' : 'icon-cross', { includeHiddenElements: true });
+      expect(icon.props.accessibilityElementsHidden).toBe(true);
+    },
+  );
 });
 
 describe('approved copy (COPY_DECK v1.1, DQ-DEC-018 D8), verbatim', () => {

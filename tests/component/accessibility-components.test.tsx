@@ -17,7 +17,6 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useRef } from 'react';
 
-import { AnswerResult } from '@/components/AnswerResult';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { StatusMessage } from '@/components/StatusMessage';
@@ -239,23 +238,6 @@ describe('ConfirmDialog (DQ-SCR-013, DQ-STATE-176, DQ-STATE-188)', () => {
     await fireEvent.press(screen.getByTestId('dialog-cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
-  });
-});
-
-describe('AnswerResult (DQ-STATE-155, DQ-STATE-156, DQ-STATE-191)', () => {
-  it.each([
-    [true, '✓', 'That’s right!'],
-    [false, '✗', 'That’s not the right answer.'],
-  ])('correct=%s: focused, and carried by heading and glyph as well as colour', async (correct, glyph, heading) => {
-    await renderUi(<AnswerResult correct={correct} heading={heading} explanation="Because." />);
-    // Step 7: the question screen announces each result once; this component must not,
-    // because a re-mount of the fixed footer would announce it again (DQ-DEC-010).
-    expect(announced).not.toHaveBeenCalled();
-    expect(focusEvents).toHaveBeenCalledWith(expect.anything(), 'focus');
-    expect(screen.getByText(heading)).toBeTruthy();
-    expect(screen.queryByText(glyph)).toBeNull();
-    expect(screen.getByText(glyph, { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
-    expect(screen.getByRole('header')).toBeTruthy();
   });
 });
 
