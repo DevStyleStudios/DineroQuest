@@ -23,6 +23,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-017` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` (work on `slice-01/dq-dec-015-energy`, fast-forwarded) | After the Product Owner approved the `DQ-DEC-015` record "as written" and asked for E2E first: run the E2E matrix at `103872b` for `DQ-AI-016`; then implement energy as one controlled batch — migration, pgTAP, client, E2E, and every document the record lists, including the `02` and `05` status fields for `DQ-CAP-026`/`027`/`030` under the owner's authority. Explicitly not authorized: device results; any other ledger status; paid or ad refill; merge to `main`. | Completed within scope. Energy implemented end to end; `DQ-SCR-015` retired; state IDs renumbered 195–199 (collision with 194). Three test-harness defects found by the runs and fixed (tour 14, tour 07, runner dump retry). | `8d7689a`, `45b6e07`, `d2f2c33`, `4ef41e9`, `6311ce3`, `59f0890`, `966ae9c`, and this record, all with `Assisted-by: Claude Code`. `supabase test db` **212/212**; `jest` **397/397**; `bundle:check` pass; E2E at `59f0890` 50/50 flow runs, tours completed at `966ae9c` — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-017.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-018` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Prepare real-device QA of `9b1b79e` (steps only), then — after the owner's QA ratings — Interaction & Visual Polish Pass 01 analysis only: gap analysis, proposed system, acceptance criteria, owner decisions. Explicitly not authorized: any implementation change; the next vertical-slice feature. | Completed within scope: `POLISH_PASS_01_PROPOSAL.md`; `DQ-DEC-016` and `DQ-DEC-017` recorded; baseline preserved as `backup/pre-polish-01-9b1b79e` and tag `pre-polish-01-9b1b79e`. The owner's Google Drive `Inspiration` folder could not be read (connector authentication failure); D11 asks for it another way. No code changed. | Documentation only; no test run needed. Owner QA ratings recorded as given; no device result is claimed by Claude Code. |
 | `DQ-AI-019` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Record the owner's Polish Pass 01 decisions D1–D12; prepare the D2 token/motion checkpoint with contrast evidence and the D8 bilingual copy checkpoint. Explicitly not authorized: the main polish implementation before both checkpoints are signed off. | Completed within scope: `DQ-DEC-018`; `11_TEST_STRATEGY.md` section 11.2 (A/B/C standard); `inspiration/` created and Git-ignored (empty — the owner adds the media); `POLISH_PASS_01_CHECKPOINTS.md`. Dependencies not yet installed (first implementation step). | Documentation only. Contrast computed with the WCAG 2.2 formula of `contrast.test.ts`: all 22 pairs pass in light and dark. |
+| `DQ-AI-020` | 2026-10-01 – 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner signed off the D2 and D8 checkpoints: implement Polish Pass 01 steps 1–6 — design-system docs and copy deck; `react-native-svg` and `react-native-reanimated` with `npx expo install`; semantic tokens; the central feedback module; shared components; energy, answer-feedback, review, and zero-energy polish. Explicitly not authorized: server, database, route, or flow changes without first reporting a blocker; copying Duolingo assets; committing reference media; representing placeholders as final art; device results. | Completed within scope. Surfaced and resolved by the owner: Reanimated removed after install (accepted); the documents-only commit that did not build alone was squashed into the implementation before the first push. Open verification items are listed below; they are not implementation blockers. No server, database, or route change. Gates B and C are the owner's. | `a350afe`, `4cf0f0c`, `894216e`, `9d0c2c0`, and this record, all with `Assisted-by: Claude Code` (rewritten from unpushed `b6d23e6`–`6f439a7` with identical trees; mapping below). `supabase test db` **212/212** (no reset); `npm run check` pass, `jest` **470/470** in 26 suites; `bundle:check` pass. E2E at `f3e0c5b` (= `894216e`), with the two conditions that lost flows to a tooling timeout rerun at `6f439a7` (= `9d0c2c0`): every condition passed every flow, tour 18/18 in all six — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-020.md`. Emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -1110,3 +1111,84 @@ notice, and the review marker; whether the minutes are announced only once; a cl
 to keep the owner's accounts); bilingual review of the new copy (`OA-004`). The energy symbol is a placeholder
 (`OA-008`). **Ledger:** `DQ-CAP-026` and `027` moved from `BLOCKED` to `SPECIFIED`, and `030`'s rule was
 restated, under the owner's explicit authority; no other status changed. Device QA Part 8 is the owner's.
+
+### `DQ-AI-020` — Interaction & Visual Polish Pass 01 implemented (`DQ-DEC-018`)
+
+**Authority.** The owner approved D2 (tokens, depth, motion, haptics — "Energy-spend haptic should fire only
+when Energy is actually deducted, and remain temporally distinct from the answer-result haptic") and D8 with
+copy edits, then authorized steps 1–6. Baseline preserved: `9b1b79e` (`backup/pre-polish-01-9b1b79e`, tag
+`pre-polish-01-9b1b79e`).
+
+**Implemented.**
+
+| Area | Change |
+| --- | --- |
+| Documents (`a350afe`) | `09` v0.7: semantic colour roles with a contrast table (§2.1.1), depth (§2.3), motion (§5.1), haptic signatures (§5.2), placeholder rule (§6). Copy Deck v1.1 with the D8 strings as approved. `DECISION_LOG` checkpoint sign-off. |
+| Dependencies (`a350afe`) | `react-native-svg` 15.15.4 by `npx expo install`. `react-native-reanimated` was installed the same way and then removed — see below. |
+| Tokens | Success, error, energy (normal, low, empty), review, and control-edge roles in light and dark; `depth`, `lessonSize`, `motion`; `LOW_ENERGY_THRESHOLD = 5` (D4). 24 new contrast pairs in `contrast.test.ts`. |
+| Feedback module | `src/lib/feedbackSignatures.ts`: one table from event to haptic; incorrect is Error (D5); energy spent is a light impact 250 ms after the result haptic and only when the server balance actually fell; keyed dedupe so two mounted chips play once. |
+| Shared components | `Button` (depth edge; flat when disabled; error variant), `ChoiceRow` lesson size (filled result surfaces, 3 pt border, disc, one nudge on a wrong answer), `ProgressBar` (16 pt, review tint), `IconButton` icons; new `Icon`, `FeedbackMark` (geometric placeholder, D9), `EnergyChip`, `EnergyInfoSheet` (D7), `EnergyStates`, `FeedbackSheet`, `ReviewCard`. `EnergyMeter` and `EnergyNotice` removed. |
+| Screens | Path, lesson start, question, completion: energy chip with count and floating delta; low state in words; tinted feedback sheet with the correct answer and the energy cost; rotating praise; a review card before returning questions and a Review tag on them; zero-energy state with a refill ring; energy-back banner; completion mark. Built so that no control waits for an animation to become usable, and so that under Reduce Motion nothing moves (implemented and unit-tested for the chip; not judged on a device). |
+| Asset Registry | `DQ-ASSET-002`/`003` keep their state (`REQUIRED – NOT YET CREATED`) with a note that a placeholder vector is in use; `DQ-ASSET-006` (energy bolt), `007` (feedback mark), `008` (close and review icons) added as `PERMITTED – DEVELOPMENT ONLY`, `NOT PRODUCTION READY`; `OA-008` stays open. |
+| Device QA | `DEVICE_QA_CHECKLIST.md` Part 9 (Polish Pass 01): 14 steps for gate B, with the emulator column filled only from what the runs asserted, and the gate C ratings table, empty for the owner. |
+| E2E | Flows 04, 05, 08c, 10 and tour 15–18 for the review card and praise; fixes found by the runs: option disc radius (`4cf0f0c`), sign-in arrival and capture retry (`894216e`), `clearState` timeout retry (`9d0c2c0`). |
+
+**Surfaced, not silently decided.**
+
+1. **Reanimated installed, then removed — accepted by the owner.** D3 authorized installing it; it was not required. With it, the existing jest suites needed a
+   mock, and several existing assertions observe core `Animated` (for example the timing-duration bound in
+   `step7-parity.test.tsx`). Every approved motion in `09` §5.1 is a short timing or spring that core `Animated`
+   runs on the native driver, so the polish uses core `Animated` and the package was removed to keep every
+   existing assertion unchanged. `react-native-worklets` remains as an Expo dependency. If the owner wants
+   Reanimated for later work, it can be added back with `npx expo install`. The owner accepted the removal: with
+   the approved motion system implemented in core `Animated` and existing assertions intact, the smaller
+   dependency surface is kept.
+2. **A documents commit that did not build alone — squashed.** `b6d23e6` removed `EnergyMeter.tsx` and
+   `EnergyNotice.tsx` and carried the E2E flow edits while three screens still imported the two components until
+   `f76ec85`. At the owner's direction, before the first push, `b6d23e6` was squashed into `f76ec85` and the later
+   unpushed commits were rebuilt on it with `git commit-tree` from their own tree objects, so every rewritten
+   commit has exactly its original tree. Pushed history (`685512c` and earlier) was not touched. A local
+   backup ref, `backup/pre-squash-polish-01-463ac15`, keeps the original commits and is not pushed. The E2E
+   reports keep the commit hashes their runs recorded; the mapping is:
+
+   | Original (unpushed) | Rewritten (pushed) | Tree |
+   | --- | --- | --- |
+   | `b6d23e6` + `f76ec85` | `a350afe` | `78b0a1b` — identical to `f76ec85` |
+   | `be55c42` | `4cf0f0c` | `d2a2f82` — identical |
+   | `f3e0c5b` | `894216e` | `b6f949f` — identical; E2E run 1 |
+   | `6f439a7` | `9d0c2c0` | `6c2f913` — identical; E2E run 2 |
+   | `463ac15` | replaced by this record's commit | documents only |
+3. **The colour census does not sample the `DQ-DEC-018` colours.** It still samples the `DQ-DEC-009/014`
+   tokens; the new roles are covered by `contrast.test.ts`, not by rendered-pixel checks.
+
+**Verification.**
+
+| Check | Result |
+| --- | --- |
+| `supabase test db` (no reset) | **212/212** in 6 files — unchanged, as no server code changed |
+| Server, database, routes | `git diff 9b1b79e HEAD -- supabase` is empty; no file added or removed under `app/` (four existing screens edited) |
+| `npm run check` | pass: `tsc`, `eslint`, `jest` **470/470** in 26 suites (`polish-feedback.test.tsx` 25 new) |
+| `npm run bundle:check` | pass |
+| E2E run `2026-10-02_02-37-36` at `f3e0c5b` (= `894216e`), clean tree | 45 flow runs passed; tour **18/18 in all six conditions**; five flow runs failed before the app opened (`clearState` "Connection timed out: connect", and one cascade) |
+| E2E run `2026-10-02_04-28-46` at `6f439a7` (= `9d0c2c0`), clean tree | baseline Spanish **11/11**, reduced motion **7/7**, tour 18/18 each, every cross-check passing, no retry needed |
+| Accessibility hierarchy checks, both runs | No target under 48 dp, unlabelled control, English in Spanish mode, or clipping suspect; incorrect, correct, re-asked, and complete screens each carry text and a glyph |
+| Cleanup | Every run: scratch accounts deleted, other accounts 3 → 3, device settings restored |
+
+Every E2E result is **emulator-verified, not physical-device-verified**. **Not verified, and not claimed:**
+anything on the iPhone; whether any haptic is felt, or the energy-spend tap is distinct from the result
+haptic; how any motion looks or feels; VoiceOver or TalkBack on the chip, sheet, review card, and zero state,
+including whether each announcement plays once; the gate C ratings, which only the owner can give; a visual
+comparison with the reference library — `inspiration/` is still empty on this machine; bilingual review of the
+new copy (`OA-004`). All new marks and icons are placeholders (`OA-008` open). **Ledger:** no status in
+`05_FEATURE_LEDGER.md` changed. Device QA Part 9 and the experiential ratings are the owner's.
+
+**Open verification items (owner, 2026-10-02) — not implementation blockers.**
+
+| Item | Owner of the next step | Where |
+| --- | --- | --- |
+| Gate B: real iPhone QA | Owner | `DEVICE_QA_CHECKLIST.md` Part 9, steps 9.1–9.14 |
+| Gate C: experiential ratings against the ≥ 8 targets | Owner | Part 9, gate C table |
+| VoiceOver on the energy chip, feedback sheet, review card, and zero state | Owner (human) | Part 9, step 9.12 |
+| Comparison with the local `inspiration/` reference set, once populated | Owner adds the media; then a review | `inspiration/` (Git-ignored) |
+| Pixel-level automated coverage of the `DQ-DEC-018` colour roles | Future runner work, if the owner authorizes it | `scripts/e2e/android.mjs` colour census |
+| Final production artwork and energy symbol | Owner | `OWNER_ACTIONS.md` `OA-008` |

@@ -202,6 +202,50 @@ docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.lear
 | 8.6 | **(human)** VoiceOver on during 8.2–8.4. | The notice is read once; the minutes are not announced again every minute; "Ya tienes energía" is read when it appears. | | n/a (human) |
 | 8.7 | **(human)** Judge the whole. | Running out reads as information, not punishment; nothing urges you to come back or to pay. Note anything that feels like pressure. | | n/a (human) |
 
+### Part 9 — Polish Pass 01 (`DQ-DEC-018`, 30 minutes, iPhone)
+
+Gates B (real device) and C (experiential) of `11_TEST_STRATEGY.md` section 11.2. Use a new account C
+(`qa-ios-polish@example.test`, Spanish) so energy starts at 25. Settings › Sounds & Haptics › **System
+Haptics on** unless a step says otherwise. Two setup commands, run on the PC in a second terminal:
+
+```text
+P1 (energy 6, so the next answer crosses into low):
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 6, now() from auth.users where email = 'qa-ios-polish@example.test' on conflict (user_id) do update set balance = 6, computed_at = excluded.computed_at"
+
+P2 (energy 0, next unit in about 2 minutes):
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 0, now() - interval '28 minutes' from auth.users where email = 'qa-ios-polish@example.test' on conflict (user_id) do update set balance = 0, computed_at = excluded.computed_at"
+```
+
+| # | Do this | Expected (state) | iPhone | Android emulator (automated) |
+| --- | --- | --- | --- | --- |
+| 9.1 | Register account C; look at the path and the lesson start. | An amber energy chip with the symbol and **25** in bold, easy to find at a glance (`DQ-STATE-195`). | | pass — flows 05, 11 (chip present), `DQ-AI-020` run; legibility not judged |
+| 9.2 | Tap the chip. | "Cómo funciona la energía": your balance and four short rules; **Entendido** closes it. | | not automated |
+| 9.3 | Start the lesson; tap an option, then another. | A light tap on each selection; the row presses down into its edge and stays raised-looking when selected. | | not automated (haptics, feel) |
+| 9.4 | Choose a **wrong** answer and tap **Revisar respuesta**. | A strong error vibration; a red sheet rises with a ✕ disc, "No es la respuesta correcta…", "Respuesta correcta: …", "−2 energía", and a red **Continuar**; the chosen option shakes once and turns red, the right one green with ✓; the chip counts 25 → 23 with "−2" rising into it, and a second, lighter tap a quarter-second after the first. | | pass — flow 05 (heading, explanation, locked options); the correct-answer line and "−2 energía" appear in screenshot 05-1 but are not asserted; motion and haptics not judged |
+| 9.5 | Continue; answer the next two **correctly**. | A green sheet each time with a ✓ disc and a different praise line ("¡Exacto!", "¡Muy bien!"); the chip drops by 1 each time; the progress bar fills. | | pass — flow 10 (any approved praise line) |
+| 9.6 | Continue after the third question. | "Hora de repasar" card in blue, then the missed question with a blue **Repaso** tag; the progress bar shows a blue review segment. Nothing looks like a repeat or a glitch. | | pass — flow 10 and tour 15–16 (card, title, tag); the blue progress segment is not asserted |
+| 9.7 | Answer it correctly, then **Continuar**. | "¡Ahora sí!", then "¡Lección completada!" with the round mark scaling in and a success vibration. | | pass — flow 10 (completion); feel not judged |
+| 9.8 | Run P1; open the lesson again and answer once. | The chip turns orange with **Poca energía** when it reaches 5 or less; a warning vibration once; VoiceOver (if on) says "Te queda poca energía…" once. | | not automated (crossing) |
+| 9.9 | Run P2; pull to refresh the path; open the lesson. | The path and the lesson show "Tu energía se está recargando" with the ring nearly full and "Siguiente energía en 2 min" — a calm, intentional state, not an error. | | pass — flow 11 (path and lesson, minutes caption); the ring is not asserted |
+| 9.10 | Wait on the lesson start (about 2 minutes). | The ring completes; the chip shows **1**; a green "¡Tu energía volvió!…" banner and a success vibration; **Comenzar lección** works. | | pass — flow 11 (banner text, start enabled) |
+| 9.11 | Settings › Accessibility › Motion › **Reduce Motion** on; repeat 9.4–9.6. | Nothing slides, shakes, pops, or counts; the same information appears at once; haptics still play. | | pass — reduced-motion condition (animation scales 0): 7/7 flows, tour 18/18; that nothing moves is not judged |
+| 9.12 | **(human)** VoiceOver on: 9.4, 9.6, 9.9. | The result and explanation, then "Usaste 2 de energía. Te quedan 23." — each once, the second not cutting off the first; the review card read once; the zero state's title and body once, the minutes in full words, not re-read every minute. | | n/a (human) |
+| 9.13 | English (account B or a new English account): 9.4–9.7. | "Correct answer: …", "−2 Energy", "Time to review", "Review", "Got it this time!" — nothing truncated. | | pass — baseline English: 11/11 flows, tour 18/18 |
+| 9.14 | Dark appearance and the largest text size: 9.4, 9.6, 9.9. | Every state still distinct; nothing clipped; **Continuar** reachable. | | pass — dark, largest text, dark + largest: 7/7 flows and tour 18/18 each; no clipping suspect |
+
+**Experiential QA (gate C) — the owner's ratings, in the owner's words.** Targets from `DQ-DEC-017`.
+
+| Dimension | Before (`9b1b79e`) | Target | After (this build) | Notes |
+| --- | --- | --- | --- | --- |
+| Energy visibility and readability | 3/10 | ≥ 8 | | |
+| Immediacy and clarity of losing energy | 3/10 | ≥ 8 | | |
+| Wrong-answer feedback | 7/10 | ≥ 8 | | |
+| Transition to a re-queued question | 5/10 | ≥ 8 | | |
+| Zero-energy experience | 6/10 | ≥ 8 | | |
+| Countdown freshness | PASS | PASS | | |
+| Background → foreground refresh | PASS | PASS | | |
+| Overall: still "prototype-y"? | "strongly prototype-like" | no | | |
+
 ## 5. Timing
 
 | Part | iPhone | Emulator |
@@ -216,7 +260,8 @@ docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.lear
 | 6 — colours (`DQ-DEC-009`) | 5 min | automated |
 | 7 — Step 7 parity (`DQ-DEC-012`) | 10 min | automated in part |
 | 8 — energy (`DQ-DEC-015`) | 15 min | automated in part |
-| **Total** | **about 2 h 25 min** | **about 1 h 15 min** |
+| 9 — Polish Pass 01 (`DQ-DEC-018`) | 30 min | automated in part |
+| **Total** | **about 2 h 55 min** | **about 1 h 20 min** |
 
 ## 6. After the run
 
