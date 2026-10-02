@@ -216,7 +216,8 @@ const styles = StyleSheet.create({
   },
   markColumn: { width: space.xxl },
   lessonMarkColumn: { width: space.xxxl - space.xs },
-  disc: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  // An exact half-size radius: Android drew radius.pill (999) on this small view as a square.
+  disc: { width: 32, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   textColumn: { flex: 1 },
   detail: { marginTop: space.xs },
 });
