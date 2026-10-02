@@ -278,10 +278,40 @@ function runMaestro(flowFile, env, outputDir) {
   // take the next one down with it (Expo Go needs Metro to open the project).
   spawnSync(ADB, ['shell', 'cmd', 'connectivity', 'airplane-mode', 'disable']);
   const first = runMaestroOnce(flowFile, env, outputDir);
-  if (first.passed || !INFRASTRUCTURE_FAILURE.test(first.log)) return strip(first);
+  if (first.passed || !(INFRASTRUCTURE_FAILURE.test(first.log) || clearStateTimedOut(outputDir))) return strip(first);
   spawnSync(ADB, ['wait-for-device']);
   const second = runMaestroOnce(flowFile, env, join(outputDir, 'retry'));
   return { ...strip(second), retriedAfterInfrastructureError: true };
+}
+
+/**
+ * Maestro's driver connection can time out on `clearState`, the first step of every
+ * fresh launch, before the app is opened. Maestro reports that only in the run's
+ * `commands.json` ("Connection timed out: connect"), not on the console, so it is read
+ * from there. Nothing in the app has run at that point, so repeating the flow is safe.
+ */
+function clearStateTimedOut(outputDir) {
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name === 'commands.json') files.push(path);
+    }
+  };
+  walk(outputDir);
+  return files.some((file) => {
+    try {
+      return JSON.parse(readFileSync(file, 'utf8')).some(
+        (step) =>
+          step.command?.clearStateCommand !== undefined &&
+          step.metadata?.status === 'FAILED' &&
+          /Connection timed out/.test(step.metadata?.error?.message ?? ''),
+      );
+    } catch {
+      return false;
+    }
+  });
 }
 
 function strip(result) {
