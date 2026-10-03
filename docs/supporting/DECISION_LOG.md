@@ -2,6 +2,41 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-020 — Explanation disclosure, post-QA commits, QA build, Polish Pass 02 authorized
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-020` |
+| Date | 2026-10-02 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `POLISH_PASS_02_PROPOSAL.md` section E; `03_USER_FLOWS.md` `DQ-FLOW-011`; `05_FEATURE_LEDGER.md` `DQ-CAP-018`; `10_DESIGN_HANDOFF.md` `DQ-SCR-012`; `11_TEST_STRATEGY.md` sections 3 and 11.2 |
+| 1. Explanation behaviour | Progressive disclosure. The learner must have access to the explanation; it need not be visible by default. Correct: concise result or praise, an optional accessible details control, the explanation only after activation. Incorrect: a concise incorrect state, the correct answer shown at once, the same details control, the explanation only after activation. **The hidden explanation is not announced automatically** when an answer is submitted; screen-reader and sighted users get equivalent disclosure. The control has a clear accessible label, exposes expanded/collapsed state, reveals the explanation, and makes it available in a logical reading order. The explanation content is kept. `DQ-FLOW-011`, `DQ-CAP-018` criteria, and `10` `DQ-SCR-012` are amended accordingly (criteria text only; no status change). This replaces the proposal's E1 recommendation to keep announcing the explanation. |
+| 2. Post-QA commits | `cb15a3e`, `badf9f8`, `58c2707` are kept. The uncommitted state found on top of them is preserved first, then the files are restored, the four accessibility assertions retired with `AnswerResult` are restored against the component that owns the behaviour, and the suites are run before anything new is pushed. No force push without reporting first. **Gate B stays attributed to the effective `80f8da4` code exercised on the iPhone**; the post-QA fixes are not device-verified until a targeted recheck. |
+| 3. QA build identifier | "Expo Go development session via Metro; no EAS build", effective baseline `80f8da4`. The Expo Go version was not captured and is recorded as not stated. |
+| 4. Polish Pass 02 | Authorized after repository reconciliation, in the direction of the proposal: stable top HUD, corrected modal/scrim, progressive-disclosure explanations, simplified feedback sheet, no visible floating energy cost and no cost line in the sheet (accessible energy feedback kept), two notice weights, a review presentation without the ordinary counter, less prose, stronger hierarchy and composition, copy tightening. Client-side unless a genuine server or database need is found and reported. Learner-facing copy goes through a checkpoint before implementation. Account management is not part of this pass. |
+| Gates | A: PASS for the `80f8da4` verification baseline. B: PASS for the recorded iPhone scope at effective `80f8da4`. C: NOT PASSED. |
+| Registration anomaly | Recorded as observed: `Hectortest@test.test` is not in local account state or logs, so "already existed" is not supported; the local Supabase restart shortly before is a plausible, unproven explanation for the uncertain outcome; no registration defect is established; no registration change. |
+| Alternatives considered | Keep announcing the explanation (proposal E1); revert the post-QA commits. |
+| Documents changed | This log; `DEVICE_QA_CHECKLIST.md`; `POLISH_PASS_02_PROPOSAL.md`; `POLISH_PASS_02_CHECKPOINTS.md`; `AI_EXECUTION_LOG.md` (`DQ-AI-021`); `03` `DQ-FLOW-011`, `05` `DQ-CAP-018` criteria 2 and 5, `10` `DQ-SCR-012` (amended ahead of the Polish Pass 02 code, which still shows the explanation in the body until that pass lands). |
+| Approval record | Hector Davila, explicit decisions in the owner's directive of 2026-10-02 ("Repository reconciliation + Polish Pass 02 Authorization"). |
+
+## DQ-DEC-019 — Owner directions from the Polish Pass 01 iPhone QA
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-019` |
+| Date | 2026-10-02 |
+| Status | APPROVED — direction only. The canonical-document amendments it needs (`03` `DQ-FLOW-011`, `05` `DQ-CAP-018` criteria wording, `10` `DQ-SCR-012`, `COPY_DECK.md`) are proposed in `POLISH_PASS_02_PROPOSAL.md` sections A.3 and E (E1) and are not made until the owner approves their wording. No implementation is authorized by this entry. |
+| Decision owner | Hector Davila — Product Owner |
+| Basis | Owner real-device QA of `80f8da4`, `DEVICE_QA_CHECKLIST.md` Part 9 (gate B PASS within its recorded scope; gate C NOT PASSED: 7, 7, 6, 6, 8 against ≥ 8; "Still prototype-y, but materially more polished than before.") |
+| Directions | (1) **No separate visible energy cost.** After an answer, no floating or textual "−2 energía" / "−2 Energy"; the balance changing in the persistent chip is enough, and the link between a mistake and the energy it costs must still be understandable. Changes the `DQ-DEC-018` D8 energy-cost string and the chip's floating delta. (2) **Concise feedback, progressive disclosure.** After a wrong answer: say clearly it is wrong and show the correct answer at once; after a right answer: short positive feedback. In both, the explanation is not shown by default but behind a clear details control; the explanation content is kept. Changes `DQ-DEC-018` D6's placement of the explanation in the body. (3) **Review has its own presentation.** The ordinary "Pregunta n de N" counter is not shown while missed questions return. (4) **Stable energy HUD.** The chip stays anchored in the top-right region and does not move between adjacent lesson states. (5) **Copy style.** Learner-facing copy uses no em dashes and no verbose or AI-sounding phrasing; it is concise and intentional, written for a consumer learning product. (6) **Completion standard kept.** The ≥ 8/10 targets for the five dimensions stand; Polish Pass 01 is not experientially complete. |
+| Not decided here | Account management is recorded as a product gap, separate from Polish Pass 01, with no scope change (`POLISH_PASS_02_PROPOSAL.md` section F). The `Hectortest@test.test` registration message is an observation, not a defect (`DEVICE_QA_CHECKLIST.md`, informal observations). |
+| Alternatives considered | Keep the energy cost line and the explanation in the body (`DQ-DEC-018` D6, D8). |
+| Rationale | Owner QA: the feedback surface carries too much text, and the cost line duplicates what the chip already shows. Interaction benchmark `DQ-DEC-012`. |
+| Documents changed | This log; `DEVICE_QA_CHECKLIST.md` Part 9; `POLISH_PASS_02_PROPOSAL.md` (proposal); `AI_EXECUTION_LOG.md` (`DQ-AI-021`). |
+| Approval record | Hector Davila, explicit directions in the owner's directive of 2026-10-02 ("iPhone QA Reconciliation & Polish Pass 02 Planning"). |
+
 ## DQ-DEC-018 — Polish Pass 01 owner decisions D1–D12
 
 | Field | Record |

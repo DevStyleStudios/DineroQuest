@@ -1,6 +1,6 @@
 # Device QA Checklist
 
-**Status:** iPhone — NOT EXECUTED; no iPhone result is recorded. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run. Re-run at `53cc818`/`7c10686` after the Step 7 lesson-flow changes (`DQ-AI-015`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-015.md`): every automated step passed, and Part 7 is filled from those runs. **`DQ-DEC-015` (energy, `DQ-AI-017`) rewrote steps 1.11 and 1.17–1.23 and 4.4–4.5, and added Part 8**; their emulator column is filled from the `DQ-AI-017` runs (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-017.md`).
+**Status:** iPhone — **Part 9 (Polish Pass 01) run by the owner on 2026-10-02 against `80f8da4`** and recorded below as the owner reported it (`DQ-AI-021`; Part 9 evidence record after the step table). Parts 0–8 have no iPhone result recorded in this file; the owner's 2026-10-01 ratings of `9b1b79e` are recorded in `DQ-DEC-017`, not here. Android emulator (automated) — run `2026-09-30_10-59-12` at `0c72b71` recorded in its column, development evidence only (`DQ-AI-013`; full results in `E2E_ANDROID_EMULATOR_REPORT.md`). Re-run at `249b685` after the `DQ-DEC-009` colours and the 015 change (`DQ-AI-014`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-014.md`): every automated step passed again, and Part 6 is filled from that run. Re-run at `53cc818`/`7c10686` after the Step 7 lesson-flow changes (`DQ-AI-015`; `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-015.md`): every automated step passed, and Part 7 is filled from those runs. **`DQ-DEC-015` (energy, `DQ-AI-017`) rewrote steps 1.11 and 1.17–1.23 and 4.4–4.5, and added Part 8**; their emulator column is filled from the `DQ-AI-017` runs (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-017.md`).
 **Scope:** Controlled Slice 01 only (`CLAUDE_CODE_VERTICAL_SLICE_HANDOFF.md` section 7, "Device/simulator evidence").
 **Prepared by:** Claude Code, `DQ-AI-012` (Slice 01 Step 6). Claude Code wrote the script; it cannot run it or record a result (`11_TEST_STRATEGY.md` section 3.2 rule 6).
 
@@ -218,33 +218,59 @@ docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.lear
 
 | # | Do this | Expected (state) | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 9.1 | Register account C; look at the path and the lesson start. | An amber energy chip with the symbol and **25** in bold, easy to find at a glance (`DQ-STATE-195`). | | pass — flows 05, 11 (chip present), `DQ-AI-020` run; legibility not judged |
-| 9.2 | Tap the chip. | "Cómo funciona la energía": your balance and four short rules; **Entendido** closes it. | | not automated |
-| 9.3 | Start the lesson; tap an option, then another. | A light tap on each selection; the row presses down into its edge and stays raised-looking when selected. | | not automated (haptics, feel) |
-| 9.4 | Choose a **wrong** answer and tap **Revisar respuesta**. | A strong error vibration; a red sheet rises with a ✕ disc, "No es la respuesta correcta…", "Respuesta correcta: …", "−2 energía", and a red **Continuar**; the chosen option shakes once and turns red, the right one green with ✓; the chip counts 25 → 23 with "−2" rising into it, and a second, lighter tap a quarter-second after the first. | | pass — flow 05 (heading, explanation, locked options); the correct-answer line and "−2 energía" appear in screenshot 05-1 but are not asserted; motion and haptics not judged |
-| 9.5 | Continue; answer the next two **correctly**. | A green sheet each time with a ✓ disc and a different praise line ("¡Exacto!", "¡Muy bien!"); the chip drops by 1 each time; the progress bar fills. | | pass — flow 10 (any approved praise line) |
-| 9.6 | Continue after the third question. | "Hora de repasar" card in blue, then the missed question with a blue **Repaso** tag; the progress bar shows a blue review segment. Nothing looks like a repeat or a glitch. | | pass — flow 10 and tour 15–16 (card, title, tag); the blue progress segment is not asserted |
-| 9.7 | Answer it correctly, then **Continuar**. | "¡Ahora sí!", then "¡Lección completada!" with the round mark scaling in and a success vibration. | | pass — flow 10 (completion); feel not judged |
-| 9.8 | Run P1; open the lesson again and answer once. | The chip turns orange with **Poca energía** when it reaches 5 or less; a warning vibration once; VoiceOver (if on) says "Te queda poca energía…" once. | | not automated (crossing) |
-| 9.9 | Run P2; pull to refresh the path; open the lesson. | The path and the lesson show "Tu energía se está recargando" with the ring nearly full and "Siguiente energía en 2 min" — a calm, intentional state, not an error. | | pass — flow 11 (path and lesson, minutes caption); the ring is not asserted |
-| 9.10 | Wait on the lesson start (about 2 minutes). | The ring completes; the chip shows **1**; a green "¡Tu energía volvió!…" banner and a success vibration; **Comenzar lección** works. | | pass — flow 11 (banner text, start enabled) |
-| 9.11 | Settings › Accessibility › Motion › **Reduce Motion** on; repeat 9.4–9.6. | Nothing slides, shakes, pops, or counts; the same information appears at once; haptics still play. | | pass — reduced-motion condition (animation scales 0): 7/7 flows, tour 18/18; that nothing moves is not judged |
-| 9.12 | **(human)** VoiceOver on: 9.4, 9.6, 9.9. | The result and explanation, then "Usaste 2 de energía. Te quedan 23." — each once, the second not cutting off the first; the review card read once; the zero state's title and body once, the minutes in full words, not re-read every minute. | | n/a (human) |
-| 9.13 | English (account B or a new English account): 9.4–9.7. | "Correct answer: …", "−2 Energy", "Time to review", "Review", "Got it this time!" — nothing truncated. | | pass — baseline English: 11/11 flows, tour 18/18 |
-| 9.14 | Dark appearance and the largest text size: 9.4, 9.6, 9.9. | Every state still distinct; nothing clipped; **Continuar** reachable. | | pass — dark, largest text, dark + largest: 7/7 flows and tour 18/18 each; no clipping suspect |
+| 9.1 | Register account C; look at the path and the lesson start. | An amber energy chip with the symbol and **25** in bold, easy to find at a glance (`DQ-STATE-195`). | pass — fresh registration of `qa-ios-polish@example.test` completed; no unresolved reconciliation state | pass — flows 05, 11 (chip present), `DQ-AI-020` run; legibility not judged |
+| 9.2 | Tap the chip. | "Cómo funciona la energía": your balance and four short rules; **Entendido** closes it. | pass with polish issues — chip and explainer work. (1) While the sheet enters, a hard horizontal edge where the darkened background begins moves up with the sheet (owner video, Drive `QA`). (2) Owner decision: no separate visible energy cost ("−2 energía" / "−2 Energy") after an answer; the chip's balance is enough. (3) The chip should stay anchored top right; just before the lesson starts it shifts down because other header text crowds it | not automated |
+| 9.3 | Start the lesson; tap an option, then another. | A light tap on each selection; the row presses down into its edge and stays raised-looking when selected. | pass | not automated (haptics, feel) |
+| 9.4 | Choose a **wrong** answer and tap **Revisar respuesta**. | A strong error vibration; a red sheet rises with a ✕ disc, "No es la respuesta correcta…", "Respuesta correcta: …", "−2 energía", and a red **Continuar**; the chosen option shakes once and turns red, the right one green with ✓; the chip counts 25 → 23 with "−2" rising into it, and a second, lighter tap a quarter-second after the first. | pass with product change request — works; too much text. Owner direction: say clearly it is wrong, show the correct answer at once, do not show the explanation paragraph by default, and offer a clear details control that reveals it; keep the explanation content | pass — flow 05 (heading, explanation, locked options); the correct-answer line and "−2 energía" appear in screenshot 05-1 but are not asserted; motion and haptics not judged |
+| 9.5 | Continue; answer the next two **correctly**. | A green sheet each time with a ✓ disc and a different praise line ("¡Exacto!", "¡Muy bien!"); the chip drops by 1 each time; the progress bar fills. | pass with product change request — works. Owner direction: keep the positive feedback short, no explanation paragraph by default, a clear details control for the explanation | pass — flow 10 (any approved praise line) |
+| 9.6 | Continue after the third question. | "Hora de repasar" card in blue, then the missed question with a blue **Repaso** tag; the progress bar shows a blue review segment. Nothing looks like a repeat or a glitch. | pass with polish issue — review works, but "Pregunta 1 de 3" / "Question 1 of 3" restarts during review and makes the flow feel reset or glitched; remove the ordinary counter during review and give review its own presentation | pass — flow 10 and tour 15–16 (card, title, tag); the blue progress segment is not asserted |
+| 9.7 | Answer it correctly, then **Continuar**. | "¡Ahora sí!", then "¡Lección completada!" with the round mark scaling in and a success vibration. | pass | pass — flow 10 (completion); feel not judged |
+| 9.8 | Run P1; open the lesson again and answer once. | The chip turns orange with **Poca energía** when it reaches 5 or less; a warning vibration once; VoiceOver (if on) says "Te queda poca energía…" once. | pass — set up at 6; crossed into the ≤ 5 state: low treatment, orange, "Poca energía" shown. The post-answer balance was not reported | not automated (crossing) |
+| 9.9 | Run P2; pull to refresh the path; open the lesson. | The path and the lesson show "Tu energía se está recargando" with the ring nearly full and "Siguiente energía en 2 min" — a calm, intentional state, not an error. | pass | pass — flow 11 (path and lesson, minutes caption); the ring is not asserted |
+| 9.10 | Wait on the lesson start (about 2 minutes). | The ring completes; the chip shows **1**; a green "¡Tu energía volvió!…" banner and a success vibration; **Comenzar lección** works. | pass | pass — flow 11 (banner text, start enabled) |
+| 9.11 | Settings › Accessibility › Motion › **Reduce Motion** on; repeat 9.4–9.6. | Nothing slides, shakes, pops, or counts; the same information appears at once; haptics still play. | pass | pass — reduced-motion condition (animation scales 0): 7/7 flows, tour 18/18; that nothing moves is not judged |
+| 9.12 | **(human)** VoiceOver on: 9.4, 9.6, 9.9. | The result and explanation, then "Usaste 2 de energía. Te quedan 23." — each once, the second not cutting off the first; the review card read once; the zero state's title and body once, the minutes in full words, not re-read every minute. | pass — scope: this step only (VoiceOver on the Polish Pass 01 surfaces of 9.4, 9.6, 9.9), run separately from the baseline pass; language not stated. Not an app-wide VoiceOver verification | n/a (human) |
+| 9.13 | English (account B or a new English account): 9.4–9.7. | "Correct answer: …", "−2 Energy", "Time to review", "Review", "Got it this time!" — nothing truncated. | pass — for the tested flow; no Spanish leakage. Owner copy direction: no em dashes in learner-facing copy; no verbose or AI-sounding phrasing; concise, intentional consumer-app copy. (The owner did not name the account; the local database shows `qa-ios-polish-eng@example.test` registered 2026-10-02 22:48 UTC.) | pass — baseline English: 11/11 flows, tour 18/18 |
+| 9.14 | Dark appearance and the largest text size: 9.4, 9.6, 9.9. | Every state still distinct; nothing clipped; **Continuar** reachable. | pass with observation — at first the layout appeared to clip, then adjusted (owner screenshot, Drive `QA`, 5:57 PM: path title, all-complete notice, and Refresh cut off). Recorded as an observation to watch for delayed layout; not a defect unless reproduced | pass — dark, largest text, dark + largest: 7/7 flows and tour 18/18 each; no clipping suspect |
+
+**Part 9 evidence record — iPhone (`11_TEST_STRATEGY.md` section 3.1).** The results above are the owner's, as
+reported in the owner's directive of 2026-10-02 and transcribed by Claude Code (`DQ-AI-021`); Claude Code ran
+nothing on the device and records no verification of its own (section 3.2 rule 6).
+
+| Field | Value |
+| --- | --- |
+| Capability IDs covered | Polish Pass 01 surfaces of `DQ-CAP-016`–`018`, `020`, `026`, `027`, `030`, `035`–`037` (steps 9.1–9.14) |
+| Acceptance criterion reference | Steps 9.1–9.14; `POLISH_PASS_01_PROPOSAL.md` section 5, gate B |
+| Verification type | Device; Accessibility (step 9.12 scope only); Localization (step 9.13, tested flow only) |
+| Commit SHA | Effective `80f8da4`, as stated by the owner. At the time, `HEAD` was `58c2707` with uncommitted changes that return `src/hooks/useEnergy.ts` to its `80f8da4` content; the app code then differed from `80f8da4` only by the unused `AnswerResult.tsx` being absent (`DQ-AI-021`) |
+| Build identifier and EAS profile | Expo Go development session via Metro; no EAS build (owner, `DQ-DEC-020`). Expo Go version: not stated |
+| Environment | development — local Supabase (the account is in the local database: registered 2026-10-02 22:08:46 UTC) |
+| Platform and OS version | iOS 26.6.1 |
+| Physical device model | iPhone 13 Pro Max |
+| Account state | new: `qa-ios-polish@example.test` (Spanish); English parity on a separate account (see 9.13) |
+| Language | Spanish (primary); English parity tested separately |
+| Settings | Light; text size at the slider midpoint; Reduce Motion off for the baseline; System Haptics on; VoiceOver, English, dark + largest text each tested separately |
+| Date | 2026-10-02 |
+| Result (overall) | Gate B **PASS** for Polish Pass 01 within the scope above, with polish findings (9.2, 9.6), product change requests (9.4, 9.5), a copy-style direction (9.13), and an observation (9.14) |
+| Recorded by (named human) | Hector Davila (Product Owner) — results as reported; transcription by Claude Code |
+| Not covered | The post-QA fixes `cb15a3e`, `badf9f8`, `58c2707` (`DQ-DEC-020`). Gate B does not extend to them until the targeted recheck in `POLISH_PASS_02_CHECKPOINTS.md` section 1 is run on the iPhone. |
 
 **Experiential QA (gate C) — the owner's ratings, in the owner's words.** Targets from `DQ-DEC-017`.
 
-| Dimension | Before (`9b1b79e`) | Target | After (this build) | Notes |
+| Dimension | Before (`9b1b79e`) | Target | After (`80f8da4`, 2026-10-02) | Notes |
 | --- | --- | --- | --- | --- |
-| Energy visibility and readability | 3/10 | ≥ 8 | | |
-| Immediacy and clarity of losing energy | 3/10 | ≥ 8 | | |
-| Wrong-answer feedback | 7/10 | ≥ 8 | | |
-| Transition to a re-queued question | 5/10 | ≥ 8 | | |
-| Zero-energy experience | 6/10 | ≥ 8 | | |
-| Countdown freshness | PASS | PASS | | |
-| Background → foreground refresh | PASS | PASS | | |
-| Overall: still "prototype-y"? | "strongly prototype-like" | no | | |
+| Energy visibility and readability | 3/10 | ≥ 8 | **7/10** | below target |
+| Immediacy and clarity of losing energy | 3/10 | ≥ 8 | **7/10** | below target |
+| Wrong-answer feedback | 7/10 | ≥ 8 | **6/10** | below target; "too much text" (9.4) |
+| Transition to a re-queued question | 5/10 | ≥ 8 | **6/10** | below target; counter restarts (9.6) |
+| Zero-energy experience | 6/10 | ≥ 8 | **8/10** | meets target |
+| Countdown freshness | PASS | PASS | not re-rated | 9.9–9.10 passed |
+| Background → foreground refresh | PASS | PASS | not re-rated | — |
+| Overall: still "prototype-y"? | "strongly prototype-like" | no | "Still prototype-y, but materially more polished than before." | — |
+
+**Gate C: NOT PASSED** — four of five dimensions are below 8. Polish Pass 01 is not experientially complete
+(`11_TEST_STRATEGY.md` section 11.2: a failed C returns the change to work). Proposed follow-up:
+`POLISH_PASS_02_PROPOSAL.md`.
 
 ## 5. Timing
 
@@ -276,6 +302,7 @@ An observation below is recorded so that it is not lost. It is **not** an eviden
 | Date | Reported by | What was reported | What was not supplied |
 | --- | --- | --- | --- |
 | 2026-09-29 | Hector Davila (Product Owner) | After Slice 01 Step 5 (`82cc5bb`), opened the app on an iPhone in Expo Go against the local Supabase stack; the Step 5 flow "appeared fine" in initial use. | A documented pass or fail for any specific case (wrong answer, retry, restoration, offline, accessibility, two-account); build identifier; iPhone model and iOS version; language; account state. |
+| 2026-10-02 | Hector Davila (Product Owner) | Before Part 9, registering `Hectortest@test.test` showed "Estamos verificando lo que pasó. No intentes enviarlo de nuevo todavía." (`DQ-STATE-072`) and "Todavía no podemos abrir este documento. Aún no está publicado." (`DQ-STATE-145`). The designated QA account then registered normally. Read by Claude Code (`DQ-AI-021`), not a cause: the `DQ-STATE-145` line is drawn on every registration form while no policy URL is configured, so it is unrelated to the outcome. No account with that email exists in the local database and no auth audit entry names it, which does not support "it already existed". The local stack's containers started at 21:59:40 UTC (auth crashed once on start and was up at 21:59:44); the gateway and auth logs since then hold no request for that email; earlier logs were not retained. Consistent with, but not proof of, a `signUp` sent while the local API was unreachable, which `DQ-DEC-011` reports as unknown. That is a plausible explanation, not a proven one; no registration defect is established, and registration code is not changed for this observation (`DQ-DEC-020`). | The time of the attempt; whether the PC's stack was running then; network state. No registration change is proposed. |
 
 ## Where the earlier Step 5 checks went
 

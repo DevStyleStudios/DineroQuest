@@ -24,6 +24,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-018` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Prepare real-device QA of `9b1b79e` (steps only), then — after the owner's QA ratings — Interaction & Visual Polish Pass 01 analysis only: gap analysis, proposed system, acceptance criteria, owner decisions. Explicitly not authorized: any implementation change; the next vertical-slice feature. | Completed within scope: `POLISH_PASS_01_PROPOSAL.md`; `DQ-DEC-016` and `DQ-DEC-017` recorded; baseline preserved as `backup/pre-polish-01-9b1b79e` and tag `pre-polish-01-9b1b79e`. The owner's Google Drive `Inspiration` folder could not be read (connector authentication failure); D11 asks for it another way. No code changed. | Documentation only; no test run needed. Owner QA ratings recorded as given; no device result is claimed by Claude Code. |
 | `DQ-AI-019` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Record the owner's Polish Pass 01 decisions D1–D12; prepare the D2 token/motion checkpoint with contrast evidence and the D8 bilingual copy checkpoint. Explicitly not authorized: the main polish implementation before both checkpoints are signed off. | Completed within scope: `DQ-DEC-018`; `11_TEST_STRATEGY.md` section 11.2 (A/B/C standard); `inspiration/` created and Git-ignored (empty — the owner adds the media); `POLISH_PASS_01_CHECKPOINTS.md`. Dependencies not yet installed (first implementation step). | Documentation only. Contrast computed with the WCAG 2.2 formula of `contrast.test.ts`: all 22 pairs pass in light and dark. |
 | `DQ-AI-020` | 2026-10-01 – 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner signed off the D2 and D8 checkpoints: implement Polish Pass 01 steps 1–6 — design-system docs and copy deck; `react-native-svg` and `react-native-reanimated` with `npx expo install`; semantic tokens; the central feedback module; shared components; energy, answer-feedback, review, and zero-energy polish. Explicitly not authorized: server, database, route, or flow changes without first reporting a blocker; copying Duolingo assets; committing reference media; representing placeholders as final art; device results. | Completed within scope. Surfaced and resolved by the owner: Reanimated removed after install (accepted); the documents-only commit that did not build alone was squashed into the implementation before the first push. Open verification items are listed below; they are not implementation blockers. No server, database, or route change. Gates B and C are the owner's. | `a350afe`, `4cf0f0c`, `894216e`, `9d0c2c0`, and this record, all with `Assisted-by: Claude Code` (rewritten from unpushed `b6d23e6`–`6f439a7` with identical trees; mapping below). `supabase test db` **212/212** (no reset); `npm run check` pass, `jest` **470/470** in 26 suites; `bundle:check` pass. E2E at `f3e0c5b` (= `894216e`), with the two conditions that lost flows to a tooling timeout rerun at `6f439a7` (= `9d0c2c0`): every condition passed every flow, tour 18/18 in all six — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-020.md`. Emulator-verified, not physical-device-verified. |
+| `DQ-AI-021` | 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner's iPhone QA of Polish Pass 01 (`80f8da4`): reconcile the QA into the records, analyse why the product still feels prototype-like, and propose Polish Pass 02 with acceptance criteria, owner decisions, and an account-management inventory. Explicitly not authorized: application-code changes; database or server changes; touching `main`; disturbing pushed history; capability-status changes. | Completed within scope, documentation only. Part 9 transcribed as the owner reported it; `DQ-DEC-019` (owner directions, direction only); `POLISH_PASS_02_PROPOSAL.md` (PROPOSED). Found: `HEAD` `58c2707`, three commits after `80f8da4` this log did not record, and an uncommitted working tree returning `useEnergy.ts` to `80f8da4`. Then, under `DQ-DEC-020`: the unknown state preserved, the files restored to `58c2707`, a dropped accessibility assertion restored, `03`/`05`/`10` amended for explanation disclosure, `POLISH_PASS_02_CHECKPOINTS.md` (iPhone recheck, copy checkpoint). Not pushed. | Test and documentation commits with `Assisted-by: Claude Code`; hashes in the session report. `npm run check`: `tsc`, `eslint`, `jest` **478/478** in 28 suites; `bundle:check` pass. Read-only checks: local `auth.users`, `auth.audit_log_entries`, gateway and auth logs; Drive media viewed in scratch only. |
 
 ## Session notes
 
@@ -1192,3 +1193,48 @@ new copy (`OA-004`). All new marks and icons are placeholders (`OA-008` open). *
 | Comparison with the local `inspiration/` reference set, once populated | Owner adds the media; then a review | `inspiration/` (Git-ignored) |
 | Pixel-level automated coverage of the `DQ-DEC-018` colour roles | Future runner work, if the owner authorizes it | `scripts/e2e/android.mjs` colour census |
 | Final production artwork and energy symbol | Owner | `OWNER_ACTIONS.md` `OA-008` |
+
+### `DQ-AI-021` — iPhone QA reconciliation and Polish Pass 02 planning
+
+**Authority.** The owner's directive of 2026-10-02 ("iPhone QA Reconciliation & Polish Pass 02 Planning"):
+reconcile and plan only; record the documentation needed to capture the completed QA; stop before application code.
+
+**Repository state found, not changed.** The directive expected `HEAD` `80f8da4` and a clean tree.
+
+| Item | State |
+| --- | --- |
+| Commits after `80f8da4` | `cb15a3e` and `badf9f8` (pushed), `58c2707` (local only), each with `Assisted-by: Claude Code`, made after the `DQ-AI-020` record and **not recorded in this log until now**: an in-flight energy read never replaces a newer reply; `AnswerResult` retired with its accessibility assertions moved to `FeedbackSheet`; "energy back" ends when the learner continues. Commit messages report `jest` 474/474 and 478/478; no E2E ran on them; none was device-tested. |
+| Working tree | Uncommitted (01:15 local): `useEnergy.ts` returned to its `80f8da4` content; the two new unit suites deleted; the two moved `FeedbackSheet` cases removed. `AnswerResult.tsx` stays deleted, so its four accessibility assertions are currently in no test. Author not recorded. Left exactly as found (`POLISH_PASS_02_PROPOSAL.md` E2). |
+
+**Done.**
+
+| Document | Change |
+| --- | --- |
+| `DEVICE_QA_CHECKLIST.md` | Status line corrected; Part 9 iPhone column 9.1–9.14 in the owner's terms; Part 9 evidence record (build identifier not stated by the owner, so marked as such); gate C ratings 7, 7, 6, 6, 8 and the owner's overall words; the `Hectortest@test.test` observation |
+| `DECISION_LOG.md` | `DQ-DEC-019`: no separate visible energy cost; concise feedback with the explanation behind a details control; no ordinary counter during review; a stable top-right chip; copy without em dashes or AI-sounding phrasing. Direction only; canonical amendments pending owner approval |
+| `POLISH_PASS_02_PROPOSAL.md` | Reconciliation and gate status (A PASS at `80f8da4`; B PASS within the recorded scope; C NOT PASSED); causes traced to code; proposed pass; acceptance criteria; decisions E1–E4; account-management inventory; the registration anomaly read against local state |
+
+**Findings from evidence.** The explainer's scrim edge is `Modal animationType="slide"` moving the scrim with the
+sheet, confirmed frame by frame in the owner's recording. The chip sits in three different places on the path, the
+lesson start (in the body), and the question. The `DQ-STATE-145` line on the registration form shows whenever no
+policy URL is configured and is unrelated to the anomaly; no account or audit entry exists for that email. The
+owner's 5:57 PM screenshot shows "Energy's back! You can continue your lesson." above a completed lesson, the
+symptom `58c2707` fixes, which was not in the tested code.
+
+**Reconciliation (`DQ-DEC-020`, same day).**
+
+| Step | Result |
+| --- | --- |
+| Preserve | Local branch `backup/pre-reconcile-wt-58c2707` (`74e3725`, parent `58c2707`, built with a temporary index so the working tree and index were untouched): the four changed files plus the untracked `DINEROQUEST_MASCOT_BRIEF.md`; diff against the working tree was empty. Also `backups/pre-reconcile-wt-on-58c2707.patch` (Git-excluded), SHA-256 `819b36cd…c33c5`. Neither is pushed. |
+| Restore | `useEnergy.ts`, `polish-feedback.test.tsx`, `energy-cache.test.ts`, `energy-refilled.test.tsx` restored to `58c2707`. No app, server, or migration file differs from `58c2707` afterwards. |
+| Assertions from `AnswerResult` | `badf9f8` carried four of the retired checks to `FeedbackSheet` (no self-announcement, focus moves, header role, glyph hidden). One was dropped: the glyph is not reachable by the default (accessible) query. Restored, with the heading text, in the carried-over case. |
+| Verify | `tsc` and `eslint` clean; `jest` 478/478 in 28 suites; `bundle:check` pass. Targeted: `energy-cache` 4/4 (in-flight read), `energy-refilled` 4/4 (banner ends on continue), `FeedbackSheet` carried-over case 2/2. A first, cold-cache run of the three suites timed out two `EnergyChip` cases at Jest's 5 s limit (292 s total); the immediate rerun passed 35/35 in 7 s, and the full suite passed. |
+| Specification | `03` v0.5 `DQ-FLOW-011`; `05` v0.5 `DQ-CAP-018` criteria 2 and 5 (text only, no status); `10` v0.6 `DQ-SCR-012`. The app still shows the explanation in the body until Polish Pass 02 lands. |
+
+**Not done.** No application-code change; no migration; no ledger status change; nothing pushed (the owner asked to
+see the state first). Polish Pass 02 code waits for the copy checkpoint. Gate B does not cover the three post-QA
+fixes until the recheck in `POLISH_PASS_02_CHECKPOINTS.md` section 1. The 192 MB `Inspiration` recording was not
+read; 12 of about 90 screenshots were.
+
+**Evidence NOT produced.** No device, screen-reader, two-account, or localization verification is claimed. Gates B
+and C are the owner's results, transcribed. **Ledger:** no status in `05_FEATURE_LEDGER.md` changed.
