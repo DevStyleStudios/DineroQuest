@@ -1,9 +1,9 @@
 # DineroQuest Design System
 
 **Document:** `docs/09_DESIGN_SYSTEM.md`  
-**Version:** 0.7  
+**Version:** 0.8  
 **Status:** ACTIVE — CANONICAL  
-**Last updated:** 2026-10-01  
+**Last updated:** 2026-10-02 (v0.8: Polish Pass 02, `DQ-DEC-019`, `DQ-DEC-020`)  
 **Governs:** Visual language, components, interaction design, accessibility, asset governance, and design versioning.  
 **Does not govern:** Product scope, data authority, screen/state behavior, or final copy; those remain in documents 02–08 and the Copy Deck.
 
@@ -125,15 +125,19 @@ Disabled controls have no depth: flat, tinted surface, muted label, and the visi
 | Buttons | One dominant primary action per screen. Minimum effective target: 48×48 pt. Disabled is legible, not merely faded. Primary, secondary, tertiary, destructive variants each expose default/pressed/focus/disabled/loading states. |
 | Forms | Persistent label; visible validation message adjacent to field; keyboard next/done actions follow reading order; password visibility control is labeled. |
 | Answer choice | Single selection never auto-submits. Selected state has border/fill/icon, not color alone. Submit remains disabled until selected. |
-| Cards | Use for bounded content and progress; avoid cards-within-cards. All interactive cards have a single accessible action. |
+| Cards | Use for bounded content and progress; avoid cards-within-cards. All interactive cards have a single accessible action. Information is not a card (see Notices); a moment is not a card (see Moments). |
 | Progress | Show clear completion/progress meaning; never imply financial value. XP is nonredeemable. |
-| Energy (`DQ-DEC-015`) | A compact meter: symbol plus the number, the whole read as "Energía: [n] de 25"; the symbol is decorative. Shown only with a server value. Never styled as a warning or error, at 0 included; the out-of-energy notice uses the information treatment. No animation of the balance. The symbol is a text placeholder until a DineroQuest glyph is approved through the Asset Registry (section 6); it must not imitate another product's energy artwork. |
+| Energy (`DQ-DEC-015`, `DQ-DEC-018`, `DQ-DEC-019`) | The energy chip: symbol plus the number in a pill, the whole read as "Energía: [n] de 25"; the symbol is decorative. Shown only with a server value, always in the trailing slot of the top bar. Never styled as an error, at 0 included. A change of the server's value counts and pulses the chip (section 5.1); no separate cost is drawn anywhere, in a sheet or floating over the chip, and screen readers hear the cost once after the result. The symbol is a placeholder until a DineroQuest glyph is approved through the Asset Registry (section 6); it must not imitate another product's energy artwork. |
+| Top bar (`DQ-CMP-nav-app-bar`, v0.8) | One row, at least 48 pt tall, first in the fixed header of the path, the lesson start, and the question: leading slot (the ✕ or nothing), centre slot (the progress bar or nothing), trailing slot (the energy chip). It never wraps, so the chip is in the same place on every screen. Text that belongs under it (the question counter, the review label) sits on a line below, never in the row. |
+| Details control (v0.8, `DQ-DEC-020`) | Secondary content (the answer explanation) is behind a labelled control with an info icon: a button whose visible label is its accessible name, with a hint and an expanded/collapsed state. It opens the content in a bottom sheet; the content is not announced until the learner opens it. |
+| Notices (v0.8) | Two weights. Attention (error, offline, uncertain, out of energy): a bordered panel. Information (a rule, all complete, up to date, resumed): a quiet line, marker and text with no border or raised surface. Both are announced and may carry one safe action. |
+| Moments (v0.8) | A state that stands alone (review starting, out of energy on a lesson surface) is one centred composition: a single focal mark, a title, at most one short line, and one action in the fixed footer. No border around it. Not used for routine information. |
 | Tabs/navigation | Navigation labels always visible or accessible; active state has text/indicator as well as color. Deferred features never appear as empty tabs. |
-| Modal/sheet/dialog | Modal receives focus on title or destructive warning; blocks background accessibility; one clear dismissal route; destructive confirmation names the consequence. |
+| Modal/sheet/dialog | Modal receives focus on title or destructive warning; blocks background accessibility; one clear dismissal route; destructive confirmation names the consequence. Bottom sheets (`DQ-CMP-overlay-bottom-sheet`, v0.8) never use a built-in sliding modal: the scrim covers the whole screen and only fades, and the sheet alone travels (section 5.1). The sheet is its own surface with one scroll owner and its close action always in view; closing returns focus to the control that opened it. |
 | Loading | Preserve structure where useful, use non-deceptive skeletons, announce loading sparingly, and never show a skeleton as empty content. |
 | Empty/error/offline/stale | State includes what happened, what remains available, and a safe next action. Offline blocks protected writes and labels any last-known data. Stale is distinct from offline. |
 | Uncertain outcome | Never pair with a generic retry that might duplicate a write. Explain that DineroQuest is checking the result and route to reconciliation. |
-| Lesson UI | Fixed progress context and primary action; question body is the sole vertical scroll owner; feedback is explicit, respectful, and bilingual. |
+| Lesson UI | Fixed progress context and primary action; question body is the sole vertical scroll owner; feedback is explicit, respectful, bilingual, and concise: the result first, after a miss the correct answer, then the next action; the explanation is on request (`DQ-DEC-020`). During review the ordinary "Pregunta n de N" counter is replaced by the review label (`DQ-DEC-019`). |
 | Completion | Restrained celebration, semantic confirmation, and immediate next-step clarity. Motion never gates navigation. |
 
 ## 4. Interaction, layout, and responsiveness
@@ -158,13 +162,13 @@ Durations are upper bounds. No control waits for motion to finish (`DQ-STATE-190
 | --- | --- | --- |
 | `motion.press` | Face travels `depth` down, 80 ms, ease-out; back in 120 ms | Colour change only, no travel |
 | `motion.select` | Selected badge scales 0.8 → 1, 140 ms, ease-out | Badge appears at full size |
-| `motion.sheet.enter` | Feedback sheet rises 24 pt with fade, 220 ms, ease-out-cubic | Sheet appears; no rise, no fade |
+| `motion.sheet.enter` | Feedback sheet rises 24 pt with fade, 220 ms, ease-out-cubic. Bottom sheet (v0.8): the scrim fades in place from 0 to 0.35, and the sheet translates up by its own height over the same 220 ms; leaving runs the reverse | Sheet appears; no rise, no fade. Bottom sheet: scrim and sheet appear and go at once |
 | `motion.result.pop` | ✓ / ✕ badge scales 0.6 → 1.08 → 1, 260 ms, spring (damping 14) | Badge appears at full size |
 | `motion.result.nudge` | Chosen-wrong option shifts ±6 pt three times, 240 ms total | No movement; the error fill and ✕ carry it |
-| `motion.energy.delta` | "−n" rises from the sheet's cost line to the chip, 420 ms; chip number counts down over the same time | "−n" shown in the sheet; the chip shows the new number at once |
+| `motion.energy.delta` | The chip's number counts from the previous server value to the new one, 420 ms. No "−n" is drawn (v0.8, `DQ-DEC-019`) | The chip shows the new number at once |
 | `motion.energy.pulse` | Chip scales 1 → 1.12 → 1, 300 ms, on spend and on crossing into low | None |
-| `motion.energy.refill` | Ring completes, "+1" rises into the chip, chip glows, 450 ms | Ring and chip show the new state at once |
-| `motion.review.enter` | Review card slides in from the right 24 pt with fade, 250 ms; the badge on the returning question pops (`result.pop`) | Card and badge appear |
+| `motion.energy.refill` | Ring completes and the energy-back banner settles in, 450 ms; no "+1" is drawn (v0.8) | Ring and chip show the new state at once |
+| `motion.review.enter` | Review introduction fades in and scales 0.96 → 1, 250 ms (v0.8; it was a card sliding in) | The introduction appears |
 | `motion.question.enter` | Existing 200 ms entrance (kept) | Existing: none |
 | `motion.progress.fill` | Bar fill animates, 300 ms, ease-in-out (from 250) | Set directly (existing) |
 | `motion.mark` | Geometric feedback mark draws or turns, 500–600 ms | Mark shown in its end state |
@@ -187,7 +191,7 @@ Defined once in `src/lib/feedbackSignatures.ts`; every one is a supplement to te
 
 ## 6. Asset governance
 
-Production icon, splash, onboarding art, and unit art are **REQUIRED — NOT YET CREATED**. Polish Pass 01 (`DQ-DEC-018` D9, D10) adds original geometric feedback marks and an energy-symbol placeholder drawn as vectors in code; each is labelled a placeholder in the code and the Asset Registry, is never presented as final art, and `OA-008` stays open for production art. Development placeholders may use a simple DQ monogram, emerald field, mustard accent, and flat vector geometry; no stock-photo faces, national flags as identity, dollar-sign mascot, or imitation of another learning product.
+Production icon, splash, onboarding art, and unit art are **REQUIRED — NOT YET CREATED**. Polish Pass 01 (`DQ-DEC-018` D9, D10) adds original geometric feedback marks and an energy-symbol placeholder drawn as vectors in code; each is labelled a placeholder in the code and the Asset Registry, is never presented as final art, and `OA-008` stays open for production art. Polish Pass 02 adds one more interface icon of the same kind, an info mark (a circle with an "i") for the details control, recorded with the close and review icons (`DQ-ASSET-008`). Development placeholders may use a simple DQ monogram, emerald field, mustard accent, and flat vector geometry; no stock-photo faces, national flags as identity, dollar-sign mascot, or imitation of another learning product.
 
 Every asset requires an Asset Registry record before implementation use: ID, source, author/license, version, approval state, intended screens/states, light/dark variant, export requirements, and localized accessibility description. Production assets require explicit approval.
 

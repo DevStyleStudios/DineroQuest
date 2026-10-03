@@ -2,6 +2,12 @@
 
 **Status:** APPROVED 2026-10-02 (`DQ-DEC-020`) as amended by the owner's decisions in section E; implementation
 follows the copy checkpoint in `POLISH_PASS_02_CHECKPOINTS.md`. Prepared by Claude Code (`DQ-AI-021`), 2026-10-02.
+**Implemented:** `09f18c8` (`DQ-AI-022`), with one recorded deviation from C4: the explanation opens in the shared
+bottom sheet (C2) over the lesson instead of growing the feedback sheet. Growing the fixed footer would, at default
+text on a large phone, take the chrome past the `DQ-DEC-010` half-screen rule and move the top bar, chip included,
+into the scroll content; the bottom sheet keeps the footer's size and the top bar in place, and meets every
+`DQ-DEC-020` requirement (label, hint, expanded state, reveal on activation, focus to the sheet's title, then the
+explanation, then its close action, and focus back to the control). Recorded in `10` `DQ-SCR-012`.
 **Basis:** owner iPhone QA of `80f8da4` (`DEVICE_QA_CHECKLIST.md` Part 9); owner directions `DQ-DEC-019`.
 **Tested baseline:** `80f8da4` (Polish Pass 01 implementation `a350afe`…`9d0c2c0` plus documents).
 **Direction carried forward:** `DQ-DEC-012`, `DQ-DEC-017`, `DQ-DEC-018`. Duolingo is a reference for interaction

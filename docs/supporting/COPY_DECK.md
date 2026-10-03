@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 1.1 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-01  
+**Version:** 1.2 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-02 (Polish Pass 02 checkpoint, `DQ-DEC-020`)  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -48,11 +48,11 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-009.next` | Continúa con tu siguiente lección | Continue with your next lesson |
 | `DQ-SCR-009.empty` | Aún no hay lecciones disponibles. Vuelve pronto. | There are no lessons available yet. Check back soon. |
 | `DQ-SCR-010.start` | Comenzar lección | Start lesson |
-| `DQ-SCR-010.rule` — the energy rule (`DQ-DEC-015`; replaces the one-mistake rule, approved 2026-10-01) | Cada respuesta usa 1 de energía y un error usa 1 más. Las preguntas que falles volverán al final. | Each answer uses 1 energy, and a mistake uses 1 more. Questions you miss come back at the end. |
+| `DQ-SCR-010.rule` — the energy rule (`DQ-DEC-015`; replaces the one-mistake rule, approved 2026-10-01) | Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final. | Each answer uses 1 Energy; a miss uses 2. Missed questions return at the end. |
 | `DQ-SCR-011.submit` | Revisar respuesta | Check answer |
 | `DQ-SCR-011.progress` | Pregunta [current] de [total] | Question [current] of [total] |
 | `DQ-SCR-012.correct` | ¡Correcto! | That’s right! |
-| `DQ-SCR-012.incorrect` | No es la respuesta correcta. Veamos la idea clave. | That’s not the right answer. Let’s look at the key idea. |
+| `DQ-SCR-012.incorrect` | No es correcto | Not quite |
 | `DQ-SCR-012.continue` | Continuar | Continue |
 | `DQ-SCR-013.title` | ¿Salir de la lección? | Leave the lesson? |
 | `DQ-SCR-013.body` | Tus respuestas enviadas se guardarán. Lo que no hayas enviado no se guardará. | Answers you submitted will be saved. Anything you haven’t submitted won’t be saved. |
@@ -241,7 +241,7 @@ Approved with the scope-change record (`SCOPE_CHANGE_DQ-DEC-015_ENERGY.md`, "Cop
 | `energy.outTitle` — `DQ-STATE-196` title; also the reason start or check is unavailable | Te quedaste sin energía | You’re out of energy |
 | `energy.outBody` — `DQ-STATE-196` | La energía se recarga sola: 1 cada 30 minutos. | Energy refills on its own: 1 every 30 minutes. |
 | `energy.next` — `DQ-STATE-196`, the only countdown (`09` section 5) | Siguiente energía en [minutes] min | Next energy in [minutes] min |
-| `energy.refilled` — `DQ-STATE-197` | Ya tienes energía. Puedes continuar. | You have energy again. You can continue. |
+| ~~`energy.refilled`~~ — retired 2026-10-02 (`DQ-DEC-020`); `energy.refilledMessage` is shown and announced | — | — |
 | `scr011.reasked` — `DQ-STATE-198`, above a re-asked prompt | Repasemos esta pregunta | Let’s review this one |
 
 The energy symbol in the meter is a placeholder, not copy; the glyph awaits design review (`OWNER_ACTIONS.md` OA-008).
@@ -253,13 +253,13 @@ Drafted in `POLISH_PASS_01_CHECKPOINTS.md` Part 2; the owner's edits are applied
 | Key / state | Español | English |
 | --- | --- | --- |
 | `review.title` — review card, `DQ-STATE-198` | Hora de repasar | Time to review |
-| `review.body` | Vamos a volver a las preguntas que se te complicaron. Ya viste las respuestas; ahora toca reforzarlas. | Let’s revisit the questions you missed. You’ve seen the answers—now let’s reinforce them. |
+| `review.body` | Vamos con las que se te complicaron. | Let’s go back to the ones you missed. |
 | `review.start` | Empezar repaso | Start review |
-| `review.tag` — on each returning question (`scr011.reasked` stays its screen-reader label) | Repaso | Review |
+| `review.tag` — the header label during review, in place of the question counter (Polish Pass 02); each returning prompt is still read with `scr011.reasked` | Repaso | Review |
 | `energy.lowLabel` — chip at ≤ 5 | Poca energía | Low energy |
 | `energy.lowAnnounce` — announced once on crossing into low | Te queda poca energía: [n] de 25. | You’re running low on energy: [n] of 25 remaining. |
 | `energy.emptyTitle` — zero-energy state; replaces `energy.outTitle` as the visible title | Tu energía se está recargando | Your energy is recharging |
-| `energy.emptyBody` | Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado. | You recover 1 energy every 30 minutes. Your progress is saved. |
+| `energy.emptyBody` | Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado. | You regain 1 Energy every 30 minutes. Your progress is saved. |
 | `energy.nextA11y` — the ring's screen-reader text (`energy.next` stays the visible caption) | Siguiente energía en [minutes] minutos | Next energy in [minutes] minutes |
 | `energy.emptyAction` | Volver a mi camino | Back to my path |
 | `energyInfo.title` — explainer sheet (D7) | Cómo funciona la energía | How Energy works |
@@ -270,15 +270,32 @@ Drafted in `POLISH_PASS_01_CHECKPOINTS.md` Part 2; the owner's edits are applied
 | `energyInfo.point4` | Las preguntas que falles vuelven al final para que las repases. | Questions you miss come back at the end so you can review them. |
 | `energyInfo.close` | Entendido | Got it |
 | `energyInfo.chipHint` — the chip's accessibility hint | Toca para ver cómo funciona la energía | Tap to see how energy works |
-| `energy.cost` — in the feedback sheet | −[n] energía | −[n] Energy |
+| ~~`energy.cost`~~ — retired 2026-10-02 (`DQ-DEC-019` (1)): no visible energy cost | — | — |
 | `energy.costA11y` — announced once, after the result | Usaste [n] de energía. Te quedan [left]. | You used [n] energy. [left] left. |
-| `energy.refilledMessage` — refill banner | ¡Tu energía volvió! Ya puedes continuar con tu lección. | Energy’s back! You can continue your lesson. |
+| `energy.refilledMessage` — refill banner, shown and announced | ¡Ya tienes energía! | Energy is back! |
 | `energy.refilledAction` | Seguir | Keep going |
 | `praise.1` (= `scr012.correct`) … `praise.5` — correct heading, rotated by question position | ¡Correcto! · ¡Exacto! · ¡Muy bien! · ¡Eso es! · ¡Buen trabajo! | That’s right! · Exactly! · Nicely done! · That’s it! · Good thinking! |
 | `praise.reviewed` — a returning question answered correctly | ¡Ahora sí! | Got it this time! |
 | `feedback.correctAnswer` — on a miss | Respuesta correcta: [answer] | Correct answer: [answer] |
 
-`energy.outTitle`, `energy.outBody`, and `energy.refilled` stay: the first as the reason on an unavailable control, the others as screen-reader announcements.
+`energy.outTitle` and `energy.outBody` stay: the first as the reason on an unavailable control, the second as a screen-reader announcement. Rows revised by the Polish Pass 02 checkpoint show the approved v1.2 wording.
+
+## Additions and revisions — Polish Pass 02 (`DQ-DEC-020`) · APPROVED BY THE PRODUCT OWNER, 2026-10-02
+
+Drafted in `POLISH_PASS_02_CHECKPOINTS.md` section 2; the owner's final strings are applied verbatim (typographic apostrophes kept as elsewhere in this deck). Bilingual review under `OA-004` remains outstanding.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `feedback.details` — the details control on the feedback sheet, and the explanation sheet's title | ¿Por qué? | Why? |
+| `feedback.detailsHint` — its accessibility hint | Muestra u oculta la explicación | Shows or hides the explanation |
+| `feedback.detailsClose` — closes the explanation sheet; the approved `energyInfo.close` wording | Entendido | Got it |
+| `a11y.resultCorrect` — announced once after a correct answer | Correcto. | Correct. |
+| `a11y.resultIncorrect` — announced once after a miss; the explanation is not announced (`DQ-DEC-020`) | No es correcto. Respuesta correcta: [answer]. | Not quite. Correct answer: [answer]. |
+| `a11y.reviewProgress` — the review label's screen-reader text | Preguntas para repasar | Questions to review |
+
+Revised in place above: `DQ-SCR-010.rule`, `DQ-SCR-012.incorrect`, `review.body`, `energy.emptyBody` (English), `energy.refilledMessage`. Retired: `energy.cost`, `energy.refilled`. Not changed, at the owner's direction: `state.040.firstTime`.
+
+**Style rule (`DQ-DEC-019` (5)), from 2026-10-02.** Learner-facing copy uses no em dashes and no verbose or AI-sounding phrasing; it is concise and intentional, written for a consumer learning product. A unit test fails if any string in either language contains an em dash.
 
 ## Copy governance
 

@@ -1,6 +1,8 @@
 # Polish Pass 02 — checkpoints before implementation
 
-**Status:** FOR OWNER APPROVAL. Prepared by Claude Code (`DQ-AI-021`), 2026-10-02, under `DQ-DEC-020`.
+**Status:** Section 2 APPROVED by the owner 2026-10-02 with edits (final strings in `COPY_DECK.md` v1.2). Section 1 is
+folded into `DEVICE_QA_CHECKLIST.md` Part 10 (steps 10.5–10.10). Prepared by Claude Code (`DQ-AI-021`), 2026-10-02,
+under `DQ-DEC-020`.
 Section 1 is the targeted iPhone recheck the retained post-QA fixes need before gate B can cover them. Section 2 is
 the copy checkpoint: no learner-facing string changes in the app until the owner approves it.
 
@@ -36,14 +38,21 @@ docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.lear
 | R7 | Throughout R1–R5, and once more by bringing the app back from the home screen and answering at once. | The chip never counts **up** after an answer, and at 0 the app never says energy is back unless R-three was run. Note any exception with the time. | |
 
 About 10 minutes. It can run on its own now, or as the first part of the Polish Pass 02 device checklist (Part 10)
-to save a session. Gate B covers the three fixes only once R1–R5 pass.
+to save a session. Gate B covers the three fixes only once R1–R5 pass. **Folded into Part 10** (10.5–10.10, with
+account `qa-ios-pp02@example.test`) after Polish Pass 02 was implemented; run it there.
 
 ## 2. Copy checkpoint
 
 Rules applied (`DQ-DEC-019` (5), `09` section 1): no em dashes; short, plain, consumer-app copy; Spanish written as
 natural Spanish, not translated from the English; meaning never in colour alone; a visible label is part of its
 accessible name. Each row needs the owner's approval or edit. Approved wording goes into `COPY_DECK.md` v1.2 and
-`src/i18n/copy.ts` in the implementation.
+`src/i18n/copy.ts` in the implementation. **Outcome (2026-10-02):** approved with the owner's edits —
+`scr012.incorrect` "No es correcto" / "Not quite"; spoken miss "No es correcto. Respuesta correcta: [answer].";
+review header "Preguntas para repasar" / "Questions to review"; banner "¡Ya tienes energía!" / "Energy is back!";
+Spanish `energy.emptyBody` unchanged, English "You regain 1 Energy every 30 minutes. Your progress is saved.";
+rule "Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final." / "Each answer uses 1
+Energy; a miss uses 2. Missed questions return at the end."; `state.040.firstTime` not changed. The tables below
+are the proposal as sent.
 
 ### 2.1 Changed
 

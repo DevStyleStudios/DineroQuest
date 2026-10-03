@@ -272,6 +272,65 @@ nothing on the device and records no verification of its own (section 3.2 rule 6
 (`11_TEST_STRATEGY.md` section 11.2: a failed C returns the change to work). Proposed follow-up:
 `POLISH_PASS_02_PROPOSAL.md`.
 
+### Part 10 — Polish Pass 02 and the post-QA energy fixes (`DQ-DEC-020`, about 35 minutes, iPhone)
+
+The minimum targeted run: gate B for Polish Pass 02, the recheck that lets gate B cover the retained fixes
+`58c2707` and `cb15a3e` (`POLISH_PASS_02_CHECKPOINTS.md` section 1; `badf9f8` has no runtime change), and gate C.
+It replaces nothing in Part 9, which stays the record for `80f8da4`. Use new accounts so the lesson has questions
+left: **D** `qa-ios-pp02@example.test` (Spanish) for 10.1–10.10, then **E** `qa-ios-pp02-en@example.test` (English)
+for 10.11–10.14. System Haptics on, light, midpoint text, Reduce Motion off, unless a step says otherwise.
+
+```text
+R-zero (account D, energy 0, next unit in about 30 minutes, so no automatic refill interferes):
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 0, now() from auth.users where email = 'qa-ios-pp02@example.test' on conflict (user_id) do update set balance = 0, computed_at = excluded.computed_at"
+
+R-three (account D, energy 3 at once: a refill of more than one unit):
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 3, now() from auth.users where email = 'qa-ios-pp02@example.test' on conflict (user_id) do update set balance = 3, computed_at = excluded.computed_at"
+```
+
+| # | Do this | Expected | iPhone | Android emulator (automated) |
+| --- | --- | --- | --- | --- |
+| 10.1 | Register D. On the path, tap the energy chip; then **Entendido**. | The chip is top right, alone in the top bar; the title is on its own line below. The whole screen dims evenly as the sheet rises: **no hard edge moves up with it** (9.2). Closing reverses it the same way. | | not automated (the chip is not tapped in E2E); a component test asserts the scrim only fades and never moves |
+| 10.2 | Open the lesson, then **Comenzar lección**. Watch the chip. | The chip stays in exactly the same place on the path, the lesson start, and the question. The rule on the lesson start is a single quiet line, not a card. | | pass — chip at the same right edge and centre on path, lesson start, question in all six conditions (`DQ-AI-022`) |
+| 10.3 | Question 1: choose a **wrong** answer, **Revisar respuesta**. | A short red sheet: ✕, "No es correcto", "Respuesta correcta: …", a "¿Por qué?" control, red **Continuar**. **No "−2" anywhere**, in the sheet or over the chip. The chip counts 25 → 23 with a pulse; the error haptic, then a lighter tap. No explanation paragraph is visible. | | pass — flow 05, all six conditions: heading, correct-answer line, explanation not visible; no cost drawn is asserted by component tests, not E2E |
+| 10.4 | Tap **¿Por qué?**, read, tap **Entendido**. | The explanation opens in a sheet over the lesson, titled "¿Por qué?", with the dim even over the whole screen; **Entendido** closes it and the feedback is as before. | | pass — flow 05, all six conditions (open, explanation visible, close); tour 12a |
+| 10.5 | **Continuar**. On question 2 choose an option but do not check it. Run **R-zero**, send the app to the home screen, open it again, tap **Revisar respuesta**. | Nothing is sent; the zero-energy state (a centred ring, title, one line, "Volver a mi camino") sits above the question; the selection is kept; the chip shows 0. (R1–R2) | | partly — flow 11 (zero energy on path and lesson start); a set-to-zero mid-question with a kept selection is not automated |
+| 10.6 | Run **R-three**, send the app to the home screen, open it again. | The chip shows 3; "¡Ya tienes energía!" appears **once**. (R3) | | not automated (a multi-unit refill needs a second runner write) |
+| 10.7 | Tap **Revisar respuesta** (a correct answer), then **Continuar**. | A short green sheet with praise and "¿Por qué?", no paragraph. On question 3 the "energy back" banner is **not** shown again. (R4) | | not automated (follows 10.6) |
+| 10.8 | Answer question 3 correctly; **Continuar**. | The review introduction: a centred blue moment ("Hora de repasar", one line), **Empezar repaso** at the bottom. The header shows **Repaso**, **not** "Pregunta 1 de 3". | | pass — flow 10 and tours 15–16, all six conditions: review label shown, no counter |
+| 10.9 | **Empezar repaso**; answer the returning question correctly; **Continuar**; go to the path. | The returning question shows **Repaso** in the header and no counter. Completion; on the path the lesson is **Completada** and **no** "energy back" banner offers to continue it. (R5) | | pass — flow 10 (returning question without counter, completion); the path banner after completion is not asserted |
+| 10.10 | Throughout 10.3–10.9. | The chip never counts **up** after an answer, and at 0 it never says energy is back unless R-three was run. Note any exception with the time. (R7) | | not automated |
+| 10.11 | Register E (English); 10.3, 10.4, 10.7, 10.8. | "Not quite", "Correct answer: …", "Why?", "Got it", "Time to review", "Review"; no Spanish; nothing truncated; no em dash in any text. | | pass — baseline English 11/11 flows, tour 19/19; copy test: no em dash in any string |
+| 10.12 | **(human)** VoiceOver on, account E: 10.3, 10.4, 10.8. | After checking: "Not quite. Correct answer: …." then "You used 2 energy. 23 left.", each once; **the explanation is not read**. "Why?" is read as a button, collapsed, with its hint; activating it moves focus to "Why?" (heading), then the explanation, then "Got it"; closing returns focus to "Why?". During review the header reads "Questions to review" and the prompt "Let’s review this one. …". | | n/a (human) |
+| 10.13 | Reduce Motion on: the chip explainer, then "Why?". | Both sheets appear and go without sliding; the dim appears at once; nothing waits. | | pass — reduced-motion 7/7 flows, tour 19/19 (rerun); that nothing moves is not judged on screen; component tests assert no timing under Reduce Motion |
+| 10.14 | Dark appearance and the largest text size: 10.3, 10.4, 10.8. Then, with the app open, change the text size in Settings and return to the app. | Every state readable; nothing clipped; **Continuar** reachable. The explanation sheet scrolls and "Got it" stays in view. Note if any text appears clipped for a moment and then corrects itself (9.14 observation). | | pass — largest and dark + largest: 7/7 flows, tour 19/19 each; one heuristic target finding on 05-register, a false positive (report summary); the mid-session text-size change is not automated |
+
+**Experiential QA (gate C) — the owner's ratings, in the owner's words.** Targets from `DQ-DEC-017`; the
+before column is Polish Pass 01 (`80f8da4`).
+
+| Dimension | Before | Target | After (this build) | Notes |
+| --- | --- | --- | --- | --- |
+| Energy visibility and readability | 7/10 | ≥ 8 | | |
+| Immediacy and clarity of losing energy | 7/10 | ≥ 8 | | |
+| Wrong-answer feedback | 6/10 | ≥ 8 | | |
+| Transition to a re-queued question | 6/10 | ≥ 8 | | |
+| Zero-energy experience | 8/10 | ≥ 8 | | |
+| Overall polish, 1–10, and "prototype-y?" (yes / borderline / no) | "Still prototype-y, but materially more polished than before." | no | | |
+
+**Eight-state walk** (`POLISH_PASS_02_PROPOSAL.md` section D): for each state, the one thing the screen wants you
+to look at, and product / borderline / prototype, with one line of why. Target: none called "prototype".
+
+| State | The one thing to look at | Product / borderline / prototype | Why |
+| --- | --- | --- | --- |
+| Question | | | |
+| Wrong-answer feedback | | | |
+| Right-answer feedback | | | |
+| Review start | | | |
+| Returning question | | | |
+| Zero energy | | | |
+| Path | | | |
+| Completion | | | |
+
 ## 5. Timing
 
 | Part | iPhone | Emulator |
@@ -287,7 +346,8 @@ nothing on the device and records no verification of its own (section 3.2 rule 6
 | 7 — Step 7 parity (`DQ-DEC-012`) | 10 min | automated in part |
 | 8 — energy (`DQ-DEC-015`) | 15 min | automated in part |
 | 9 — Polish Pass 01 (`DQ-DEC-018`) | 30 min | automated in part |
-| **Total** | **about 2 h 55 min** | **about 1 h 20 min** |
+| 10 — Polish Pass 02 and post-QA fixes (`DQ-DEC-020`) | 35 min | automated in part |
+| **Total** | **about 3 h 30 min** | **about 1 h 20 min** |
 
 ## 6. After the run
 

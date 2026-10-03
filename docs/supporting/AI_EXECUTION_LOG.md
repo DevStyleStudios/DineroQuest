@@ -25,6 +25,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-019` | 2026-10-01 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Record the owner's Polish Pass 01 decisions D1–D12; prepare the D2 token/motion checkpoint with contrast evidence and the D8 bilingual copy checkpoint. Explicitly not authorized: the main polish implementation before both checkpoints are signed off. | Completed within scope: `DQ-DEC-018`; `11_TEST_STRATEGY.md` section 11.2 (A/B/C standard); `inspiration/` created and Git-ignored (empty — the owner adds the media); `POLISH_PASS_01_CHECKPOINTS.md`. Dependencies not yet installed (first implementation step). | Documentation only. Contrast computed with the WCAG 2.2 formula of `contrast.test.ts`: all 22 pairs pass in light and dark. |
 | `DQ-AI-020` | 2026-10-01 – 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner signed off the D2 and D8 checkpoints: implement Polish Pass 01 steps 1–6 — design-system docs and copy deck; `react-native-svg` and `react-native-reanimated` with `npx expo install`; semantic tokens; the central feedback module; shared components; energy, answer-feedback, review, and zero-energy polish. Explicitly not authorized: server, database, route, or flow changes without first reporting a blocker; copying Duolingo assets; committing reference media; representing placeholders as final art; device results. | Completed within scope. Surfaced and resolved by the owner: Reanimated removed after install (accepted); the documents-only commit that did not build alone was squashed into the implementation before the first push. Open verification items are listed below; they are not implementation blockers. No server, database, or route change. Gates B and C are the owner's. | `a350afe`, `4cf0f0c`, `894216e`, `9d0c2c0`, and this record, all with `Assisted-by: Claude Code` (rewritten from unpushed `b6d23e6`–`6f439a7` with identical trees; mapping below). `supabase test db` **212/212** (no reset); `npm run check` pass, `jest` **470/470** in 26 suites; `bundle:check` pass. E2E at `f3e0c5b` (= `894216e`), with the two conditions that lost flows to a tooling timeout rerun at `6f439a7` (= `9d0c2c0`): every condition passed every flow, tour 18/18 in all six — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-020.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-021` | 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner's iPhone QA of Polish Pass 01 (`80f8da4`): reconcile the QA into the records, analyse why the product still feels prototype-like, and propose Polish Pass 02 with acceptance criteria, owner decisions, and an account-management inventory. Explicitly not authorized: application-code changes; database or server changes; touching `main`; disturbing pushed history; capability-status changes. | Completed within scope, documentation only. Part 9 transcribed as the owner reported it; `DQ-DEC-019` (owner directions, direction only); `POLISH_PASS_02_PROPOSAL.md` (PROPOSED). Found: `HEAD` `58c2707`, three commits after `80f8da4` this log did not record, and an uncommitted working tree returning `useEnergy.ts` to `80f8da4`. Then, under `DQ-DEC-020`: the unknown state preserved, the files restored to `58c2707`, a dropped accessibility assertion restored, `03`/`05`/`10` amended for explanation disclosure, `POLISH_PASS_02_CHECKPOINTS.md` (iPhone recheck, copy checkpoint). Not pushed. | Test and documentation commits with `Assisted-by: Claude Code`; hashes in the session report. `npm run check`: `tsc`, `eslint`, `jest` **478/478** in 28 suites; `bundle:check` pass. Read-only checks: local `auth.users`, `auth.audit_log_entries`, gateway and auth logs; Drive media viewed in scratch only. |
+| `DQ-AI-022` | 2026-10-02 – 2026-10-03 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner approved the reconciliation push and the Polish Pass 02 copy: push the four reconciled commits; implement Polish Pass 02 on the approved proposal and copy; then provide the minimum targeted iPhone QA. Explicitly not authorized: account management; `main`; widening the pass; changing the mascot brief or the backups. | Completed within scope. Pushed `badf9f8..af79498` (fast-forward). Polish Pass 02 implemented in `09f18c8`; one recorded deviation (the explanation opens in the bottom sheet, to keep the top bar fixed under `DQ-DEC-010`). Documents: `09` v0.8, `10` v0.7, Copy Deck v1.2, Asset Registry, checklist Part 10, proposal and checkpoints, E2E report. | `09f18c8` and the documents commit, with `Assisted-by: Claude Code`. `jest` **497/497** in 29 suites; `bundle:check` pass; E2E at `09f18c8`: every flow and tour screen passed in all six conditions after tooling reruns — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-022.md`. Emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -1238,3 +1239,58 @@ read; 12 of about 90 screenshots were.
 
 **Evidence NOT produced.** No device, screen-reader, two-account, or localization verification is claimed. Gates B
 and C are the owner's results, transcribed. **Ledger:** no status in `05_FEATURE_LEDGER.md` changed.
+
+### `DQ-AI-022` — Polish Pass 02 implemented (`DQ-DEC-020`)
+
+**Authority.** The owner's directive of 2026-10-02 ("Approve Reconciliation push + Polish Pass 02 copy"): push the
+four reconciled commits (done: `badf9f8..af79498`, fast-forward; origin matched local); copy checkpoint approved
+with the owner's final strings; begin Polish Pass 02 on the approved proposal; no account management; keep the
+A/B/C model; afterwards, the minimum targeted iPhone QA for the retained energy fixes and the Polish Pass 02
+changes. `main`, the mascot brief, and the backup branch and patch were left untouched.
+
+**Implemented (`09f18c8`).**
+
+| Area | Change |
+| --- | --- |
+| Top bar (C1) | `AppBar`: one row in the fixed header of the path, lesson start, and question, the energy chip always trailing. The chip left the path's wrapping title row and the lesson start's body. The counter, or during review the review label, is a line under the row. |
+| Bottom sheet (C2) | `BottomSheet`: `Modal` with no built-in animation; the full-screen scrim fades in place and only the sheet translates; Reduce Motion shows and removes both at once; focus to the title, back to the opener on close. `EnergyInfoSheet` uses it. |
+| Feedback (C4) | `FeedbackSheet`: disc and short heading; the correct answer at once after a miss; a "¿Por qué?" control (button, label, hint, expanded state) opening the explanation in the bottom sheet; **Continuar**. No cost line; the explanation card and its scroll left the body. The result announcement is the result and, after a miss, the correct answer. |
+| Energy (C5) | `EnergyChip` lost the floating "−n"/"+n"; the count and pulse stay; the cost is still announced once after the result. |
+| Notices (C6) | `StatusMessage` information tone is a quiet line; error, offline, uncertain keep the panel. |
+| Review | Centred introduction (`ReviewCard`), "Empezar repaso" in the footer; the header shows "Repaso" (read "Preguntas para repasar") instead of the counter; the tag above the prompt is gone; prompts still read "Repasemos esta pregunta". |
+| Zero energy / energy back | Full state is a centred, borderless tinted moment with a larger ring and no resting mark; compact state borderless; banner borderless and announced in its own words. |
+| Copy | Owner-approved strings (es/en); `energy.cost` and `energy.refilled` retired; `feedback.details`, `feedback.detailsHint`, `feedback.detailsClose` (the approved "Entendido" / "Got it"), `a11y.reviewProgress` added; no em dash in any copy value. |
+| Icon | `info` added to the placeholder icon set (`DQ-ASSET-008`, Asset Registry updated). |
+| Tests | New `polish-pass-02.test.tsx` (sheet animation and focus, top bar); FeedbackSheet details control, reading order, focus return, no cost, no explanation by default; no floating delta; StatusMessage weights; review label and no counter; announcement without the explanation; em-dash check; copy pinned to the approved strings. Changed assertions follow the specification; none was dropped without a replacement. Planted defects (sliding modal, counter during review, explanation in the announcement) each failed a test, then were reverted. |
+| E2E | Flow 05 opens and closes the explanation; flow 10 and tour 16 assert no counter during review; new tour 12a (the explanation sheet); tour 13 closes it; the runner checks the chip's position across path, lesson start, and question. |
+
+**Surfaced, not silently decided.**
+
+1. **The explanation opens in the bottom sheet, not inside the feedback sheet.** The proposal's C4 and the first
+   `DQ-DEC-020` wording of `10` `DQ-SCR-012` put it inside the panel. Measured against `DQ-DEC-010`, expanding the
+   fixed footer at default text on a large phone takes the chrome past half the screen, so the whole header,
+   chip included, would join the scroll content the moment the learner asked "why". The sheet keeps the HUD fixed
+   and meets every `DQ-DEC-020` requirement. Recorded as a deviation in `10` v0.7 and the proposal.
+2. **"Not quite" and an older owner rule.** `copy-decisions.test.ts` keeps the 2026-09-29 rule that the incorrect
+   heading must not suggest the answer was close (`casi`, `close`). "Not quite" passes that check, and the owner
+   approved it explicitly on 2026-10-02; it is noted here in case the softer reading matters.
+3. **A test I added was withdrawn.** I briefly added `scr010.rule` to the "energy copy never blames" pattern list; its
+   `falla` pattern matches the approved "si fallas". The rule string was never in that list, so it was taken out
+   again rather than changing approved copy.
+4. **Dead variant.** The feedback mark's `resting` state is no longer drawn anywhere; left in place.
+
+**Verification.** `npm run check`: `tsc`, `eslint`, `jest` **497/497** in 29 suites; `bundle:check` pass;
+`git diff 58c2707 09f18c8 -- supabase` empty (no server or database change).
+E2E matrix `2026-10-03_01-54-52` at `09f18c8` (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-022.md`): every flow in every
+condition passed, after one rerun (baseline-es flow 01, blocked before the app opened by Android's "Chrome keeps
+stopping" dialog on the freshly booted emulator; rerun pass); tours 19/19 in all six conditions (reduced-motion on
+its fourth attempt, after a Maestro driver start-up timeout, a killed `uiautomator dump`, a degraded emulator
+restarted cold, and the Chrome dialog again, dismissed by `adb` when it had focus); the new chip check passed in
+all six conditions (right edge 1038 px, centre 227 px on path, lesson start, question); colour census pass. One
+hierarchy finding, `register-consent` with inverted bounds at the largest text sizes, is a heuristic false positive
+explained in the report. Scratch accounts 0 after every run; emulator settings restored and verified.
+
+Every E2E result is **emulator-verified, not physical-device-verified**. **Not verified, and not claimed:** anything
+on the iPhone, including the scrim, the chip's stability, the feel of the concise feedback, VoiceOver on the
+details control and the review label, and the post-QA energy fixes; gate C. **Ledger:** no status in
+`05_FEATURE_LEDGER.md` changed. The minimum iPhone QA is `DEVICE_QA_CHECKLIST.md` Part 10.
