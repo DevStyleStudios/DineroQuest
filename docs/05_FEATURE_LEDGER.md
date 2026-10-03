@@ -2,8 +2,8 @@
 Document: 05_FEATURE_LEDGER.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.4
-Last updated: 2026-10-01
+Version: 0.5
+Last updated: 2026-10-02
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -738,10 +738,10 @@ Each record below states the acceptance criteria that must all be satisfied, wit
 **Acceptance criteria**
 
 1. Every submitted answer produces an immediate correct or incorrect result from the authoritative system.
-2. Every result is accompanied by a useful explanation in the learner's language, not merely a verdict.
+2. Every result offers a useful explanation in the learner's language, not merely a verdict. The explanation is available from the result through an accessible details control and need not be visible by default; its content is never removed (`DQ-DEC-020`).
 3. The result is conveyed through text and iconography as well as color.
 4. Incorrect feedback explains the correct understanding and never shames, mocks, or uses fear-based framing.
-5. The result and its explanation are announced to screen readers.
+5. The result, and after a miss the correct answer, are announced to screen readers. The explanation is not announced automatically; the details control exposes its expanded state, and once activated the explanation is reachable in a logical reading order (`DQ-DEC-020`).
 6. Explanations that vary by state, institution, household, or tax status disclose that variation per `DQ-STATE-143`.
 
 ## DQ-CAP-019 — Lesson exit and recovery

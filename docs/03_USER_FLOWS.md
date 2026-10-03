@@ -4,8 +4,8 @@
 Document: 03_USER_FLOWS.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.4
-Last updated: 2026-10-01
+Version: 0.5
+Last updated: 2026-10-02
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -82,7 +82,7 @@ Where a capability is approved in principle but its mechanism is undecided, thes
 
 1. **Energy.** Each learner has account-level energy, maximum 25; a new account starts full. Each answer the server records uses 1, and a wrong answer uses 1 more. The balance never goes below 0. Energy refills by 1 every 30 minutes of server time, up to 25. Nothing else refills it.
 2. **The gate (DQ-FLOW-009, DQ-FLOW-010, DQ-FLOW-012).** With 0 energy no lesson attempt can be started or resumed and no answer can be submitted. The refusal records nothing; the learner stays where they were, with any selection kept. The path, the lesson start, and the question show that energy is out, why, and the time until the next unit (`DQ-STATE-196`). When the server reports energy again, the surface says so and the learner continues at the same question (`DQ-STATE-197`). An attempt with nothing left to answer can still be completed at 0; completing costs nothing.
-3. **Mistakes (DQ-FLOW-011).** A wrong answer no longer ends the attempt. Its result, the explanation, and the correct option (`DQ-DEC-013`) are shown, and the learner continues. After the first pass through the questions, each missed question is asked again — marked as a review (`DQ-STATE-198`) — until it is answered correctly. The server alone decides which question comes next.
+3. **Mistakes (DQ-FLOW-011).** A wrong answer no longer ends the attempt. Its result and the correct option (`DQ-DEC-013`) are shown, the explanation is available on request (`DQ-DEC-020`), and the learner continues. After the first pass through the questions, each missed question is asked again — marked as a review (`DQ-STATE-198`) — until it is answered correctly. The server alone decides which question comes next.
 4. **Completion (DQ-FLOW-013).** A lesson is complete when every question has been answered correctly once, re-asked answers included. The threshold-not-met path applies only to an attempt ended under the superseded rule; from there the learner starts a new attempt from the lesson start. `DQ-SCR-015` is retired for Slice 01.
 5. **Unknown energy (`DQ-STATE-199`).** If energy cannot be read, no balance and no block is claimed; a write the server refuses at 0 is shown as the out-of-energy state.
 6. **Never.** Energy is never framed as punishment, loss, or urgency; no reminder or notification is sent; earned progress is never hidden or withdrawn (Charter v0.4). No payment, advertisement, gem, or subscription refill exists (`02_MVP_SCOPE.md` section 7).
@@ -1560,11 +1560,11 @@ Authoritative outcome:
 
 1. The product presents the authoritative correct or incorrect result.
 2. The result uses text and accessible semantics in addition to color.
-3. The product provides a useful explanation in the selected language.
+3. The product makes a useful explanation in the selected language available from the result, behind a details control; it is not shown by default (`DQ-DEC-020`).
 4. Relevant English financial terminology may be included where it supports comprehension.
 5. Incorrect feedback remains respectful, nonjudgmental, and educational.
-6. The answer used energy — 1, or 2 when incorrect — as the server recorded it (section 2.1). An incorrect answer does not end the attempt; the correct option is shown, and the question will be asked again after the first pass.
-7. The learner reviews the explanation.
+6. The answer used energy — 1, or 2 when incorrect — as the server recorded it (section 2.1). An incorrect answer does not end the attempt; the correct option is shown at once, and the question will be asked again after the first pass.
+7. The learner may open the explanation with the details control; it appears only after activation.
 8. The learner explicitly continues.
 9. If the server names another question — the next in order, or a missed question returning as a review (`DQ-STATE-198`) — it becomes active.
 10. If every question has now been answered correctly, the product transitions to DQ-FLOW-013.
@@ -1645,7 +1645,8 @@ The accepted answer remains recorded and the learner remains at the same feedbac
 * Result announcements must not rely on motion, haptics, or color alone.
 * Feedback must be respectful and free from shame.
 * Explanations must remain readable at increased text sizes.
-* Screen-reader focus must move to the result and explanation before the continue action.
+* Screen-reader focus moves to the result. The result, and after a miss the correct answer, are announced once; the hidden explanation is not announced because an answer was submitted (`DQ-DEC-020`).
+* The details control has a clear accessible label and exposes its expanded or collapsed state; once activated, the explanation follows it in reading order, before the continue action. Sighted and screen-reader users get the same disclosure.
 
 ### Open decisions
 
