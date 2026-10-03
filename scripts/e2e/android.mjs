@@ -531,7 +531,11 @@ function checkScreen(screenName, xml, { density, width, height, lang }) {
   };
   const key = Object.keys(nonColour).find((name) => screenName.replace(/^\d+-/, '') === name);
   const nonColourOk = key === undefined ? null : nonColour[key]();
-  return { screen: screenName, clickable: clickable.length, issues, nonColourOk };
+  // Polish Pass 02 (`DQ-DEC-019` (4)): where the energy chip is drawn, for the
+  // same-place check across the path, the lesson start, and the question.
+  const chipNode = appNodes.find((node) => /^(path|lesson-start|question)-energy$/.test(node['resource-id'] ?? ''));
+  const chip = chipNode === undefined ? null : { x1: chipNode.x1, x2: chipNode.x2, y1: chipNode.y1, y2: chipNode.y2 };
+  return { screen: screenName, clickable: clickable.length, issues, nonColourOk, chip, chromeInline };
 }
 
 // ---------------------------------------------------------------------------
@@ -610,6 +614,26 @@ function retiredPixels(colours) {
  * Across a tour: the primary, the control boundary, and the divider are each drawn on
  * some screen, and no retired value is drawn on any screen.
  */
+/**
+ * Polish Pass 02 (`DQ-DEC-019` (4)): the energy chip is in the same place on the path,
+ * the lesson start, and the question — the same right edge and the same vertical centre,
+ * within 2 px. Not compared where the chrome joined the scroll content at the largest
+ * text sizes (`DQ-DEC-010`), where the top bar scrolls by design.
+ */
+function chipPlacement(tour) {
+  const names = ['07-path', '08-lesson-start', '09-question'];
+  const steps = names.map((name) => tour.find((step) => step.reached && step.screen === name));
+  const missing = names.filter((name, i) => steps[i] === undefined || steps[i].chip === null);
+  if (missing.length > 0) return { passed: false, detail: `chip not found on ${missing.join(', ')}` };
+  const inline = steps.filter((step) => step.chromeInline).map((step) => step.screen);
+  const where = steps.map((step) => `${step.screen}: right ${step.chip.x2}, centre ${(step.chip.y1 + step.chip.y2) / 2}`).join('; ');
+  if (inline.length > 0) return { passed: true, detail: `not compared: chrome inline on ${inline.join(', ')} (${where})` };
+  const [ref] = steps;
+  const centre = (c) => (c.y1 + c.y2) / 2;
+  const off = steps.filter((step) => Math.abs(step.chip.x2 - ref.chip.x2) > 2 || Math.abs(centre(step.chip) - centre(ref.chip)) > 2);
+  return { passed: off.length === 0, detail: where };
+}
+
 function checkTourColours(tour, scheme) {
   const p = palettes[scheme];
   const reached = tour.filter((step) => step.reached && step.colours);
@@ -951,6 +975,11 @@ try {
           detail: problems.length === 0 ? `${reached} screens sampled` : problems.join('; '),
         });
         if (problems.length > 0) exitCode = 1;
+      }
+      {
+        const check = chipPlacement(record.tour);
+        manifest.checks.push({ condition: conditionName, check: 'energy chip in the same place on path, lesson start, question (DQ-DEC-019)', ...check });
+        if (!check.passed) exitCode = 1;
       }
     }
     manifest.conditions.push(record);

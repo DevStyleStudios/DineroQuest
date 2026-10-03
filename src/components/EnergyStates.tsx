@@ -10,12 +10,17 @@
  * much of the current 30-minute interval has passed (from the server's clock, through
  * `useEnergy`), the minutes to the next unit (the existing `energy.next` wording, the
  * only countdown in the product), "Tu energía se está recargando", the reassurance that
- * progress is saved, the resting feedback mark, and one calm action. The title and body
- * are announced once; the minutes are not re-announced as they change.
+ * progress is saved, and one calm action. The title and body are announced once; the
+ * minutes are not re-announced as they change.
  *
- * REFILLED. A positive moment: the success surface, the energy icon, "¡Tu energía
- * volvió!…", and — where the learner was stopped — "Seguir". The chip's "+1" happens at
- * the same time. Announced once with the existing `energy.refilled` line.
+ * Polish Pass 02 (`DQ-DEC-020`): the full form is a centred moment on a tinted surface
+ * with no border, the ring as its one focal point (the resting mark beside it is gone);
+ * the compact form on the path is the same tint, also without a border.
+ *
+ * REFILLED. A positive moment: the success surface, the energy icon, "¡Ya tienes
+ * energía!", and — where the learner was stopped — "Seguir". Announced once, in the same
+ * words as on screen (the earlier announcement told the learner to continue a lesson
+ * even on a path where it was finished).
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -23,7 +28,6 @@ import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Button } from './Button';
-import { FeedbackMark } from './FeedbackMark';
 import { Icon } from './Icon';
 import { AppText } from './Text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -34,6 +38,8 @@ import { useAppTheme } from '@/theme/useAppTheme';
 import { motion, radius, space } from '@/theme/tokens';
 
 const RING = 88;
+/** The ring of the full, centred form: the focal point of the state. */
+const RING_FULL = 132;
 const STROKE = 8;
 
 type EnergyEmptyStateProps = {
@@ -62,26 +68,24 @@ export function EnergyEmptyState({
     announce(`${title}. ${body}`);
   }, [title, body]);
 
-  const radiusRing = (RING - STROKE) / 2;
+  const full = variant === 'full';
+  const size = full ? RING_FULL : RING;
+  const radiusRing = (size - STROKE) / 2;
   const circumference = 2 * Math.PI * radiusRing;
   const elapsed = intervalElapsed ?? 0;
 
   return (
     <View
       testID={testID}
-      style={[
-        styles.card,
-        variant === 'compact' ? styles.compact : null,
-        { backgroundColor: colors.energySurface, borderColor: colors.energyAccent },
-      ]}
+      style={[full ? styles.moment : styles.compact, { backgroundColor: colors.energySurface }]}
     >
-      <View style={styles.ringRow}>
-        <View style={styles.ring} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Svg width={RING} height={RING} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Circle cx={RING / 2} cy={RING / 2} r={radiusRing} stroke={colors.surfaceSubtle} strokeWidth={STROKE} fill="none" />
+      <View style={full ? styles.ringCentred : styles.ringRow}>
+        <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Svg width={size} height={size} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Circle cx={size / 2} cy={size / 2} r={radiusRing} stroke={colors.surfaceSubtle} strokeWidth={STROKE} fill="none" />
             <Circle
-              cx={RING / 2}
-              cy={RING / 2}
+              cx={size / 2}
+              cy={size / 2}
               r={radiusRing}
               stroke={colors.energyAccent}
               strokeWidth={STROKE}
@@ -89,33 +93,34 @@ export function EnergyEmptyState({
               fill="none"
               strokeDasharray={`${circumference} ${circumference}`}
               strokeDashoffset={circumference * (1 - elapsed)}
-              transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`}
             />
           </Svg>
           <View style={styles.ringCentre} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Icon name="bolt" size={28} color={colors.energyAccent} />
+            <Icon name="bolt" size={full ? 40 : 28} color={colors.energyAccent} />
           </View>
         </View>
-        {variant === 'full' ? <FeedbackMark state="resting" size={56} /> : null}
       </View>
       {minutesToNext !== null ? (
         // The visible caption carries the full-word label for screen readers, so the time is
         // read once, in words ("minutos" / "minutes") rather than the abbreviation.
         <AppText
           variant="bodyStrong"
-          style={[styles.next, { color: colors.energyText }]}
+          style={[styles.next, full ? styles.centred : null, { color: colors.energyText }]}
           accessibilityLabel={fillCopy(t('energy.nextA11y'), { minutes: minutesToNext })}
           testID={testID === undefined ? undefined : `${testID}-next`}
         >
           {fillCopy(t('energy.next'), { minutes: minutesToNext })}
         </AppText>
       ) : null}
-      <AppText variant="h2" accessibilityRole="header" style={styles.title}>
+      <AppText variant="h2" accessibilityRole="header" style={[styles.title, full ? styles.centred : null]}>
         {title}
       </AppText>
-      <AppText variant="body">{body}</AppText>
+      <AppText variant="body" style={full ? styles.centred : null}>
+        {body}
+      </AppText>
       {action !== undefined ? (
-        <View style={styles.action}>
+        <View style={[styles.action, styles.fullWidth]}>
           <Button label={action.label} onPress={action.onPress} variant="secondary" testID={action.testID} />
         </View>
       ) : null}
@@ -135,7 +140,7 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
   const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
 
   useEffect(() => {
-    announce(t('energy.refilled'));
+    announce(t('energy.refilledMessage'));
   }, [t]);
 
   useEffect(() => {
@@ -155,7 +160,6 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
         styles.banner,
         {
           backgroundColor: colors.successSurface,
-          borderColor: colors.feedbackSuccess,
           opacity: enter,
           transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
         },
@@ -182,15 +186,17 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
 export const ENERGY_STATE_MOTION = motion.energyRefill;
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 2, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg },
-  compact: { padding: space.lg },
-  ringRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
-  ring: { width: RING, height: RING },
+  moment: { alignItems: 'center', borderRadius: radius.lg, paddingVertical: space.xxl, paddingHorizontal: space.xl, marginBottom: space.lg },
+  compact: { borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },
+  ringRow: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md },
+  ringCentred: { alignItems: 'center', marginBottom: space.lg },
+  centred: { textAlign: 'center' },
+  fullWidth: { alignSelf: 'stretch' },
   ringCentre: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   next: { marginBottom: space.sm },
   title: { marginBottom: space.xs },
   action: { marginTop: space.lg },
-  banner: { borderWidth: 2, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },
+  banner: { borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },
   bannerRow: { flexDirection: 'row', alignItems: 'center', columnGap: space.md },
   bannerIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   bannerText: { flex: 1 },

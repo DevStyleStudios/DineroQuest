@@ -13,9 +13,12 @@
  *
  * WHAT IT NEVER DOES. It never computes a balance. Every number it shows is one the
  * server returned; when a new one arrives it animates from the previous server value to
- * the new one — the number counts, a "−n" (or "+n") rises into the chip, and the chip
- * pulses — and the screen-reader label is the new server value throughout. Under Reduce
- * Motion the new number is simply shown.
+ * the new one — the number counts and the chip pulses — and the screen-reader label is
+ * the new server value throughout. Under Reduce Motion the new number is simply shown.
+ *
+ * NO FLOATING COST (Polish Pass 02, `DQ-DEC-019` (1)). The "−n" / "+n" that rose into
+ * the chip is gone: the chip's own number changing is the energy feedback. The question
+ * screen still announces the cost to screen readers once, after the result.
  *
  * SIGNATURES. A change in the server's balance plays its signatures (`energyEvents`):
  * spent (only when the balance actually went down — a repeat that spent nothing plays
@@ -67,11 +70,9 @@ export function EnergyChip({ balance, max, serverNow, minutesToNext, testID }: E
   // The number on screen: the server's value, or — for `motion.energyDelta` after a
   // change — a count from the previous server value to it.
   const [shown, setShown] = useState(balance);
-  const [delta, setDelta] = useState<number | null>(null);
   const previous = useRef<number | null>(null);
   const count = useRef(new Animated.Value(balance)).current;
   const pulse = useRef(new Animated.Value(1)).current;
-  const float = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const before = previous.current;
@@ -90,31 +91,24 @@ export function EnergyChip({ balance, max, serverNow, minutesToNext, testID }: E
 
     if (reduceMotion) {
       setShown(balance);
-      setDelta(null);
       return;
     }
-    setDelta(balance - before);
     count.setValue(before);
-    float.setValue(0);
     const listener = count.addListener(({ value }) => setShown(Math.round(value)));
     const animation = Animated.parallel([
       Animated.timing(count, { toValue: balance, duration: motion.energyDelta, useNativeDriver: false }),
-      Animated.timing(float, { toValue: 1, duration: motion.energyDelta, useNativeDriver: true }),
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1.12, duration: motion.energyPulse / 2, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 1, duration: motion.energyPulse / 2, useNativeDriver: true }),
       ]),
     ]);
-    animation.start(() => {
-      setShown(balance);
-      setDelta(null);
-    });
+    animation.start(() => setShown(balance));
     return () => {
       animation.stop();
       count.removeListener(listener);
       setShown(balance);
     };
-  }, [balance, count, float, pulse, reduceMotion, serverNow, t]);
+  }, [balance, count, pulse, reduceMotion, serverNow, t]);
 
   const label = fillCopy(t('energy.a11y'), { n: balance, max });
 
@@ -152,24 +146,6 @@ export function EnergyChip({ balance, max, serverNow, minutesToNext, testID }: E
             </AppText>
           ) : null}
         </Animated.View>
-        {delta !== null ? (
-          <Animated.View
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[
-              styles.delta,
-              {
-                opacity: float.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }),
-                transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }],
-              },
-            ]}
-          >
-            <AppText variant="bodyStrong" style={{ color: delta < 0 ? colors.energyLow : colors.successText }}>
-              {delta < 0 ? `−${String(-delta)}` : `+${String(delta)}`}
-            </AppText>
-          </Animated.View>
-        ) : null}
       </Pressable>
       <EnergyInfoSheet
         visible={infoOpen}
@@ -194,5 +170,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 2,
   },
-  delta: { position: 'absolute', right: space.sm, bottom: -space.lg },
 });

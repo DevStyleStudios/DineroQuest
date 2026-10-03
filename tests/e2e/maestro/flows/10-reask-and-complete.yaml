@@ -56,18 +56,26 @@ tags:
       id: review-card
     timeout: 30000
 - assertVisible: ${MAESTRO_T_REVIEW_TITLE}
+# Polish Pass 02 (DQ-DEC-019): review has its own label, never the ordinary counter.
+- assertVisible:
+    id: question-reasked
+- assertNotVisible:
+    id: question-progress
 - takeScreenshot: 10-0-review-card
 - runFlow:
     file: ../subflows/tap.yaml
     env:
       TARGET: review-card-start
-# Question 1 returns, marked as a review (DQ-STATE-198).
+# Question 1 returns, marked as a review (DQ-STATE-198), with no "1 of 3" counter.
 - extendedWaitUntil:
     visible:
-      id: question-reasked
+      id: question-prompt
     timeout: 30000
+- assertVisible:
+    id: question-reasked
 - assertVisible: ${MAESTRO_T_REVIEW_TAG}
-- assertVisible: ".*1.*3.*"
+- assertNotVisible:
+    id: question-progress
 - assertVisible:
     id: question-submit
     enabled: false

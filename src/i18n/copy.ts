@@ -132,7 +132,6 @@ export type CopyKey =
   | 'energy.outTitle'
   | 'energy.outBody'
   | 'energy.next'
-  | 'energy.refilled'
   | 'review.title'
   | 'review.body'
   | 'review.start'
@@ -151,7 +150,6 @@ export type CopyKey =
   | 'energyInfo.point4'
   | 'energyInfo.close'
   | 'energyInfo.chipHint'
-  | 'energy.cost'
   | 'energy.costA11y'
   | 'energy.refilledMessage'
   | 'energy.refilledAction'
@@ -161,6 +159,9 @@ export type CopyKey =
   | 'praise.5'
   | 'praise.reviewed'
   | 'feedback.correctAnswer'
+  | 'feedback.details'
+  | 'feedback.detailsHint'
+  | 'feedback.detailsClose'
   | 'scr016.title'
   | 'scr016.body'
   | 'scr016.check'
@@ -177,6 +178,7 @@ export type CopyKey =
   | 'a11y.lessonProgress'
   | 'a11y.selectedAnswer'
   | 'a11y.optionCorrect'
+  | 'a11y.reviewProgress'
   | 'a11y.resultCorrect'
   | 'a11y.resultIncorrect'
   | 'a11y.lessonComplete';
@@ -277,8 +279,7 @@ const es: Record<CopyKey, string> = {
   'scr009.status.available': 'Disponible',
   'scr009.status.unavailable': 'No disponible en este idioma',
   'scr010.start': 'Comenzar lección',
-  'scr010.rule':
-    'Cada respuesta usa 1 de energía y un error usa 1 más. Las preguntas que falles volverán al final.',
+  'scr010.rule': 'Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final.',
   'scr010.minutes.one': 'Alrededor de [minutes] minuto',
   'scr010.minutes.other': 'Unos [minutes] minutos',
   'scr010.questions.one': '[total] pregunta',
@@ -286,7 +287,7 @@ const es: Record<CopyKey, string> = {
   'scr011.submit': 'Revisar respuesta',
   'scr011.progress': 'Pregunta [current] de [total]',
   'scr012.correct': '¡Correcto!',
-  'scr012.incorrect': 'No es la respuesta correcta. Veamos la idea clave.',
+  'scr012.incorrect': 'No es correcto',
   'scr012.continue': 'Continuar',
   'scr013.title': '¿Salir de la lección?',
   'scr013.body':
@@ -302,9 +303,8 @@ const es: Record<CopyKey, string> = {
   'energy.outTitle': 'Te quedaste sin energía',
   'energy.outBody': 'La energía se recarga sola: 1 cada 30 minutos.',
   'energy.next': 'Siguiente energía en [minutes] min',
-  'energy.refilled': 'Ya tienes energía. Puedes continuar.',
   'review.title': 'Hora de repasar',
-  'review.body': 'Vamos a volver a las preguntas que se te complicaron. Ya viste las respuestas; ahora toca reforzarlas.',
+  'review.body': 'Vamos con las que se te complicaron.',
   'review.start': 'Empezar repaso',
   'review.tag': 'Repaso',
   'energy.lowLabel': 'Poca energía',
@@ -321,9 +321,8 @@ const es: Record<CopyKey, string> = {
   'energyInfo.point4': 'Las preguntas que falles vuelven al final para que las repases.',
   'energyInfo.close': 'Entendido',
   'energyInfo.chipHint': 'Toca para ver cómo funciona la energía',
-  'energy.cost': '−[n] energía',
   'energy.costA11y': 'Usaste [n] de energía. Te quedan [left].',
-  'energy.refilledMessage': '¡Tu energía volvió! Ya puedes continuar con tu lección.',
+  'energy.refilledMessage': '¡Ya tienes energía!',
   'energy.refilledAction': 'Seguir',
   'praise.2': '¡Exacto!',
   'praise.3': '¡Muy bien!',
@@ -331,6 +330,9 @@ const es: Record<CopyKey, string> = {
   'praise.5': '¡Buen trabajo!',
   'praise.reviewed': '¡Ahora sí!',
   'feedback.correctAnswer': 'Respuesta correcta: [answer]',
+  'feedback.details': '¿Por qué?',
+  'feedback.detailsHint': 'Muestra u oculta la explicación',
+  'feedback.detailsClose': 'Entendido',
   'scr016.title': 'Verificando tu resultado',
   'scr016.body': 'Estamos confirmando si se registró tu lección.',
   'scr016.check': 'Comprobar de nuevo',
@@ -347,8 +349,9 @@ const es: Record<CopyKey, string> = {
   'a11y.lessonProgress': 'Progreso de la lección: [current] de [total]',
   'a11y.selectedAnswer': 'Respuesta seleccionada: [answer]',
   'a11y.optionCorrect': 'Respuesta correcta',
-  'a11y.resultCorrect': 'Correcto. [explanation]',
-  'a11y.resultIncorrect': 'Respuesta no correcta. [explanation]',
+  'a11y.reviewProgress': 'Preguntas para repasar',
+  'a11y.resultCorrect': 'Correcto.',
+  'a11y.resultIncorrect': 'No es correcto. Respuesta correcta: [answer].',
   'a11y.lessonComplete': 'Lección completada.',
 };
 
@@ -437,8 +440,7 @@ const en: Record<CopyKey, string> = {
   'scr009.status.available': 'Available',
   'scr009.status.unavailable': 'Not available in this language',
   'scr010.start': 'Start lesson',
-  'scr010.rule':
-    'Each answer uses 1 energy, and a mistake uses 1 more. Questions you miss come back at the end.',
+  'scr010.rule': 'Each answer uses 1 Energy; a miss uses 2. Missed questions return at the end.',
   'scr010.minutes.one': 'About [minutes] minute',
   'scr010.minutes.other': 'About [minutes] minutes',
   'scr010.questions.one': '[total] question',
@@ -446,7 +448,7 @@ const en: Record<CopyKey, string> = {
   'scr011.submit': 'Check answer',
   'scr011.progress': 'Question [current] of [total]',
   'scr012.correct': 'That’s right!',
-  'scr012.incorrect': 'That’s not the right answer. Let’s look at the key idea.',
+  'scr012.incorrect': 'Not quite',
   'scr012.continue': 'Continue',
   'scr013.title': 'Leave the lesson?',
   'scr013.body':
@@ -462,15 +464,14 @@ const en: Record<CopyKey, string> = {
   'energy.outTitle': 'You’re out of energy',
   'energy.outBody': 'Energy refills on its own: 1 every 30 minutes.',
   'energy.next': 'Next energy in [minutes] min',
-  'energy.refilled': 'You have energy again. You can continue.',
   'review.title': 'Time to review',
-  'review.body': 'Let’s revisit the questions you missed. You’ve seen the answers—now let’s reinforce them.',
+  'review.body': 'Let’s go back to the ones you missed.',
   'review.start': 'Start review',
   'review.tag': 'Review',
   'energy.lowLabel': 'Low energy',
   'energy.lowAnnounce': 'You’re running low on energy: [n] of 25 remaining.',
   'energy.emptyTitle': 'Your energy is recharging',
-  'energy.emptyBody': 'You recover 1 energy every 30 minutes. Your progress is saved.',
+  'energy.emptyBody': 'You regain 1 Energy every 30 minutes. Your progress is saved.',
   'energy.nextA11y': 'Next energy in [minutes] minutes',
   'energy.emptyAction': 'Back to my path',
   'energyInfo.title': 'How Energy works',
@@ -481,9 +482,8 @@ const en: Record<CopyKey, string> = {
   'energyInfo.point4': 'Questions you miss come back at the end so you can review them.',
   'energyInfo.close': 'Got it',
   'energyInfo.chipHint': 'Tap to see how energy works',
-  'energy.cost': '−[n] Energy',
   'energy.costA11y': 'You used [n] energy. [left] left.',
-  'energy.refilledMessage': 'Energy’s back! You can continue your lesson.',
+  'energy.refilledMessage': 'Energy is back!',
   'energy.refilledAction': 'Keep going',
   'praise.2': 'Exactly!',
   'praise.3': 'Nicely done!',
@@ -491,6 +491,9 @@ const en: Record<CopyKey, string> = {
   'praise.5': 'Good thinking!',
   'praise.reviewed': 'Got it this time!',
   'feedback.correctAnswer': 'Correct answer: [answer]',
+  'feedback.details': 'Why?',
+  'feedback.detailsHint': 'Shows or hides the explanation',
+  'feedback.detailsClose': 'Got it',
   'scr016.title': 'Checking your result',
   'scr016.body': 'We’re confirming whether your lesson was recorded.',
   'scr016.check': 'Check again',
@@ -507,8 +510,9 @@ const en: Record<CopyKey, string> = {
   'a11y.lessonProgress': 'Lesson progress: [current] of [total]',
   'a11y.selectedAnswer': 'Selected answer: [answer]',
   'a11y.optionCorrect': 'Correct answer',
-  'a11y.resultCorrect': 'Correct. [explanation]',
-  'a11y.resultIncorrect': 'Not correct. [explanation]',
+  'a11y.reviewProgress': 'Questions to review',
+  'a11y.resultCorrect': 'Correct.',
+  'a11y.resultIncorrect': 'Not quite. Correct answer: [answer].',
   'a11y.lessonComplete': 'Lesson complete.',
 };
 

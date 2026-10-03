@@ -28,6 +28,12 @@
  * token is kept for the marker and the border, where the 3:1 non-text threshold
  * applies; as body text it measures under 4.5:1 in light appearance (see
  * `tests/unit/contrast.test.ts`). No token was changed.
+ *
+ * TWO WEIGHTS (Polish Pass 02, `DQ-DEC-020` C6). Only states that need attention —
+ * error, offline, uncertain — are drawn as a bordered panel. An information message
+ * (the lesson rule, all lessons complete, up to date, resumed) is a quiet line: the same
+ * marker and text, with no border and no raised surface, so routine information stops
+ * reading as a stack of cards. Role, announcement, and action are the same in both.
  */
 
 import { useEffect, type ReactNode } from 'react';
@@ -77,14 +83,17 @@ export function StatusMessage({
         ? colors.actionSecondary
         : colors.borderDefault;
 
+  const quiet = tone === 'info';
+
   return (
     <View
       testID={testID}
       accessibilityRole="alert"
-      style={[
-        styles.container,
-        { backgroundColor: colors.surfaceRaised, borderColor: accent },
-      ]}
+      style={
+        quiet
+          ? styles.quiet
+          : [styles.container, { backgroundColor: colors.surfaceRaised, borderColor: accent }]
+      }
     >
       <View style={styles.row}>
         <AppText
@@ -121,4 +130,5 @@ const styles = StyleSheet.create({
   marker: { width: space.xl },
   message: { flex: 1 },
   action: { marginTop: space.md },
+  quiet: { paddingVertical: space.xs, marginBottom: space.lg },
 });

@@ -20,7 +20,7 @@ import type { ReactElement } from 'react';
 import { AccessibilityInfo, Animated, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { resolveCopy, type CopyKey } from '@/i18n/copy';
+import { fillCopy, resolveCopy, type CopyKey } from '@/i18n/copy';
 import { resetAnnouncements } from '@/lib/a11y';
 import { initialLessonState, type LastResult, type LessonState } from '@/features/attempt/lessonState';
 import type { LessonContent } from '@/services/lessons';
@@ -201,19 +201,37 @@ describe('feedback panel (P-07, P-08, P-11)', () => {
     expect(texts.indexOf(en('scr012.incorrect'))).toBeLessThan(texts.indexOf(en('scr012.continue')));
   });
 
-  it('the explanation is in the scrolling body, not the footer, so a long one cannot push Continue out of view', async () => {
+  // Polish Pass 02 (`DQ-DEC-020`): the explanation is not in the body or the panel by
+  // default. It opens over the lesson from the panel's "Why?" control, so the panel
+  // keeps its size and Continue stays in view.
+  it.each([true, false])(
+    'correct=%s: the explanation appears only after "Why?", and the panel keeps the result and Continue',
+    async (correct) => {
+      mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(correct) };
+      await show(LessonQuestionScreen);
+      expect(screen.queryByTestId('question-explanation', { includeHiddenElements: true })).toBeNull();
+      expect(screen.queryByText('Because budgets plan spending.', { includeHiddenElements: true })).toBeNull();
+      const footer = screen.getByTestId('screen-footer-content');
+      expect(within(footer).getByTestId('question-details')).toBeTruthy();
+      expect(within(footer).getByTestId('question-continue')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId('question-details'));
+      expect(screen.getByTestId('question-details-explanation').props.children).toBe('Because budgets plan spending.');
+      await fireEvent.press(screen.getByTestId('question-details-close'));
+      expect(screen.queryByText('Because budgets plan spending.', { includeHiddenElements: true })).toBeNull();
+    },
+  );
+
+  it('after a miss the correct answer is shown at once, in the panel', async () => {
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
     await show(LessonQuestionScreen);
     const footer = screen.getByTestId('screen-footer-content');
-    expect(within(footer).queryByText('Because budgets plan spending.')).toBeNull();
-    const explanation = screen.getByTestId('question-explanation');
-    expect(within(explanation).getByText('Because budgets plan spending.')).toBeTruthy();
-    // Reading order: explanation, then the result heading, then Continue.
-    const all = screen.getAllByText(/.+/).map((node) => node.props.children);
-    expect(all.indexOf('Because budgets plan spending.')).toBeLessThan(all.indexOf(en('scr012.incorrect')));
+    expect(within(footer).getByText(fillCopy(en('feedback.correctAnswer'), { answer: 'C' }))).toBeTruthy();
   });
 
-  it('when a result arrives the body scrolls to reveal the explanation, once per result', async () => {
+  // At the largest text sizes the chrome is inline (`DQ-DEC-010`), so the result itself
+  // can be below the fold; the body scrolls to the end once per result.
+  it('when a result arrives the body scrolls to the end once, per result', async () => {
     const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
     const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
       cb(0);
@@ -299,13 +317,15 @@ describe('options after checking (P-06, DQ-FLOW-010)', () => {
 
 describe('announcement and haptic, once per result (P-22, DQ-STATE-186)', () => {
   it.each([
-    [true, 'success', 'a11y.resultCorrect'],
+    // `DQ-DEC-020`: the result, and after a miss the correct answer; never the hidden
+    // explanation.
+    [true, 'success', en('a11y.resultCorrect')],
     // `DQ-DEC-018` D5: the incorrect-answer haptic is the stronger Error pattern (was Warning).
-    [false, 'error', 'a11y.resultIncorrect'],
-  ] as const)('correct=%s: one %s haptic and one announcement, not repeated on re-render', async (correct, type, key) => {
+    [false, 'error', fillCopy(en('a11y.resultIncorrect'), { answer: 'C' })],
+  ] as const)('correct=%s: one %s haptic and one announcement, not repeated on re-render', async (correct, type, message) => {
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(correct) };
     const view = await show(LessonQuestionScreen);
-    const message = en(key).replace('[explanation]', 'Because budgets plan spending.');
+    expect(announced).not.toHaveBeenCalledWith(expect.stringContaining('Because budgets plan spending.'));
     expect(announced.mock.calls.filter(([m]) => m === message)).toHaveLength(1);
     expect(haptics.notificationAsync).toHaveBeenCalledTimes(1);
     expect(haptics.notificationAsync).toHaveBeenCalledWith(type);

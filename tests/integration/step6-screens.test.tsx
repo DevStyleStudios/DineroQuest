@@ -328,9 +328,9 @@ describe('energy (DQ-DEC-015)', () => {
     mockEnergy = { ...FULL_ENERGY, energy: { balance: 1, max: 25, nextRefillAt: '2026-10-01T13:00:00Z', serverNow: '2026-10-01T12:31:00Z' }, refilled: true };
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
     await show(LessonQuestionScreen);
-    // Shown as the approved refill line; the earlier line is now its announcement.
+    // Shown and announced in the same approved words (Polish Pass 02 checkpoint).
     expect(screen.getByText(en('energy.refilledMessage'))).toBeTruthy();
-    expect(announced).toHaveBeenCalledWith(en('energy.refilled'));
+    expect(announced).toHaveBeenCalledWith(en('energy.refilledMessage'));
     await fireEvent.press(screen.getByTestId('question-submit'));
     expect(mockActions.submit).toHaveBeenCalledTimes(1);
   });
@@ -338,16 +338,32 @@ describe('energy (DQ-DEC-015)', () => {
   it('marks a missed question that comes back, as part of its prompt (DQ-STATE-198)', async () => {
     mockLessonState = { ...ACTIVE, currentQuestionIndex: 0, currentRound: 2, correctAnswers: 2 };
     await show(LessonQuestionScreen);
-    // Polish Pass 01: the first returning question is introduced by the review card,
-    // announced once, before the question itself.
+    // The first returning question is introduced once, before the question itself.
     expect(screen.getByText(en('review.title'))).toBeTruthy();
     expect(announced).toHaveBeenCalledWith(`${en('review.title')}. ${en('review.body')}`);
-    expect(screen.queryByTestId('question-reasked')).toBeNull();
-    await fireEvent.press(screen.getByTestId('review-card-start'));
-    // Then the question carries the review tag, and is read as a returning question.
+    expect(screen.queryByTestId('question-prompt')).toBeNull();
+    // Polish Pass 02 (`DQ-DEC-019` (3)): review has its own label in the header, never
+    // the ordinary counter, which restarted at "1 of 3" and read as a reset.
     expect(screen.getByTestId('question-reasked')).toBeTruthy();
-    expect(within(screen.getByTestId('question-reasked')).getByText(en('review.tag'))).toBeTruthy();
+    expect(screen.queryByTestId('question-progress')).toBeNull();
+    expect(screen.queryByText(/Question \d+ of \d+/)).toBeNull();
+    // Its action is the footer's primary action.
+    expect(within(screen.getByTestId('screen-footer-content')).getByTestId('review-card-start')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('review-card-start'));
+    // Then the question: the review label stays, read as one; the counter stays away; the
+    // prompt is read as a returning question (`DQ-CAP-030` criterion 3).
+    const label = screen.getByTestId('question-reasked');
+    expect(within(label).getByText(en('review.tag'))).toBeTruthy();
+    expect(label.props.accessibilityLabel).toBe(en('a11y.reviewProgress'));
+    expect(screen.queryByTestId('question-progress')).toBeNull();
     expect(screen.getByTestId('question-prompt').props.accessibilityLabel).toBe(`${en('scr011.reasked')}. First prompt?`);
+  });
+
+  it('in the first pass the counter shows, and no review label', async () => {
+    mockLessonState = { ...ACTIVE, currentQuestionIndex: 1, currentRound: 1, correctAnswers: 1 };
+    await show(LessonQuestionScreen);
+    expect(screen.getByTestId('question-progress')).toBeTruthy();
+    expect(screen.queryByTestId('question-reasked')).toBeNull();
   });
 
   it('the lesson start states the energy rule and, at 0 after a refusal, cannot start (DQ-STATE-196)', async () => {

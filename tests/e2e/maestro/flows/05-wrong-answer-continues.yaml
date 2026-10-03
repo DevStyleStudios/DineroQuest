@@ -41,13 +41,33 @@ tags:
     file: ../subflows/answer.yaml
     env:
       OPTION: "0"
-# Non-colour feedback: a text heading, and an explanation (DQ-STATE-156, 191).
+# Non-colour feedback: a text heading and a glyph (DQ-STATE-156, 191).
 - assertVisible: ${MAESTRO_T_INCORRECT}
 - assertVisible:
     id: question-result
 - assertVisible:
     id: question-feedback-panel
+# Polish Pass 02 (DQ-DEC-020): the correct answer at once; the explanation only on request.
+- assertVisible:
+    id: feedback-correct-answer
+- assertNotVisible:
+    id: question-details-explanation
 - takeScreenshot: 05-1-incorrect
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-details
+- extendedWaitUntil:
+    visible:
+      id: question-details-explanation
+    timeout: 10000
+- takeScreenshot: 05-1b-explanation
+- tapOn:
+    id: question-details-close
+- extendedWaitUntil:
+    notVisible:
+      id: question-details-explanation
+    timeout: 10000
 # The options are locked, and the correct option is revealed (DQ-DEC-013).
 - scrollUntilVisible:
     element:

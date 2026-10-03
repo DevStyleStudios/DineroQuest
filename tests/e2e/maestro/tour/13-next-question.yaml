@@ -3,7 +3,14 @@
 appId: host.exp.exponent
 name: tour 13-next-question
 ---
-# The result of step 12 is on screen; continuing goes to question 2, with energy shown.
+# Step 12a left the explanation sheet open over the result of step 12: close it, then
+# continuing goes to question 2, with energy shown.
+- tapOn:
+    id: question-details-close
+- extendedWaitUntil:
+    notVisible:
+      id: question-details-explanation
+    timeout: 10000
 - runFlow:
     file: ../subflows/tap.yaml
     env:

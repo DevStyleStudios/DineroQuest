@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review';
+export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review' | 'info';
 
 type IconProps = { name: IconName; size?: number; color: string; strokeWidth?: number };
 
@@ -40,6 +40,13 @@ export function Icon({ name, size = 24, color, strokeWidth = 3 }: IconProps): Re
         <>
           <Path d="M19 12a7 7 0 1 1-2.05-4.95" {...common} />
           <Path d="M19 4v4h-4" {...common} />
+        </>
+      ) : null}
+      {name === 'info' ? (
+        // Polish Pass 02: the details control ("¿Por qué?"). A circle with an "i".
+        <>
+          <Path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z" {...common} />
+          <Path d="M12 11v6M12 7.5v.01" {...common} />
         </>
       ) : null}
     </Svg>

@@ -28,6 +28,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { AppBar } from '@/components/AppBar';
 import { Button } from '@/components/Button';
 import { EnergyChip } from '@/components/EnergyChip';
 import { EnergyEmptyState, EnergyRefillBanner } from '@/components/EnergyStates';
@@ -128,8 +129,26 @@ export default function LessonStartScreen(): ReactNode {
       </View>
     );
 
+  // Polish Pass 02: the chip sits in the shared top bar, in the same place as on the path
+  // and the question, instead of in the body after the description (iPhone QA 9.2).
+  const header = (
+    <AppBar
+      trailing={
+        energy.energy !== null ? (
+          <EnergyChip
+            balance={energy.energy.balance}
+            max={energy.energy.max}
+            serverNow={energy.energy.serverNow}
+            minutesToNext={energy.minutesToNext}
+            testID="lesson-start-energy"
+          />
+        ) : null
+      }
+    />
+  );
+
   return (
-    <Screen variant="content" footer={footer} accessibilityLabel={content?.title ?? t('shared.a11y.loading')}>
+    <Screen variant="content" header={header} footer={footer} accessibilityLabel={content?.title ?? t('shared.a11y.loading')}>
       {state.contentStatus === 'loading' || (state.contentStatus === 'idle' && content === null) ? (
         <LoadingStatus
           message={t('shared.loading')}
@@ -165,18 +184,6 @@ export default function LessonStartScreen(): ReactNode {
               total: content.totalQuestions,
             })}`}
           </AppText>
-
-          <View style={{ alignItems: 'flex-start', marginBottom: space.sm }}>
-            {energy.energy !== null ? (
-            <EnergyChip
-              balance={energy.energy.balance}
-              max={energy.energy.max}
-              serverNow={energy.energy.serverNow}
-              minutesToNext={energy.minutesToNext}
-              testID="lesson-start-energy"
-            />
-          ) : null}
-          </View>
 
           {/* The rule, before it matters (`DQ-CAP-030`, `DQ-DEC-015`). */}
           <StatusMessage message={t('scr010.rule')} tone="info" testID="lesson-start-rule" />

@@ -68,12 +68,26 @@
  *   returning questions carry a "Repaso" tag and are read as "Repasemos esta pregunta".
  * - Zero energy: a designed state above the paused question; the choice is kept.
  * - Every haptic is a feedback signature (`src/lib/feedbackSignatures.ts`).
+ *
+ * Polish Pass 02 (`DQ-DEC-019`, `DQ-DEC-020`):
+ * - Header: the shared `AppBar` — ✕, progress bar, and the energy chip in the same
+ *   top-right place as on the path and the lesson start. Under it, "Pregunta n de N" in
+ *   the first pass; during review the counter is not shown (it restarted at 1 and read
+ *   as a reset) and the review label takes its place, read as "Preguntas para repasar".
+ * - Feedback: concise. The explanation is no longer in the body; the sheet's "¿Por qué?"
+ *   control opens it. The result announcement carries the result and, after a miss, the
+ *   correct answer, never the hidden explanation. No energy cost is drawn; its
+ *   announcement to screen readers stays.
+ * - Review: the introduction is a centred moment in place of the body, and "Empezar
+ *   repaso" is the footer's primary action. Returning prompts are still read as
+ *   "Repasemos esta pregunta" (`DQ-CAP-030` criterion 3).
  */
 
 import { router, Redirect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, BackHandler, View } from 'react-native';
 
+import { AppBar } from '@/components/AppBar';
 import { Button } from '@/components/Button';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -101,7 +115,7 @@ import { praiseCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 
 export default function LessonQuestionScreen(): ReactNode {
   const { t } = useCopy();
@@ -146,7 +160,15 @@ export default function LessonQuestionScreen(): ReactNode {
       ? balanceBefore.current - result.energy.balance
       : null;
 
+  // After a miss the server reveals the correct option (`DQ-DEC-013`).
+  const revealedAnswer =
+    result !== null && !result.isCorrect && result.correctOptionIndex !== null && question !== undefined
+      ? question.options[result.correctOptionIndex]
+      : undefined;
+
   // One announcement and one signature per result, however often the sheet re-mounts.
+  // The hidden explanation is not part of it (`DQ-DEC-020`): the result, and after a miss
+  // the correct answer.
   const signalledResult = useRef<string | null>(null);
   useEffect(() => {
     if (result === null) return;
@@ -154,16 +176,18 @@ export default function LessonQuestionScreen(): ReactNode {
     if (signalledResult.current === resultKey) return;
     signalledResult.current = resultKey;
     announce(
-      fillCopy(t(result.isCorrect ? 'a11y.resultCorrect' : 'a11y.resultIncorrect'), {
-        explanation: result.explanation,
-      }),
+      result.isCorrect
+        ? t('a11y.resultCorrect')
+        : revealedAnswer === undefined
+          ? `${t('scr012.incorrect')}.`
+          : fillCopy(t('a11y.resultIncorrect'), { answer: revealedAnswer }),
     );
     playSignature(result.isCorrect ? 'correct' : 'incorrect');
     // The energy it cost, after the result rather than over it.
     if (cost !== null) {
       announceAfterCurrent(fillCopy(t('energy.costA11y'), { n: cost, left: result.energy.balance }));
     }
-  }, [attemptId, cost, result, t]);
+  }, [attemptId, cost, result, revealedAnswer, t]);
 
   // `DQ-FLOW-012`: confirmation only after meaningful interaction.
   const interacted =
@@ -213,39 +237,51 @@ export default function LessonQuestionScreen(): ReactNode {
   const outOfEnergy = result === null && (energy.blocked || (refusedForEnergy && energy.energy === null));
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.sm }}>
-      <IconButton glyph="✕" icon="close" label={t('scr013.leave')} onPress={requestExit} testID="question-exit" />
-      <View style={{ flex: 1, rowGap: space.xs }}>
-        <ProgressBar value={total === 0 ? 0 : answered / total} reviewing={reviewing} testID="question-progress-bar" />
-        <AppText
-          variant="label"
-          tone="secondary"
-          accessibilityLabel={fillCopy(t('a11y.lessonProgress'), { current, total })}
-          testID="question-progress"
-        >
-          {fillCopy(t('scr011.progress'), { current, total })}
-        </AppText>
-      </View>
-      {energy.energy !== null ? (
-        <EnergyChip
-          balance={energy.energy.balance}
-          max={energy.energy.max}
-          serverNow={energy.energy.serverNow}
-          minutesToNext={energy.minutesToNext}
-          testID="question-energy"
-        />
-      ) : null}
-    </View>
+    <AppBar
+      leading={<IconButton glyph="✕" icon="close" label={t('scr013.leave')} onPress={requestExit} testID="question-exit" />}
+      center={<ProgressBar value={total === 0 ? 0 : answered / total} reviewing={reviewing} testID="question-progress-bar" />}
+      trailing={
+        energy.energy !== null ? (
+          <EnergyChip
+            balance={energy.energy.balance}
+            max={energy.energy.max}
+            serverNow={energy.energy.serverNow}
+            minutesToNext={energy.minutesToNext}
+            testID="question-energy"
+          />
+        ) : null
+      }
+      below={
+        reviewing ? (
+          // Review has its own label in place of the counter (`DQ-DEC-019` (3)).
+          <View
+            accessible
+            accessibilityLabel={t('a11y.reviewProgress')}
+            style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs }}
+            testID="question-reasked"
+          >
+            <Icon name="review" size={16} color={colors.reviewAccent} strokeWidth={3} />
+            <AppText variant="label" style={{ color: colors.reviewAccent }}>
+              {t('review.tag')}
+            </AppText>
+          </View>
+        ) : (
+          <AppText
+            variant="label"
+            tone="secondary"
+            accessibilityLabel={fillCopy(t('a11y.lessonProgress'), { current, total })}
+            testID="question-progress"
+          >
+            {fillCopy(t('scr011.progress'), { current, total })}
+          </AppText>
+        )
+      }
+    />
   );
-
-  const revealedAnswer =
-    result !== null && !result.isCorrect && result.correctOptionIndex !== null
-      ? question.options[result.correctOptionIndex]
-      : undefined;
 
   let footer: ReactNode;
   if (showReviewCard) {
-    footer = null;
+    footer = <Button label={t('review.start')} onPress={() => setReviewIntroFor(attemptId)} testID="review-card-start" />;
   } else if (result !== null) {
     footer = (
       <FeedbackSheet
@@ -258,8 +294,12 @@ export default function LessonQuestionScreen(): ReactNode {
           result.isCorrect ? t(praiseCopyKey(state.currentQuestionIndex, result.round > 1)) : t('scr012.incorrect')
         }
         correctAnswer={revealedAnswer === undefined ? undefined : fillCopy(t('feedback.correctAnswer'), { answer: revealedAnswer })}
-        cost={cost === null ? undefined : fillCopy(t('energy.cost'), { n: cost })}
         note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
+        explanation={result.explanation}
+        detailsLabel={t('feedback.details')}
+        detailsHint={t('feedback.detailsHint')}
+        detailsCloseLabel={t('feedback.detailsClose')}
+        detailsTestID="question-details"
         continueLabel={t('scr012.continue')}
         continueLoadingLabel={t('state.005.submitting')}
         // Continuing from the final answer sends the completion (`DQ-STATE-005`).
@@ -319,6 +359,7 @@ export default function LessonQuestionScreen(): ReactNode {
       header={header}
       footer={footer}
       accessibilityLabel={question.prompt}
+      // At the largest text sizes the chrome is inline (`DQ-DEC-010`): bring the result into view.
       scrollToEndKey={result === null ? null : `result:${attemptId ?? ''}:${result.questionId}:${result.round}`}
     >
       {state.resumed && !showReviewCard ? (
@@ -340,7 +381,7 @@ export default function LessonQuestionScreen(): ReactNode {
       ) : null}
 
       {showReviewCard ? (
-        <ReviewCard onStart={() => setReviewIntroFor(attemptId)} testID="review-card" />
+        <ReviewCard testID="review-card" />
       ) : (
         <Animated.View
           style={{
@@ -357,29 +398,6 @@ export default function LessonQuestionScreen(): ReactNode {
             style={{ marginBottom: space.lg }}
             testID="question-prompt"
           >
-            {reviewing ? (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignSelf: 'flex-start',
-                  alignItems: 'center',
-                  columnGap: space.xs,
-                  paddingHorizontal: space.md,
-                  paddingVertical: space.xs,
-                  marginBottom: space.sm,
-                  borderRadius: radius.pill,
-                  backgroundColor: colors.reviewSurface,
-                  borderWidth: 1,
-                  borderColor: colors.reviewAccent,
-                }}
-                testID="question-reasked"
-              >
-                <Icon name="review" size={16} color={colors.reviewAccent} strokeWidth={3} />
-                <AppText variant="label" style={{ color: colors.reviewAccent }}>
-                  {t('review.tag')}
-                </AppText>
-              </View>
-            ) : null}
             <AppText variant="h2">{question.prompt}</AppText>
           </View>
 
@@ -438,22 +456,6 @@ export default function LessonQuestionScreen(): ReactNode {
           tone={statusToneForErrorCode(state.submissionError.code)}
           testID="question-failed"
         />
-      ) : null}
-
-      {result !== null ? (
-        <View
-          testID="question-explanation"
-          style={{
-            marginTop: space.lg,
-            padding: space.lg,
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: colors.borderDivider,
-            backgroundColor: colors.surfaceRaised,
-          }}
-        >
-          <AppText variant="body">{result.explanation}</AppText>
-        </View>
       ) : null}
 
       <ConfirmDialog

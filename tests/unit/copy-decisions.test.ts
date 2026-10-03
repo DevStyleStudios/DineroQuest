@@ -33,11 +33,9 @@ describe('owner-supplied wording, verbatim', () => {
     expect(en['state.040.firstTime']).toBe('Your path starts here. Take your first step with this lesson.');
   });
 
-  it('energy (DQ-DEC-015, approved with its scope-change record on 2026-10-01)', () => {
-    expect(es['scr010.rule']).toBe(
-      'Cada respuesta usa 1 de energía y un error usa 1 más. Las preguntas que falles volverán al final.',
-    );
-    expect(en['scr010.rule']).toBe('Each answer uses 1 energy, and a mistake uses 1 more. Questions you miss come back at the end.');
+  it('energy (DQ-DEC-015, approved with its scope-change record on 2026-10-01; rule and refill revised at the Polish Pass 02 checkpoint)', () => {
+    expect(es['scr010.rule']).toBe('Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final.');
+    expect(en['scr010.rule']).toBe('Each answer uses 1 Energy; a miss uses 2. Missed questions return at the end.');
     expect(fillCopy(es['energy.a11y'], { n: 12, max: 25 })).toBe('Energía: 12 de 25');
     expect(fillCopy(en['energy.a11y'], { n: 12, max: 25 })).toBe('Energy: 12 of 25');
     expect(es['energy.outTitle']).toBe('Te quedaste sin energía');
@@ -46,8 +44,9 @@ describe('owner-supplied wording, verbatim', () => {
     expect(en['energy.outBody']).toBe('Energy refills on its own: 1 every 30 minutes.');
     expect(fillCopy(es['energy.next'], { minutes: 7 })).toBe('Siguiente energía en 7 min');
     expect(fillCopy(en['energy.next'], { minutes: 7 })).toBe('Next energy in 7 min');
-    expect(es['energy.refilled']).toBe('Ya tienes energía. Puedes continuar.');
-    expect(en['energy.refilled']).toBe('You have energy again. You can continue.');
+    // `energy.refilled` is retired: the banner and its announcement use `energy.refilledMessage`.
+    expect(Object.keys(es)).not.toContain('energy.refilled');
+    expect(Object.keys(en)).not.toContain('energy.refilled');
     expect(es['scr011.reasked']).toBe('Repasemos esta pregunta');
     expect(en['scr011.reasked']).toBe('Let’s review this one');
   });
@@ -55,7 +54,7 @@ describe('owner-supplied wording, verbatim', () => {
 
 describe('owner rules applied to wording', () => {
   it('energy copy never urges, warns of loss, or blames (Charter energy amendment, v0.4)', () => {
-    const keys = ['energy.outTitle', 'energy.outBody', 'energy.next', 'energy.refilled', 'scr011.reasked'] as const;
+    const keys = ['energy.outTitle', 'energy.outBody', 'energy.next', 'energy.emptyBody', 'scr011.reasked'] as const;
     for (const key of keys) {
       expect(es[key]).not.toMatch(/rápido|apúrate|pierdes|perder|falla|castigo|!/i);
       expect(en[key]).not.toMatch(/hurry|quick|lose|losing|fail|penalt|!/i);

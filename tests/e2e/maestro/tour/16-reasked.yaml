@@ -9,5 +9,7 @@ name: tour 16-reasked
       TARGET: review-card-start
 - extendedWaitUntil:
     visible:
-      id: question-reasked
+      id: question-prompt
     timeout: 30000
+- assertVisible:
+    id: question-reasked

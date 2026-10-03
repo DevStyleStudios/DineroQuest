@@ -5,6 +5,11 @@
  * Authority: `09_DESIGN_SYSTEM.md` v0.7 sections 2.1.1, 5.1, 5.2; `COPY_DECK.md` v1.1;
  * `POLISH_PASS_01_PROPOSAL.md` sections 4.1–4.3, 5 (acceptance criteria A2).
  *
+ * Polish Pass 02 (`DQ-DEC-019`, `DQ-DEC-020`) changed what is specified, and the tests
+ * follow the specification: no energy cost is drawn (in the sheet or floating over the
+ * chip), the explanation is shown only through the "Why?" control, and the copy is the
+ * owner's approved checkpoint wording (`POLISH_PASS_02_CHECKPOINTS.md` section 2).
+ *
  * `expo-haptics` and the reduced-motion preference are replaced so that the haptic and
  * motion decisions are observable. NOT DEVICE EVIDENCE: whether a haptic is felt, and
  * how motion looks, are for the owner's device QA (gates B and C, `11` section 11.2).
@@ -182,6 +187,8 @@ describe('EnergyChip (DQ-STATE-195, 196)', () => {
     timing.mockRestore();
     // The label is the server's new value throughout the animation.
     expect(screen.getByTestId('chip').props.accessibilityLabel).toBe('Energy: 20 of 25');
+    // `DQ-DEC-019` (1): no floating "−2" rises into the chip; its own number is the feedback.
+    expect(screen.queryByText(/[−-]2/, { includeHiddenElements: true })).toBeNull();
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
@@ -190,38 +197,90 @@ describe('EnergyChip (DQ-STATE-195, 196)', () => {
 });
 
 describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
-  const sheet = (correct: boolean): ReactElement =>
+  const EXPLANATION = 'Rent is the same every month, so it is a fixed expense.';
+  const sheet = (correct: boolean, entranceKey = 'k'): ReactElement =>
     wrap(
       <FeedbackSheet
         correct={correct}
         heading={correct ? en('praise.2') : en('scr012.incorrect')}
         correctAnswer={correct ? undefined : fillCopy(en('feedback.correctAnswer'), { answer: 'Fixed expense' })}
-        cost={fillCopy(en('energy.cost'), { n: correct ? 1 : 2 })}
+        explanation={EXPLANATION}
+        detailsLabel={en('feedback.details')}
+        detailsHint={en('feedback.detailsHint')}
+        detailsCloseLabel={en('feedback.detailsClose')}
         continueLabel={en('scr012.continue')}
         continueLoadingLabel="…"
         continueLoading={false}
         onContinue={jest.fn()}
-        entranceKey="k"
+        entranceKey={entranceKey}
         testID="sheet"
         resultTestID="result"
         continueTestID="continue"
+        detailsTestID="details"
       />,
     );
 
-  it('after a miss: the heading, the correct answer, the cost, and Continue in the error tone', async () => {
+  it('after a miss: the heading, the correct answer, the details control, and Continue; no cost, no explanation', async () => {
     await render(sheet(false));
     expect(screen.getByText(en('scr012.incorrect'))).toBeTruthy();
     expect(screen.getByText('Correct answer: Fixed expense')).toBeTruthy();
-    expect(screen.getByText('−2 Energy', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('details')).toBeTruthy();
     expect(screen.getByTestId('continue')).toBeTruthy();
     expect(screen.getByTestId('icon-cross', { includeHiddenElements: true })).toBeTruthy();
+    // `DQ-DEC-019` (1) and `DQ-DEC-020`.
+    expect(screen.queryByTestId('feedback-energy-cost', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(/Energy/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(EXPLANATION, { includeHiddenElements: true })).toBeNull();
   });
 
-  it('a correct answer: praise, a check, and no correct-answer line', async () => {
+  it('a correct answer: praise, a check, the details control, no correct-answer line, no explanation', async () => {
     await render(sheet(true));
     expect(screen.getByText(en('praise.2'))).toBeTruthy();
     expect(screen.queryByText(/Correct answer:/)).toBeNull();
     expect(screen.getByTestId('icon-check', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('details')).toBeTruthy();
+    expect(screen.queryByText(EXPLANATION, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it.each([true, false])(
+    'correct=%s: the details control is a labelled button with state; it reveals the explanation, then gives focus back',
+    async (correct) => {
+      const focusEvents = AccessibilityInfo.sendAccessibilityEvent as jest.Mock;
+      await render(sheet(correct));
+      const details = screen.getByTestId('details');
+      expect(details.props.accessibilityRole).toBe('button');
+      expect(details.props.accessibilityLabel).toBe(en('feedback.details'));
+      expect(details.props.accessibilityHint).toBe(en('feedback.detailsHint'));
+      expect(details.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+      // The visible label is the accessible name (WCAG 2.5.3).
+      expect(screen.getByText(en('feedback.details'))).toBeTruthy();
+
+      await fireEvent.press(details);
+      expect(screen.getByTestId('details').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+      expect(screen.getByTestId('details-sheet')).toBeTruthy();
+      expect(screen.getByTestId('details-explanation').props.children).toBe(EXPLANATION);
+      // Reading order in the sheet: its title, the explanation, then its close action.
+      const order = screen.getAllByText(/.+/).map((node) => node.props.children);
+      expect(order.lastIndexOf(en('feedback.details'))).toBeLessThan(order.indexOf(EXPLANATION));
+      expect(order.indexOf(EXPLANATION)).toBeLessThan(order.lastIndexOf(en('feedback.detailsClose')));
+      // Nothing announced it: it is read because the learner went to it.
+      expect(announced).not.toHaveBeenCalledWith(expect.stringContaining(EXPLANATION));
+
+      focusEvents.mockClear();
+      await fireEvent.press(screen.getByTestId('details-close'));
+      expect(screen.queryByText(EXPLANATION, { includeHiddenElements: true })).toBeNull();
+      expect(screen.getByTestId('details').props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+      // Focus returns to the control that opened it.
+      expect(focusEvents).toHaveBeenCalledWith(expect.anything(), 'focus');
+    },
+  );
+
+  it('a new result closes an open explanation', async () => {
+    const view = await render(sheet(false, 'k1'));
+    await fireEvent.press(screen.getByTestId('details'));
+    expect(screen.getByTestId('details-explanation')).toBeTruthy();
+    await view.rerender(sheet(true, 'k2'));
+    expect(screen.queryByText(EXPLANATION, { includeHiddenElements: true })).toBeNull();
   });
 
   // Carried over from the retired `AnswerResult` (DQ-STATE-191, DQ-FLOW-011, DQ-DEC-010).
@@ -247,36 +306,58 @@ describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
   );
 });
 
-describe('approved copy (COPY_DECK v1.1, DQ-DEC-018 D8), verbatim', () => {
+describe('approved copy (COPY_DECK v1.2: DQ-DEC-018 D8 as revised by the Polish Pass 02 checkpoint), verbatim', () => {
   const es = copyBundles.es;
   const enb = copyBundles.en;
 
   it('review', () => {
     expect(es['review.title']).toBe('Hora de repasar');
-    expect(es['review.body']).toBe(
-      'Vamos a volver a las preguntas que se te complicaron. Ya viste las respuestas; ahora toca reforzarlas.',
-    );
+    expect(es['review.body']).toBe('Vamos con las que se te complicaron.');
     expect(es['review.start']).toBe('Empezar repaso');
     expect(es['review.tag']).toBe('Repaso');
     expect(enb['review.title']).toBe('Time to review');
-    expect(enb['review.body']).toBe('Let’s revisit the questions you missed. You’ve seen the answers—now let’s reinforce them.');
+    expect(enb['review.body']).toBe('Let’s go back to the ones you missed.');
     expect(enb['review.start']).toBe('Start review');
     expect(enb['review.tag']).toBe('Review');
+    expect([es['a11y.reviewProgress'], enb['a11y.reviewProgress']]).toEqual(['Preguntas para repasar', 'Questions to review']);
   });
 
-  it('low, zero, explainer, cost, refill', () => {
+  it('feedback: incorrect heading, details control, spoken results, lesson rule', () => {
+    expect([es['scr012.incorrect'], enb['scr012.incorrect']]).toEqual(['No es correcto', 'Not quite']);
+    expect([es['feedback.details'], enb['feedback.details']]).toEqual(['¿Por qué?', 'Why?']);
+    expect([es['feedback.detailsHint'], enb['feedback.detailsHint']]).toEqual([
+      'Muestra u oculta la explicación',
+      'Shows or hides the explanation',
+    ]);
+    // The approved close label of the energy explainer, reused.
+    expect([es['feedback.detailsClose'], enb['feedback.detailsClose']]).toEqual([es['energyInfo.close'], enb['energyInfo.close']]);
+    expect([es['a11y.resultCorrect'], enb['a11y.resultCorrect']]).toEqual(['Correcto.', 'Correct.']);
+    expect(fillCopy(es['a11y.resultIncorrect'], { answer: 'Gasto fijo' })).toBe('No es correcto. Respuesta correcta: Gasto fijo.');
+    expect(fillCopy(enb['a11y.resultIncorrect'], { answer: 'Fixed expense' })).toBe('Not quite. Correct answer: Fixed expense.');
+    expect(es['scr010.rule']).toBe('Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final.');
+    expect(enb['scr010.rule']).toBe('Each answer uses 1 Energy; a miss uses 2. Missed questions return at the end.');
+  });
+
+  it('no learner-facing string contains an em dash (DQ-DEC-019 (5)), in either language', () => {
+    for (const bundle of [es, enb]) {
+      const offenders = Object.entries(bundle).filter(([, value]) => value.includes('—'));
+      expect(offenders).toEqual([]);
+    }
+  });
+
+  it('low, zero, explainer, refill', () => {
     expect([es['energy.lowLabel'], enb['energy.lowLabel']]).toEqual(['Poca energía', 'Low energy']);
     expect(fillCopy(es['energy.lowAnnounce'], { n: 4 })).toBe('Te queda poca energía: 4 de 25.');
     expect(fillCopy(enb['energy.lowAnnounce'], { n: 4 })).toBe('You’re running low on energy: 4 of 25 remaining.');
     expect([es['energy.emptyTitle'], enb['energy.emptyTitle']]).toEqual(['Tu energía se está recargando', 'Your energy is recharging']);
     expect(es['energy.emptyBody']).toBe('Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado.');
-    expect(enb['energy.emptyBody']).toBe('You recover 1 energy every 30 minutes. Your progress is saved.');
+    expect(enb['energy.emptyBody']).toBe('You regain 1 Energy every 30 minutes. Your progress is saved.');
     expect([es['energyInfo.title'], enb['energyInfo.title']]).toEqual(['Cómo funciona la energía', 'How Energy works']);
     expect([es['energyInfo.close'], enb['energyInfo.close']]).toEqual(['Entendido', 'Got it']);
-    expect(fillCopy(es['energy.cost'], { n: 2 })).toBe('−2 energía');
-    expect(fillCopy(enb['energy.cost'], { n: 2 })).toBe('−2 Energy');
-    expect(es['energy.refilledMessage']).toBe('¡Tu energía volvió! Ya puedes continuar con tu lección.');
-    expect(enb['energy.refilledMessage']).toBe('Energy’s back! You can continue your lesson.');
+    // Retired (`DQ-DEC-019` (1)): no visible cost string exists any more.
+    expect(Object.keys(es)).not.toContain('energy.cost');
+    expect(Object.keys(enb)).not.toContain('energy.cost');
+    expect([es['energy.refilledMessage'], enb['energy.refilledMessage']]).toEqual(['¡Ya tienes energía!', 'Energy is back!']);
     expect([es['energy.refilledAction'], enb['energy.refilledAction']]).toEqual(['Seguir', 'Keep going']);
   });
 

@@ -36,6 +36,7 @@ import { useRef, type ReactNode } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppBar } from '@/components/AppBar';
 import { Button } from '@/components/Button';
 import { EnergyChip } from '@/components/EnergyChip';
 import { EnergyEmptyState, EnergyRefillBanner } from '@/components/EnergyStates';
@@ -145,19 +146,8 @@ export default function LearningPathScreen(): ReactNode {
 
   const header = (
     <View>
-      <View style={[styles.titleRow, styles.titleGap]}>
-        <View ref={titleRef} accessible accessibilityRole="header" style={styles.titleText}>
-          <AppText variant="h1">{title}</AppText>
-        </View>
-        {energy.energy !== null ? (
-          <EnergyChip
-            balance={energy.energy.balance}
-            max={energy.energy.max}
-            serverNow={energy.energy.serverNow}
-            minutesToNext={energy.minutesToNext}
-            testID="path-energy"
-          />
-        ) : null}
+      <View ref={titleRef} accessible accessibilityRole="header" style={styles.titleGap}>
+        <AppText variant="h1">{title}</AppText>
       </View>
 
       {energy.blocked ? (
@@ -241,8 +231,26 @@ export default function LearningPathScreen(): ReactNode {
     </View>
   );
 
+  // Polish Pass 02: the chip sits in the shared top bar, in the same place as on the
+  // lesson start and the question; the title no longer shares (and wraps) its row.
+  const appBar = (
+    <AppBar
+      trailing={
+        energy.energy !== null ? (
+          <EnergyChip
+            balance={energy.energy.balance}
+            max={energy.energy.max}
+            serverNow={energy.energy.serverNow}
+            minutesToNext={energy.minutesToNext}
+            testID="path-energy"
+          />
+        ) : null
+      }
+    />
+  );
+
   return (
-    <Screen variant="list" accessibilityLabel={title}>
+    <Screen variant="list" header={appBar} accessibilityLabel={title}>
       <FlatList
         data={rows}
         keyExtractor={(row) => row.id}
@@ -295,8 +303,6 @@ const styles = StyleSheet.create({
   },
   titleGap: { marginBottom: space.lg },
   // The title wraps before it pushes the meter off screen at large text sizes.
-  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.md },
-  titleText: { flexShrink: 1 },
   lead: { marginBottom: space.md },
   refresh: { alignSelf: 'flex-start', marginBottom: space.md },
   unit: { marginTop: space.md, marginBottom: space.md },

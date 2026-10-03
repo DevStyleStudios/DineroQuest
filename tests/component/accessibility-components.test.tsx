@@ -86,6 +86,29 @@ describe.each(['light', 'dark'] as const)('StatusMessage in %s appearance', (sch
     await renderUi(<StatusMessage message="We’re checking" tone="uncertain" />);
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  // Polish Pass 02 (`DQ-DEC-020` C6): two weights. Information is a quiet line; only the
+  // states that need attention are a bordered panel.
+  it('draws information as a quiet line and attention states as a bordered panel', async () => {
+    for (const [tone, panel] of [
+      ['info', false],
+      ['error', true],
+      ['uncertain', true],
+      ['offline', true],
+    ] as const) {
+      await renderUi(<StatusMessage message={`${tone} message`} tone={tone} testID="status" />);
+      const style = StyleSheet.flatten(screen.getByTestId('status').props.style);
+      if (panel) {
+        expect(style.borderWidth).toBeGreaterThan(0);
+        expect(style.backgroundColor).toBe(palettes[scheme].surfaceRaised);
+      } else {
+        expect(style.borderWidth ?? 0).toBe(0);
+        expect(style.backgroundColor).toBeUndefined();
+      }
+      // The message is primary text in both weights (contrast).
+      expect(colorOf(`${tone} message`)).toBe(palettes[scheme].textPrimary);
+    }
+  });
 });
 
 describe('TextField and FieldError (DQ-STATE-056, DQ-STATE-191)', () => {
