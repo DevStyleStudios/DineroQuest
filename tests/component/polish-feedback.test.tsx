@@ -237,7 +237,11 @@ describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
       expect(announced).not.toHaveBeenCalled();
       expect(focusEvents).toHaveBeenCalledWith(expect.anything(), 'focus');
       expect(screen.getByRole('header')).toBeTruthy();
-      const icon = screen.getByTestId(correct ? 'icon-check' : 'icon-cross', { includeHiddenElements: true });
+      expect(screen.getByText(correct ? en('praise.2') : en('scr012.incorrect'))).toBeTruthy();
+      const iconId = correct ? 'icon-check' : 'icon-cross';
+      // Out of the accessibility tree: the default query does not find it.
+      expect(screen.queryByTestId(iconId)).toBeNull();
+      const icon = screen.getByTestId(iconId, { includeHiddenElements: true });
       expect(icon.props.accessibilityElementsHidden).toBe(true);
     },
   );
