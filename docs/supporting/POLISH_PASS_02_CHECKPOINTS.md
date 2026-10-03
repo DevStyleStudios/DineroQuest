@@ -47,7 +47,9 @@ Rules applied (`DQ-DEC-019` (5), `09` section 1): no em dashes; short, plain, co
 natural Spanish, not translated from the English; meaning never in colour alone; a visible label is part of its
 accessible name. Each row needs the owner's approval or edit. Approved wording goes into `COPY_DECK.md` v1.2 and
 `src/i18n/copy.ts` in the implementation. **Outcome (2026-10-02):** approved with the owner's edits —
-`scr012.incorrect` "No es correcto" / "Not quite"; spoken miss "No es correcto. Respuesta correcta: [answer].";
+`scr012.incorrect` "No es correcto" / "Not quite" (English revised by the owner on 2026-10-03 to "That’s not
+correct", spoken "That’s not correct. Correct answer: [answer].", because "Not quite" can imply a near miss);
+spoken miss "No es correcto. Respuesta correcta: [answer].";
 review header "Preguntas para repasar" / "Questions to review"; banner "¡Ya tienes energía!" / "Energy is back!";
 Spanish `energy.emptyBody` unchanged, English "You regain 1 Energy every 30 minutes. Your progress is saved.";
 rule "Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final." / "Each answer uses 1

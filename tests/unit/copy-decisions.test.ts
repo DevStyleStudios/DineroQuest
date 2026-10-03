@@ -64,6 +64,11 @@ describe('owner rules applied to wording', () => {
   it('screen 012 incorrect feedback stays true however far the answer was', () => {
     expect(es['scr012.incorrect']).not.toMatch(/\bcasi\b/i);
     expect(en['scr012.incorrect']).not.toMatch(/\bclose\b/i);
+    // 2026-10-03: "Not quite" was replaced because it can imply a near miss; the English
+    // heading and its spoken form say what the Spanish says.
+    for (const text of [en['scr012.incorrect'], en['a11y.resultIncorrect']]) {
+      expect(text).not.toMatch(/\b(quite|almost|nearly)\b/i);
+    }
   });
 
   it('completion not recorded: no "nothing changed", and "answers saved" only in the server-confirmed form', () => {

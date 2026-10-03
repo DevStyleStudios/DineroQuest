@@ -323,7 +323,7 @@ describe('approved copy (COPY_DECK v1.2: DQ-DEC-018 D8 as revised by the Polish 
   });
 
   it('feedback: incorrect heading, details control, spoken results, lesson rule', () => {
-    expect([es['scr012.incorrect'], enb['scr012.incorrect']]).toEqual(['No es correcto', 'Not quite']);
+    expect([es['scr012.incorrect'], enb['scr012.incorrect']]).toEqual(['No es correcto', 'That’s not correct']);
     expect([es['feedback.details'], enb['feedback.details']]).toEqual(['¿Por qué?', 'Why?']);
     expect([es['feedback.detailsHint'], enb['feedback.detailsHint']]).toEqual([
       'Muestra u oculta la explicación',
@@ -333,7 +333,7 @@ describe('approved copy (COPY_DECK v1.2: DQ-DEC-018 D8 as revised by the Polish 
     expect([es['feedback.detailsClose'], enb['feedback.detailsClose']]).toEqual([es['energyInfo.close'], enb['energyInfo.close']]);
     expect([es['a11y.resultCorrect'], enb['a11y.resultCorrect']]).toEqual(['Correcto.', 'Correct.']);
     expect(fillCopy(es['a11y.resultIncorrect'], { answer: 'Gasto fijo' })).toBe('No es correcto. Respuesta correcta: Gasto fijo.');
-    expect(fillCopy(enb['a11y.resultIncorrect'], { answer: 'Fixed expense' })).toBe('Not quite. Correct answer: Fixed expense.');
+    expect(fillCopy(enb['a11y.resultIncorrect'], { answer: 'Fixed expense' })).toBe('That’s not correct. Correct answer: Fixed expense.');
     expect(es['scr010.rule']).toBe('Cada respuesta usa 1 de energía; si fallas, usa 2. Las que falles vuelven al final.');
     expect(enb['scr010.rule']).toBe('Each answer uses 1 Energy; a miss uses 2. Missed questions return at the end.');
   });

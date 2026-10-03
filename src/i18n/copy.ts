@@ -448,7 +448,7 @@ const en: Record<CopyKey, string> = {
   'scr011.submit': 'Check answer',
   'scr011.progress': 'Question [current] of [total]',
   'scr012.correct': 'That’s right!',
-  'scr012.incorrect': 'Not quite',
+  'scr012.incorrect': 'That’s not correct',
   'scr012.continue': 'Continue',
   'scr013.title': 'Leave the lesson?',
   'scr013.body':
@@ -512,7 +512,7 @@ const en: Record<CopyKey, string> = {
   'a11y.optionCorrect': 'Correct answer',
   'a11y.reviewProgress': 'Questions to review',
   'a11y.resultCorrect': 'Correct.',
-  'a11y.resultIncorrect': 'Not quite. Correct answer: [answer].',
+  'a11y.resultIncorrect': 'That’s not correct. Correct answer: [answer].',
   'a11y.lessonComplete': 'Lesson complete.',
 };
 

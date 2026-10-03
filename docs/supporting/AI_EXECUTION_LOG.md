@@ -1272,7 +1272,9 @@ changes. `main`, the mascot brief, and the backup branch and patch were left unt
    chip included, would join the scroll content the moment the learner asked "why". The sheet keeps the HUD fixed
    and meets every `DQ-DEC-020` requirement. Recorded as a deviation in `10` v0.7 and the proposal.
 2. **"Not quite" and an older owner rule.** `copy-decisions.test.ts` keeps the 2026-09-29 rule that the incorrect
-   heading must not suggest the answer was close (`casi`, `close`). "Not quite" passes that check, and the owner
+   heading must not suggest the answer was close (`casi`, `close`). Resolved 2026-10-03: the owner replaced it with
+   "That’s not correct" (and the spoken form to match); the rule test now also rejects `quite`, `almost`, `nearly`.
+   Original note: "Not quite" passes that check, and the owner
    approved it explicitly on 2026-10-02; it is noted here in case the softer reading matters.
 3. **A test I added was withdrawn.** I briefly added `scr010.rule` to the "energy copy never blames" pattern list; its
    `falla` pattern matches the approved "si fallas". The rule string was never in that list, so it was taken out

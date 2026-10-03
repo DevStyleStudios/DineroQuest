@@ -52,7 +52,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-011.submit` | Revisar respuesta | Check answer |
 | `DQ-SCR-011.progress` | Pregunta [current] de [total] | Question [current] of [total] |
 | `DQ-SCR-012.correct` | ¡Correcto! | That’s right! |
-| `DQ-SCR-012.incorrect` | No es correcto | Not quite |
+| `DQ-SCR-012.incorrect` | No es correcto | That’s not correct (owner, 2026-10-03; was "Not quite", which can imply a near miss) |
 | `DQ-SCR-012.continue` | Continuar | Continue |
 | `DQ-SCR-013.title` | ¿Salir de la lección? | Leave the lesson? |
 | `DQ-SCR-013.body` | Tus respuestas enviadas se guardarán. Lo que no hayas enviado no se guardará. | Answers you submitted will be saved. Anything you haven’t submitted won’t be saved. |
@@ -290,7 +290,7 @@ Drafted in `POLISH_PASS_02_CHECKPOINTS.md` section 2; the owner's final strings 
 | `feedback.detailsHint` — its accessibility hint | Muestra u oculta la explicación | Shows or hides the explanation |
 | `feedback.detailsClose` — closes the explanation sheet; the approved `energyInfo.close` wording | Entendido | Got it |
 | `a11y.resultCorrect` — announced once after a correct answer | Correcto. | Correct. |
-| `a11y.resultIncorrect` — announced once after a miss; the explanation is not announced (`DQ-DEC-020`) | No es correcto. Respuesta correcta: [answer]. | Not quite. Correct answer: [answer]. |
+| `a11y.resultIncorrect` — announced once after a miss; the explanation is not announced (`DQ-DEC-020`) | No es correcto. Respuesta correcta: [answer]. | That’s not correct. Correct answer: [answer]. |
 | `a11y.reviewProgress` — the review label's screen-reader text | Preguntas para repasar | Questions to review |
 
 Revised in place above: `DQ-SCR-010.rule`, `DQ-SCR-012.incorrect`, `review.body`, `energy.emptyBody` (English), `energy.refilledMessage`. Retired: `energy.cost`, `energy.refilled`. Not changed, at the owner's direction: `state.040.firstTime`.
