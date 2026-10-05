@@ -18,10 +18,11 @@
 
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { resolveCopy, type CopyKey } from '@/i18n/copy';
+import { palettes } from '@/theme/tokens';
 import { resetAnnouncements } from '@/lib/a11y';
 import { initialLessonState, type LessonState } from '@/features/attempt/lessonState';
 import type { LearningPathData, LessonContent } from '@/services/lessons';
@@ -299,16 +300,19 @@ describe('energy (DQ-DEC-015)', () => {
     expect(submit.props.accessibilityHint).toBe(en('energy.outTitle'));
     await fireEvent.press(submit);
     expect(mockActions.submit).not.toHaveBeenCalled();
-    // Polish Pass 01 (`COPY_DECK.md` v1.1): zero energy is a designed state, titled
-    // "Your energy is recharging", no longer the "out of energy" card.
-    expect(screen.getByText(en('energy.emptyTitle'))).toBeTruthy();
-    expect(screen.getByText(en('energy.emptyBody'))).toBeTruthy();
-    // The visible caption, which carries the full-word label for screen readers.
-    expect(screen.getByTestId('question-out-of-energy-next').props.children).toBe('Next energy in 12 min');
-    expect(screen.getByLabelText('Next energy in 12 minutes')).toBeTruthy();
+    // Polish Pass 03 (`DQ-DEC-021` D1, copy checkpoint C1): only the situation and the next
+    // step — "Out of Energy for now", then when the learner can keep going. How energy
+    // refills, and that progress is saved, are in the explainer, not here.
+    expect(screen.getByText('Out of Energy for now')).toBeTruthy();
+    expect(screen.queryByText(/every 30 minutes|progress is saved/, { includeHiddenElements: true })).toBeNull();
+    // The visible line, which carries the full-word label for screen readers.
+    expect(screen.getByTestId('question-out-of-energy-next').props.children).toBe('You can keep going in 12 min');
+    expect(screen.getByLabelText('You can keep going in 12 minutes')).toBeTruthy();
     expect(screen.getByTestId('question-selected')).toBeTruthy();
-    // Announced once, without the minutes, which would otherwise repeat every minute.
-    expect(announced).toHaveBeenCalledWith(`${en('energy.emptyTitle')}. ${en('energy.emptyBody')}`);
+    // Announced once, with the time known when the state appeared.
+    expect(announced).toHaveBeenCalledWith('Out of Energy for now. You can keep going in 12 minutes.');
+    const announcements = announced.mock.calls.filter(([text]) => String(text).startsWith('Out of Energy for now'));
+    expect(announcements).toHaveLength(1);
   });
 
   it('a refusal at 0 is never shown as an error', async () => {
@@ -364,6 +368,34 @@ describe('energy (DQ-DEC-015)', () => {
     await show(LessonQuestionScreen);
     expect(screen.getByTestId('question-progress')).toBeTruthy();
     expect(screen.queryByTestId('question-reasked')).toBeNull();
+    expect(screen.queryByTestId('question-review-band', { includeHiddenElements: true })).toBeNull();
+  });
+
+  // Polish Pass 03 (`DQ-DEC-021` D2): Review set apart without a count and without
+  // changing what is asked.
+  it('a returning question: the review band and header surface; the same prompt and options, in the same order', async () => {
+    mockLessonState = { ...ACTIVE, currentQuestionIndex: 0, currentRound: 1, correctAnswers: 0 };
+    const view = await show(LessonQuestionScreen);
+    const firstPass = [0, 1, 2].map((i) => screen.getByTestId(`question-option-${i}`).props.accessibilityLabel);
+    expect(StyleSheet.flatten(screen.getByTestId('screen-header').props.style).backgroundColor).toBe(palettes.light.surfaceCanvas);
+
+    mockLessonState = { ...ACTIVE, currentQuestionIndex: 0, currentRound: 2, correctAnswers: 2 };
+    await view.rerender();
+    // The mode starts with the introduction: the header is already the review surface.
+    expect(StyleSheet.flatten(screen.getByTestId('screen-header').props.style).backgroundColor).toBe(palettes.light.reviewSurface);
+    await fireEvent.press(screen.getByTestId('review-card-start'));
+    // The band shows the words screen readers already hear with the prompt, so it is
+    // hidden from them: nothing is read twice.
+    const band = screen.getByTestId('question-review-band', { includeHiddenElements: true });
+    expect(within(band).getByText(en('scr011.reasked'), { includeHiddenElements: true })).toBeTruthy();
+    expect(band.props.accessibilityElementsHidden).toBe(true);
+    expect(screen.getByTestId('question-prompt').props.accessibilityLabel).toBe(`${en('scr011.reasked')}. First prompt?`);
+    // No count anywhere.
+    expect(screen.queryByText(/\d+ (of|de) \d+/)).toBeNull();
+    // What is asked does not change: the same options, in the same order.
+    expect([0, 1, 2].map((i) => screen.getByTestId(`question-option-${i}`).props.accessibilityLabel)).toEqual(firstPass);
+    // The header takes the review surface.
+    expect(StyleSheet.flatten(screen.getByTestId('screen-header').props.style).backgroundColor).toBe(palettes.light.reviewSurface);
   });
 
   it('the lesson start states the energy rule and, at 0 after a refusal, cannot start (DQ-STATE-196)', async () => {
@@ -400,6 +432,12 @@ describe('completion (DQ-SCR-014) and reconciliation (DQ-SCR-016)', () => {
     expect(screen.getByText(en('scr014.title'))).toBeTruthy();
     expect(announced).toHaveBeenCalledWith(en('a11y.lessonComplete'));
     expect(focusEvents).toHaveBeenCalledTimes(1);
+    // Polish Pass 03: the title, the mark with the placeholder celebration (decorative),
+    // and the action; the always-true body line is retired (copy checkpoint C3).
+    expect(screen.queryByText(/answered every question/i, { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('complete-celebration', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('complete-celebration')).toBeNull();
+    expect(screen.getByTestId('complete-next')).toBeTruthy();
   });
 
   it('while the completion is pending, nothing claims completion and the control is busy (DQ-STATE-005)', async () => {

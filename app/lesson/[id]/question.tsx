@@ -81,6 +81,15 @@
  * - Review: the introduction is a centred moment in place of the body, and "Empezar
  *   repaso" is the footer's primary action. Returning prompts are still read as
  *   "Repasemos esta pregunta" (`DQ-CAP-030` criterion 3).
+ *
+ * Polish Pass 03 (`DQ-DEC-021`):
+ * - Feedback: "¿Por qué?" at the trailing end of the result row; no visible "Respuesta
+ *   correcta: …" line at any size. The revealed option shows the answer (✓, check tick,
+ *   heavier border) and the announcement still says it. The reveal after a result keeps
+ *   the chosen and the correct option in view rather than always scrolling to the end.
+ * - Review: a returning question shows a review band above the prompt: the review mark
+ *   and "Repasemos esta pregunta", which is also what screen readers hear with the
+ *   prompt. A correct answer to it shows "¡Ahora sí!" with the review mark.
  */
 
 import { router, Redirect } from 'expo-router';
@@ -115,7 +124,7 @@ import { praiseCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 
 export default function LessonQuestionScreen(): ReactNode {
   const { t } = useCopy();
@@ -149,6 +158,10 @@ export default function LessonQuestionScreen(): ReactNode {
   useAccessibilityFocus(promptRef, result !== null || showReviewCard ? null : itemKey);
 
   const questionMotion = useEnterMotion(showReviewCard ? null : itemKey, reduceMotion);
+
+  // The options the reveal after a result keeps in view (`DQ-DEC-021` D3).
+  const chosenRef = useRef<View | null>(null);
+  const correctRef = useRef<View | null>(null);
 
   // The energy cost of this answer is the drop in the SERVER's balance across it: the
   // balance before the result (held while no result is shown) minus the balance the
@@ -293,7 +306,7 @@ export default function LessonQuestionScreen(): ReactNode {
         heading={
           result.isCorrect ? t(praiseCopyKey(state.currentQuestionIndex, result.round > 1)) : t('scr012.incorrect')
         }
-        correctAnswer={revealedAnswer === undefined ? undefined : fillCopy(t('feedback.correctAnswer'), { answer: revealedAnswer })}
+        review={result.round > 1}
         note={result.alreadyAccepted ? t('state.073.alreadyRecorded') : undefined}
         explanation={result.explanation}
         detailsLabel={t('feedback.details')}
@@ -359,8 +372,13 @@ export default function LessonQuestionScreen(): ReactNode {
       header={header}
       footer={footer}
       accessibilityLabel={question.prompt}
-      // At the largest text sizes the chrome is inline (`DQ-DEC-010`): bring the result into view.
+      // Bring the result into view (inline at the largest sizes, `DQ-DEC-010`), never
+      // scrolling the chosen or the correct option out of it.
       scrollToEndKey={result === null ? null : `result:${attemptId ?? ''}:${result.questionId}:${result.round}`}
+      revealRefs={[chosenRef, correctRef]}
+      // Review is a mode, from its introduction on: the header takes the review surface
+      // (`DQ-DEC-021` D2).
+      headerSurface={reviewing ? colors.reviewSurface : undefined}
     >
       {state.resumed && !showReviewCard ? (
         <StatusMessage message={t('state.167.resumed')} tone="info" testID="question-resumed" />
@@ -386,9 +404,42 @@ export default function LessonQuestionScreen(): ReactNode {
         <Animated.View
           style={{
             opacity: questionMotion,
-            transform: [{ translateX: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }],
+            // A returning question rises into place instead of sliding in from the side, so
+            // Review does not read as the lesson going round again (Polish Pass 03).
+            transform: [
+              reviewing
+                ? { translateY: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) }
+                : { translateX: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] }) },
+            ],
           }}
         >
+          {reviewing ? (
+            // The review band. Screen readers hear the same words with the prompt below,
+            // so the band itself is hidden from them and nothing is read twice.
+            <View
+              testID="question-review-band"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                alignSelf: 'flex-start',
+                columnGap: space.sm,
+                paddingVertical: space.xs,
+                paddingHorizontal: space.md,
+                marginBottom: space.md,
+                borderRadius: radius.pill,
+                backgroundColor: colors.reviewSurface,
+                borderWidth: 1,
+                borderColor: colors.reviewAccent,
+              }}
+            >
+              <Icon name="review" size={18} color={colors.reviewAccent} strokeWidth={3} />
+              <AppText variant="label" style={{ color: colors.reviewAccent }}>
+                {t('scr011.reasked')}
+              </AppText>
+            </View>
+          ) : null}
           <View
             ref={promptRef}
             accessible
@@ -419,6 +470,7 @@ export default function LessonQuestionScreen(): ReactNode {
                   locked={locked}
                   result={mark}
                   resultLabel={revealed ? t('a11y.optionCorrect') : undefined}
+                  targetRef={revealed ? correctRef : chosen ? chosenRef : undefined}
                   onPress={() => {
                     playSignature('select');
                     actions.select(index);

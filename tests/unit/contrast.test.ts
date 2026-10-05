@@ -311,7 +311,7 @@ const USED_PAIRS: UsedPair[] = [
     foreground: 'reviewAccent',
     background: 'reviewSurface',
     threshold: BODY_TEXT,
-    usedBy: 'review tag text, review card title',
+    usedBy: 'review tag text, review card title; review band text and edge (Polish Pass 03)',
   },
   {
     foreground: 'reviewAccent',
@@ -330,6 +330,26 @@ const USED_PAIRS: UsedPair[] = [
     background: 'reviewSurface',
     threshold: BODY_TEXT,
     usedBy: 'review card body',
+  },
+  // Polish Pass 03 (`DQ-DEC-021`): the review header surface, the review band, the review
+  // mark on a correct result, and the correct option's tick.
+  {
+    foreground: 'energyAccent',
+    background: 'reviewSurface',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'energy chip edge on the review header',
+  },
+  {
+    foreground: 'textSecondary',
+    background: 'reviewSurface',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'the ✕ exit icon on the review header',
+  },
+  {
+    foreground: 'reviewAccent',
+    background: 'successSurface',
+    threshold: LARGE_OR_NON_TEXT,
+    usedBy: 'review mark beside a correct result',
   },
 ];
 

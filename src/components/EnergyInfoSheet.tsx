@@ -7,7 +7,8 @@
  *
  * Plain explanation only: the learner's current balance, the time to the next unit when
  * one is due (the existing `energy.next` wording, from the server's clock), and four
- * short rules. No purchase, no reminder, no urgency (Charter v0.4).
+ * short rules, and that progress is saved while it recharges. No purchase, no reminder, no
+ * urgency (Charter v0.4).
  *
  * Polish Pass 02: drawn by the shared `BottomSheet`, whose scrim fades in place instead of
  * travelling up with the sheet (iPhone QA 9.2).
@@ -37,7 +38,8 @@ export function EnergyInfoSheet({ visible, balance, max, minutesToNext, onClose,
   const { t } = useCopy();
   const { colors } = useAppTheme();
 
-  const points = ['energyInfo.point1', 'energyInfo.point2', 'energyInfo.point3', 'energyInfo.point4'] as const;
+  // Point 5, that progress is saved, moved here from the zero-energy state (Polish Pass 03).
+  const points = ['energyInfo.point1', 'energyInfo.point2', 'energyInfo.point3', 'energyInfo.point4', 'energyInfo.point5'] as const;
 
   return (
     <BottomSheet

@@ -19,9 +19,20 @@
  *
  * The fill animates to a new value over `motion.progressFill` only when motion is
  * allowed; under reduced motion it is set directly. Nothing waits on the animation.
+ *
+ * HEIGHT (Polish Pass 03, T1-1). The track is exactly `lessonSize.progressHeight`. It
+ * used to grow (`flexGrow`) along its parent's main axis, which is vertical: in Polish
+ * Pass 01 that made it about 24 dp, and inside the 48 dp `AppBar` row of Polish Pass 02
+ * it filled the row and measured 48 dp in the emulator tour. It now takes the width of
+ * its slot and no extra height.
+ *
+ * SWEEP (Polish Pass 03, `motion.progressSweep`). When the fill grows — a question earned —
+ * a soft highlight travels along it once. During review it is drawn in the review
+ * colour, so a recovered question fills its share as Review, with no count shown
+ * (`DQ-DEC-021` D2). Under reduced motion there is no sweep.
  */
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -41,22 +52,36 @@ export function ProgressBar({ value, reviewing = false, testID }: ProgressBarPro
   const reduceMotion = useReducedMotion();
   const clamped = Math.min(1, Math.max(0, value));
   const fill = useRef(new Animated.Value(clamped)).current;
+  const sweep = useRef(new Animated.Value(0)).current;
+  const previous = useRef(clamped);
+  const [trackWidth, setTrackWidth] = useState(0);
 
   useEffect(() => {
+    const grew = clamped > previous.current;
+    previous.current = clamped;
     if (reduceMotion) {
       fill.setValue(clamped);
+      sweep.setValue(0);
       return;
     }
-    const animation = Animated.timing(fill, { toValue: clamped, duration: motion.progressFill, useNativeDriver: false });
+    const steps = [Animated.timing(fill, { toValue: clamped, duration: motion.progressFill, useNativeDriver: false })];
+    if (grew) {
+      sweep.setValue(0);
+      steps.push(Animated.timing(sweep, { toValue: 1, duration: motion.progressSweep, useNativeDriver: true }));
+    }
+    const animation = Animated.parallel(steps);
     animation.start();
     return () => animation.stop();
-  }, [clamped, fill, reduceMotion]);
+  }, [clamped, fill, reduceMotion, sweep]);
+
+  const band = Math.max(24, trackWidth * 0.25);
 
   return (
     <View
       testID={testID}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
       style={[
         styles.track,
         {
@@ -76,6 +101,19 @@ export function ProgressBar({ value, reviewing = false, testID }: ProgressBarPro
         ]}
       >
         <View style={[styles.highlight, { backgroundColor: colors.surfaceRaised }]} />
+        <Animated.View
+          pointerEvents="none"
+          testID={testID === undefined ? undefined : `${testID}-sweep`}
+          style={[
+            styles.sweep,
+            {
+              width: band,
+              backgroundColor: reviewing ? colors.reviewAccent : colors.surfaceRaised,
+              opacity: sweep.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 0.55, 0.55, 0] }),
+              transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-band, trackWidth * clamped] }) }],
+            },
+          ]}
+        />
       </Animated.View>
     </View>
   );
@@ -87,8 +125,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 2,
     overflow: 'hidden',
-    flexGrow: 1,
+    alignSelf: 'stretch',
   },
   fill: { height: '100%', borderRadius: radius.pill, overflow: 'hidden' },
   highlight: { height: 3, marginTop: 3, marginHorizontal: 6, borderRadius: radius.pill, opacity: 0.35 },
+  sweep: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: radius.pill },
 });

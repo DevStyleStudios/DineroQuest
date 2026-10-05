@@ -213,4 +213,15 @@ export const motion = {
   questionEnter: 200,
   progressFill: 300,
   mark: 600,
+  // Polish Pass 03 (`DQ-DEC-021`): one restrained motion per state change.
+  /** The chosen option settles after a correct answer. */
+  optionSettle: 280,
+  /** A highlight sweeps along the progress fill when it grows. */
+  progressSweep: 500,
+  /** The "energy back" banner rises in; its bolt pops after it. */
+  bannerEnter: 320,
+  /** The completion shapes spread from the mark and come to rest. */
+  celebrate: 600,
+  /** The review introduction's title and line follow its mark by this much. */
+  reviewStagger: 150,
 } as const;

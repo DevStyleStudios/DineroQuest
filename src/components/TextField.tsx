@@ -205,12 +205,16 @@ const styles = StyleSheet.create({
   // The input itself is the touch target, not the row around it: the row's border
   // made the input 46 dp tall on Android (found by the emulator E2E run,
   // `DQ-AI-013`). The floor is on the input, so the row grows past 48 instead.
+  //
+  // NO `lineHeight` (Polish Pass 03, T1-4): on iOS a single-line `TextInput` with a line
+  // height clipped the descenders of q, j, g, p in the email field (Part 10 iPhone QA,
+  // Drive `QA/IMG_4507.PNG`). The font's own line metrics are used instead; the padding
+  // and the 48 dp floor keep the field's size.
   input: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
     paddingVertical: space.md,
     fontSize: 16,
-    lineHeight: 24,
   },
   visibilityControl: {
     minHeight: MIN_TOUCH_TARGET,

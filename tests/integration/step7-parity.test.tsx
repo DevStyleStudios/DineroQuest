@@ -20,6 +20,7 @@ import type { ReactElement } from 'react';
 import { AccessibilityInfo, Animated, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CORRECT_BORDER } from '@/components/ChoiceRow';
 import { fillCopy, resolveCopy, type CopyKey } from '@/i18n/copy';
 import { resetAnnouncements } from '@/lib/a11y';
 import { initialLessonState, type LastResult, type LessonState } from '@/features/attempt/lessonState';
@@ -87,6 +88,9 @@ async function show(Screen: () => ReactElement): Promise<{ rerender: () => Promi
 
 const en = (key: CopyKey): string => resolveCopy('en', key);
 const announced = AccessibilityInfo.announceForAccessibility as jest.Mock;
+// The shared native-method mocks behind every host view; a test sets where views sit.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const nativeMethods = require('@react-native/jest-preset/jest/MockNativeMethods').default as { measureLayout: jest.Mock };
 
 const CONTENT: LessonContent = {
   lessonId: 'budgeting-101',
@@ -222,34 +226,93 @@ describe('feedback panel (P-07, P-08, P-11)', () => {
     },
   );
 
-  it('after a miss the correct answer is shown at once, in the panel', async () => {
+  // `DQ-DEC-021` D3 (Polish Pass 03): no visible correct-answer line at any size. The
+  // revealed option shows the answer on screen without relying on colour, and the
+  // announcement still says it.
+  it('after a miss the correct answer is on its option, not a line in the panel; it is still announced', async () => {
     mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
     await show(LessonQuestionScreen);
     const footer = screen.getByTestId('screen-footer-content');
-    expect(within(footer).getByText(fillCopy(en('feedback.correctAnswer'), { answer: 'C' }))).toBeTruthy();
+    expect(within(footer).queryByText(/Correct answer/)).toBeNull();
+    const option = screen.getByTestId('question-option-2');
+    expect(option.props.accessibilityLabel).toBe(`C. ${en('a11y.optionCorrect')}`);
+    expect(screen.getByTestId('question-option-2-mark', { includeHiddenElements: true }).props.children).toBe('✓');
+    expect(screen.getByTestId('question-option-2-correct-tick', { includeHiddenElements: true })).toBeTruthy();
+    expect(StyleSheet.flatten(option.props.style).borderWidth).toBe(CORRECT_BORDER);
+    // The chosen, wrong option has neither the tick nor the heavier border.
+    expect(screen.queryByTestId('question-option-1-correct-tick', { includeHiddenElements: true })).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('question-option-1').props.style).borderWidth).toBeLessThan(CORRECT_BORDER);
+    expect(announced).toHaveBeenCalledWith(fillCopy(en('a11y.resultIncorrect'), { answer: 'C' }));
   });
 
-  // At the largest text sizes the chrome is inline (`DQ-DEC-010`), so the result itself
-  // can be below the fold; the body scrolls to the end once per result.
-  it('when a result arrives the body scrolls to the end once, per result', async () => {
+  // The reveal after a result scrolls toward the end — the result is inline at the
+  // largest sizes (`DQ-DEC-010`) — but never past the chosen or the correct option, so the
+  // correct answer stays on screen. The same rule at every size.
+  it('when a result arrives the body is revealed once, keeping the chosen and correct options in view', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
     const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
     const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
       cb(0);
       return 0;
     });
+    // Where each option sits in the body: the chosen B at 300, the correct C at 420.
+    const tops: Record<string, number> = { 'question-option-1': 300, 'question-option-2': 420 };
+    nativeMethods.measureLayout.mockImplementation(function (
+      this: { props: { testID?: string } },
+      _relativeTo: unknown,
+      onSuccess: (x: number, y: number, width: number, height: number) => void,
+    ) {
+      onSuccess(0, tops[this.props.testID ?? ''] ?? 0, 0, 0);
+    });
     try {
       mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
       const view = await show(LessonQuestionScreen);
-      expect(scrollToEnd).not.toHaveBeenCalled();
+      const scroll = screen.getByTestId('screen-scroll');
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } } });
+      expect(scrollTo).not.toHaveBeenCalled();
+
       mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
       await view.rerender();
-      expect(scrollToEnd).toHaveBeenCalledTimes(1);
-      // Reduced motion (the default here): no animated scroll.
-      expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
+      // The content grows to 1200: the end would be 800, past the chosen option.
+      await fireEvent(scroll, 'contentSizeChange', 390, 1200);
+      const last = scrollTo.mock.calls.at(-1)?.[0] as { y: number; animated: boolean };
+      // The topmost kept option (300), after the scroll content's top padding, less the margin.
+      expect(last).toEqual({ y: 300 + 24 - 16, animated: false });
+      expect(scrollToEnd).not.toHaveBeenCalled();
+
+      // Once per result: re-rendering the same result does not scroll again.
+      const calls = scrollTo.mock.calls.length;
       await view.rerender();
-      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      await fireEvent(scroll, 'contentSizeChange', 390, 1200);
+      expect(scrollTo.mock.calls.length).toBe(calls);
     } finally {
+      nativeMethods.measureLayout.mockReset();
+      scrollTo.mockRestore();
       scrollToEnd.mockRestore();
+      raf.mockRestore();
+    }
+  });
+
+  it('when the kept options cannot be measured, the reveal goes to the end, as before', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
+    nativeMethods.measureLayout.mockImplementation((_relativeTo: unknown, _onSuccess: unknown, onFail: () => void) => onFail());
+    try {
+      mockLessonState = { ...ACTIVE, selectedOptionIndex: 1 };
+      const view = await show(LessonQuestionScreen);
+      const scroll = screen.getByTestId('screen-scroll');
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } } });
+      mockLessonState = { ...ACTIVE, selectedOptionIndex: 1, lastResult: answered(false) };
+      await view.rerender();
+      await fireEvent(scroll, 'contentSizeChange', 390, 1200);
+      const last = scrollTo.mock.calls.at(-1)?.[0] as { y: number };
+      expect(last.y).toBe(800);
+    } finally {
+      nativeMethods.measureLayout.mockReset();
+      scrollTo.mockRestore();
       raf.mockRestore();
     }
   });

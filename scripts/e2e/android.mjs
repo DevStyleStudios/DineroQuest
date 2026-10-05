@@ -207,6 +207,8 @@ function copyEnv(lang) {
     T_INCORRECT: 'scr012.incorrect',
     T_RULE: 'scr010.rule',
     T_REASKED: 'scr011.reasked',
+    // Polish Pass 03 (`DQ-DEC-021` D3): the revealed option's spoken name.
+    T_OPTION_CORRECT: 'a11y.optionCorrect',
     // Polish Pass 01 (`COPY_DECK.md` v1.1): visible energy and review copy.
     T_OUT_TITLE: 'energy.emptyTitle',
     T_REFILLED: 'energy.refilledMessage',

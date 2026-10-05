@@ -15,9 +15,9 @@
  * how motion looks, are for the owner's device QA (gates B and C, `11` section 11.2).
  */
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { EnergyChip } from '@/components/EnergyChip';
@@ -26,6 +26,7 @@ import { copyBundles, fillCopy, resolveCopy, type CopyKey } from '@/i18n/copy';
 import { praiseCopyKey } from '@/i18n/copyForms';
 import { resetAnnouncements } from '@/lib/a11y';
 import { energyEvents, playSignature, resetSignatures, SIGNATURES } from '@/lib/feedbackSignatures';
+import { MIN_TOUCH_TARGET } from '@/theme/tokens';
 
 let mockReducedMotion = true;
 
@@ -198,12 +199,12 @@ describe('EnergyChip (DQ-STATE-195, 196)', () => {
 
 describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
   const EXPLANATION = 'Rent is the same every month, so it is a fixed expense.';
-  const sheet = (correct: boolean, entranceKey = 'k'): ReactElement =>
+  const sheet = (correct: boolean, entranceKey = 'k', review = false): ReactElement =>
     wrap(
       <FeedbackSheet
         correct={correct}
-        heading={correct ? en('praise.2') : en('scr012.incorrect')}
-        correctAnswer={correct ? undefined : fillCopy(en('feedback.correctAnswer'), { answer: 'Fixed expense' })}
+        heading={correct ? en(review ? 'praise.reviewed' : 'praise.2') : en('scr012.incorrect')}
+        review={review}
         explanation={EXPLANATION}
         detailsLabel={en('feedback.details')}
         detailsHint={en('feedback.detailsHint')}
@@ -220,10 +221,13 @@ describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
       />,
     );
 
-  it('after a miss: the heading, the correct answer, the details control, and Continue; no cost, no explanation', async () => {
+  it('after a miss: the heading, the details control, and Continue; no answer line, no cost, no explanation', async () => {
     await render(sheet(false));
     expect(screen.getByText(en('scr012.incorrect'))).toBeTruthy();
-    expect(screen.getByText('Correct answer: Fixed expense')).toBeTruthy();
+    // `DQ-DEC-021` D3: no visible correct-answer line at any size; the option shows it,
+    // and the question screen's announcement says it (step7-parity).
+    expect(screen.queryByText(/Correct answer/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('feedback-correct-answer', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId('details')).toBeTruthy();
     expect(screen.getByTestId('continue')).toBeTruthy();
     expect(screen.getByTestId('icon-cross', { includeHiddenElements: true })).toBeTruthy();
@@ -274,6 +278,34 @@ describe('FeedbackSheet (DQ-STATE-155, 156)', () => {
       expect(focusEvents).toHaveBeenCalledWith(expect.anything(), 'focus');
     },
   );
+
+  it('"Why?" sits in the result row, after the heading (T1-2)', async () => {
+    await render(sheet(false));
+    const row = screen.getByTestId('result');
+    expect(StyleSheet.flatten(row.props.style)).toEqual(expect.objectContaining({ flexDirection: 'row', justifyContent: 'flex-end' }));
+    // The control is part of the result row, not a line under it.
+    const details = within(row).getByTestId('details');
+    expect(StyleSheet.flatten(details.props.style).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    // Reading order: heading, then "Why?", then Continue.
+    const order = screen.getAllByText(/.+/).map((node) => node.props.children);
+    expect(order.indexOf(en('scr012.incorrect'))).toBeLessThan(order.indexOf(en('feedback.details')));
+    expect(order.indexOf(en('feedback.details'))).toBeLessThan(order.indexOf(en('scr012.continue')));
+  });
+
+  it('a correct answer to a returning question: "Got it this time!" with the review mark beside the result', async () => {
+    await render(sheet(true, 'k', true));
+    expect(screen.getByText('Got it this time!')).toBeTruthy();
+    expect(screen.getByTestId('feedback-review-mark', { includeHiddenElements: true })).toBeTruthy();
+    // Decorative: the heading carries the meaning.
+    expect(screen.queryByTestId('feedback-review-mark')).toBeNull();
+  });
+
+  it('no review mark on a first-pass result, or on a miss', async () => {
+    const view = await render(sheet(true));
+    expect(screen.queryByTestId('feedback-review-mark', { includeHiddenElements: true })).toBeNull();
+    await view.rerender(sheet(false, 'k2', true));
+    expect(screen.queryByTestId('feedback-review-mark', { includeHiddenElements: true })).toBeNull();
+  });
 
   it('a new result closes an open explanation', async () => {
     const view = await render(sheet(false, 'k1'));
@@ -349,9 +381,19 @@ describe('approved copy (COPY_DECK v1.2: DQ-DEC-018 D8 as revised by the Polish 
     expect([es['energy.lowLabel'], enb['energy.lowLabel']]).toEqual(['Poca energía', 'Low energy']);
     expect(fillCopy(es['energy.lowAnnounce'], { n: 4 })).toBe('Te queda poca energía: 4 de 25.');
     expect(fillCopy(enb['energy.lowAnnounce'], { n: 4 })).toBe('You’re running low on energy: 4 of 25 remaining.');
-    expect([es['energy.emptyTitle'], enb['energy.emptyTitle']]).toEqual(['Tu energía se está recargando', 'Your energy is recharging']);
-    expect(es['energy.emptyBody']).toBe('Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado.');
-    expect(enb['energy.emptyBody']).toBe('You regain 1 Energy every 30 minutes. Your progress is saved.');
+    // Polish Pass 03 copy checkpoint, C1 as edited by the owner and C5.
+    expect([es['energy.emptyTitle'], enb['energy.emptyTitle']]).toEqual(['Sin energía por ahora', 'Out of Energy for now']);
+    expect(fillCopy(es['energy.emptyNext'], { minutes: 12 })).toBe('Podrás seguir en 12 min');
+    expect(fillCopy(enb['energy.emptyNext'], { minutes: 12 })).toBe('You can keep going in 12 min');
+    expect(fillCopy(es['energy.emptyNextA11y'], { minutes: 12 })).toBe('Podrás seguir en 12 minutos');
+    expect(fillCopy(enb['energy.emptyNextA11y'], { minutes: 12 })).toBe('You can keep going in 12 minutes');
+    expect([es['energyInfo.point5'], enb['energyInfo.point5']]).toEqual([
+      'Mientras se recarga, tu progreso queda guardado.',
+      'Your progress is saved while it recharges.',
+    ]);
+    // Retired by Polish Pass 03: the rule and the reassurance moved to the explainer.
+    expect(Object.keys(es)).not.toContain('energy.emptyBody');
+    expect(Object.keys(enb)).not.toContain('energy.emptyBody');
     expect([es['energyInfo.title'], enb['energyInfo.title']]).toEqual(['Cómo funciona la energía', 'How Energy works']);
     expect([es['energyInfo.close'], enb['energyInfo.close']]).toEqual(['Entendido', 'Got it']);
     // Retired (`DQ-DEC-019` (1)): no visible cost string exists any more.
@@ -368,6 +410,14 @@ describe('approved copy (COPY_DECK v1.2: DQ-DEC-018 D8 as revised by the Polish 
     expect(enPraise).toEqual(['That’s right!', 'Exactly!', 'Nicely done!', 'That’s it!', 'Good thinking!']);
     expect(praiseCopyKey(5, false)).toBe(praiseCopyKey(0, false));
     expect([es[praiseCopyKey(1, true)], enb[praiseCopyKey(1, true)]]).toEqual(['¡Ahora sí!', 'Got it this time!']);
-    expect(fillCopy(es['feedback.correctAnswer'], { answer: 'X' })).toBe('Respuesta correcta: X');
+    // Retired by Polish Pass 03 (`DQ-DEC-021` D3): no visible correct-answer line; the
+    // spoken result keeps it.
+    expect(Object.keys(es)).not.toContain('feedback.correctAnswer');
+    expect(Object.keys(enb)).not.toContain('feedback.correctAnswer');
+    expect(fillCopy(es['a11y.resultIncorrect'], { answer: 'X' })).toBe('No es correcto. Respuesta correcta: X.');
+    expect(fillCopy(enb['a11y.resultIncorrect'], { answer: 'X' })).toBe('That’s not correct. Correct answer: X.');
+    // Retired (copy checkpoint C3): the completion body.
+    expect(Object.keys(es)).not.toContain('scr014.body');
+    expect(Object.keys(enb)).not.toContain('scr014.body');
   });
 });

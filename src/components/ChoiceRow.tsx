@@ -21,6 +21,11 @@
  * locked (flat and dimmed, still legible), correct (success surface, white ✓ on green),
  * and incorrect (error surface, white ✗ on red, and a short nudge). The mark stays a
  * text glyph inside the disc and is hidden from assistive technology, as before.
+ *
+ * CORRECT, BEYOND COLOUR (Polish Pass 03, `DQ-DEC-021` D3). With the "Respuesta
+ * correcta: …" line gone from the feedback, the correct option alone shows the answer on
+ * screen, so it carries two non-colour cues besides its ✓: a heavier border and a check
+ * tick at its trailing edge. Its spoken name still ends with "Respuesta correcta".
  * Language and consent rows keep the default size.
  *
  * `role` chooses the accessibility semantics. Language options are radios — one of
@@ -31,10 +36,14 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from './Icon';
 import { AppText } from './Text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { depth, lessonSize, MIN_TOUCH_TARGET, motion, radius, space } from '@/theme/tokens';
+
+/** The correct option's border: heavier than a chosen or wrong one (3), so it reads without colour. */
+export const CORRECT_BORDER = 4;
 
 type ChoiceRowProps = {
   label: string;
@@ -104,6 +113,25 @@ export function ChoiceRow({
     return () => animation.stop();
   }, [lesson, nudge, reduceMotion, result]);
 
+  // `motion.optionSettle` (Polish Pass 03): the option the learner chose settles — a short
+  // swell and back — when the server says it is correct. Under Reduce Motion it does not
+  // move; the fill, the ✓, and the tick carry it.
+  const settle = useRef(new Animated.Value(1)).current;
+  const settles = lesson && selected && result === 'correct';
+  useEffect(() => {
+    if (!settles || reduceMotion) {
+      settle.setValue(1);
+      return;
+    }
+    const half = motion.optionSettle / 2;
+    const animation = Animated.sequence([
+      Animated.timing(settle, { toValue: 1.03, duration: half, useNativeDriver: true }),
+      Animated.timing(settle, { toValue: 1, duration: half, useNativeDriver: true }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [reduceMotion, settle, settles]);
+
   const resultColor =
     result === 'correct' ? colors.feedbackSuccess : result === 'incorrect' ? colors.errorStrong : null;
   const mark =
@@ -127,7 +155,7 @@ export function ChoiceRow({
   };
   const border = (pressed: boolean): string =>
     resultColor ?? (pressed ? colors.focusRing : selected ? colors.actionPrimary : colors.borderDefault);
-  const borderWidth = lesson ? (selected || result !== undefined ? 3 : 2) : selected ? 2 : 1;
+  const borderWidth = lesson ? (result === 'correct' ? CORRECT_BORDER : selected || result !== undefined ? 3 : 2) : selected ? 2 : 1;
 
   // Raised only while it can still be pressed; a locked row is flat. Pressed, the face
   // moves down into the edge (none under Reduce Motion), so nothing below shifts.
@@ -144,7 +172,7 @@ export function ChoiceRow({
   const dimmed = lesson && locked && result === undefined && !selected;
 
   return (
-    <Animated.View style={lesson ? { transform: [{ translateX: nudge }] } : undefined}>
+    <Animated.View style={lesson ? { transform: [{ translateX: nudge }, { scale: settle }] } : undefined}>
       <Pressable
         ref={targetRef}
         testID={testID}
@@ -194,6 +222,16 @@ export function ChoiceRow({
             </AppText>
           )}
         </View>
+        {lesson && result === 'correct' ? (
+          <View
+            testID={testID === undefined ? undefined : `${testID}-correct-tick`}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.tick, { borderColor: colors.feedbackSuccess, backgroundColor: colors.surfaceRaised }]}
+          >
+            <Icon name="check" size={18} color={colors.feedbackSuccess} strokeWidth={3.5} />
+          </View>
+        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -219,5 +257,14 @@ const styles = StyleSheet.create({
   // An exact half-size radius: Android drew radius.pill (999) on this small view as a square.
   disc: { width: 32, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   textColumn: { flex: 1 },
+  tick: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: space.sm,
+  },
   detail: { marginTop: space.xs },
 });

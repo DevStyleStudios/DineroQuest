@@ -54,7 +54,18 @@ describe('owner-supplied wording, verbatim', () => {
 
 describe('owner rules applied to wording', () => {
   it('energy copy never urges, warns of loss, or blames (Charter energy amendment, v0.4)', () => {
-    const keys = ['energy.outTitle', 'energy.outBody', 'energy.next', 'energy.emptyBody', 'scr011.reasked'] as const;
+    // `energy.emptyBody` was retired by Polish Pass 03; the zero-energy state is now its
+    // title and time line, and "progress is saved" moved to the explainer.
+    const keys = [
+      'energy.outTitle',
+      'energy.outBody',
+      'energy.next',
+      'energy.emptyTitle',
+      'energy.emptyNext',
+      'energy.emptyNextA11y',
+      'energyInfo.point5',
+      'scr011.reasked',
+    ] as const;
     for (const key of keys) {
       expect(es[key]).not.toMatch(/rápido|apúrate|pierdes|perder|falla|castigo|!/i);
       expect(en[key]).not.toMatch(/hurry|quick|lose|losing|fail|penalt|!/i);

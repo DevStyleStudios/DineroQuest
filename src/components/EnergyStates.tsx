@@ -17,10 +17,19 @@
  * with no border, the ring as its one focal point (the resting mark beside it is gone);
  * the compact form on the path is the same tint, also without a border.
  *
+ * Polish Pass 03 (`DQ-DEC-021` D1, copy checkpoint C1): only the situation and the next
+ * step. "Sin energía por ahora", then "Podrás seguir en [minutes] min" (spoken in full
+ * words), then the action. How energy refills, and that progress is saved, live in the
+ * energy explainer the chip opens. Announced once: the title and the time.
+ *
  * REFILLED. A positive moment: the success surface, the energy icon, "¡Ya tienes
  * energía!", and — where the learner was stopped — "Seguir". Announced once, in the same
  * words as on screen (the earlier announcement told the learner to continue a lesson
  * even on a path where it was finished).
+ *
+ * Polish Pass 03 (`motion.bannerEnter`): the banner rises a little as it fades in, then
+ * its bolt pops once, so the refill reads as a change of state. Under Reduce Motion it is
+ * simply there.
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -62,11 +71,15 @@ export function EnergyEmptyState({
   const { t } = useCopy();
   const { colors } = useAppTheme();
   const title = t('energy.emptyTitle');
-  const body = t('energy.emptyBody');
+  // Announced once with the minutes known when the state appeared; not as they change.
+  const spokenNext = minutesToNext === null ? null : fillCopy(t('energy.emptyNextA11y'), { minutes: minutesToNext });
+  const announced = useRef(false);
 
   useEffect(() => {
-    announce(`${title}. ${body}`);
-  }, [title, body]);
+    if (announced.current) return;
+    announced.current = true;
+    announce(spokenNext === null ? title : `${title}. ${spokenNext}.`);
+  }, [title, spokenNext]);
 
   const full = variant === 'full';
   const size = full ? RING_FULL : RING;
@@ -101,24 +114,21 @@ export function EnergyEmptyState({
           </View>
         </View>
       </View>
-      {minutesToNext !== null ? (
-        // The visible caption carries the full-word label for screen readers, so the time is
-        // read once, in words ("minutos" / "minutes") rather than the abbreviation.
-        <AppText
-          variant="bodyStrong"
-          style={[styles.next, full ? styles.centred : null, { color: colors.energyText }]}
-          accessibilityLabel={fillCopy(t('energy.nextA11y'), { minutes: minutesToNext })}
-          testID={testID === undefined ? undefined : `${testID}-next`}
-        >
-          {fillCopy(t('energy.next'), { minutes: minutesToNext })}
-        </AppText>
-      ) : null}
       <AppText variant="h2" accessibilityRole="header" style={[styles.title, full ? styles.centred : null]}>
         {title}
       </AppText>
-      <AppText variant="body" style={full ? styles.centred : null}>
-        {body}
-      </AppText>
+      {minutesToNext !== null ? (
+        // The visible line carries the full-word label for screen readers, so the time is
+        // read in words ("minutos" / "minutes") rather than the abbreviation.
+        <AppText
+          variant="bodyStrong"
+          style={[full ? styles.centred : null, { color: colors.energyText }]}
+          accessibilityLabel={fillCopy(t('energy.emptyNextA11y'), { minutes: minutesToNext })}
+          testID={testID === undefined ? undefined : `${testID}-next`}
+        >
+          {fillCopy(t('energy.emptyNext'), { minutes: minutesToNext })}
+        </AppText>
+      ) : null}
       {action !== undefined ? (
         <View style={[styles.action, styles.fullWidth]}>
           <Button label={action.label} onPress={action.onPress} variant="secondary" testID={action.testID} />
@@ -138,6 +148,7 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const bolt = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     announce(t('energy.refilledMessage'));
@@ -146,12 +157,18 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
   useEffect(() => {
     if (reduceMotion) {
       enter.setValue(1);
+      bolt.setValue(1);
       return;
     }
-    const animation = Animated.spring(enter, { toValue: 1, damping: 14, stiffness: 180, mass: 1, useNativeDriver: true });
+    enter.setValue(0);
+    bolt.setValue(0.6);
+    const animation = Animated.sequence([
+      Animated.timing(enter, { toValue: 1, duration: motion.bannerEnter, useNativeDriver: true }),
+      Animated.spring(bolt, { toValue: 1, damping: 8, stiffness: 240, mass: 0.7, useNativeDriver: true }),
+    ]);
     animation.start();
     return () => animation.stop();
-  }, [enter, reduceMotion]);
+  }, [bolt, enter, reduceMotion]);
 
   return (
     <Animated.View
@@ -161,14 +178,14 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
         {
           backgroundColor: colors.successSurface,
           opacity: enter,
-          transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+          transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [motion.sheetOffset / 2, 0] }) }],
         },
       ]}
     >
       <View style={styles.bannerRow}>
-        <View style={[styles.bannerIcon, { backgroundColor: colors.energySurface }]}>
+        <Animated.View style={[styles.bannerIcon, { backgroundColor: colors.energySurface, transform: [{ scale: bolt }] }]}>
           <Icon name="bolt" size={22} color={colors.energyAccent} />
-        </View>
+        </Animated.View>
         <AppText variant="bodyStrong" style={[styles.bannerText, { color: colors.successText }]}>
           {t('energy.refilledMessage')}
         </AppText>
@@ -183,7 +200,7 @@ export function EnergyRefillBanner({ action, testID }: EnergyRefillBannerProps):
 }
 
 /** For tests and documentation: the motion budget this file uses. */
-export const ENERGY_STATE_MOTION = motion.energyRefill;
+export const ENERGY_STATE_MOTION = motion.bannerEnter;
 
 const styles = StyleSheet.create({
   moment: { alignItems: 'center', borderRadius: radius.lg, paddingVertical: space.xxl, paddingHorizontal: space.xl, marginBottom: space.lg },
@@ -193,7 +210,6 @@ const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   fullWidth: { alignSelf: 'stretch' },
   ringCentre: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  next: { marginBottom: space.sm },
   title: { marginBottom: space.xs },
   action: { marginTop: space.lg },
   banner: { borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },

@@ -20,6 +20,14 @@
  * header and footer keep their size and the top bar never joins the scroll content
  * because the learner asked for detail (`DQ-DEC-010`).
  *
+ * POLISH PASS 03 (`DQ-DEC-021`). The "¿Por qué?" control sits at the trailing end of the
+ * heading row (T1-2); when the heading and the control do not fit on one line, as at large
+ * text, the control wraps below and stays at the trailing edge. The visible "Respuesta
+ * correcta: …" line is gone at every text size (D3): the revealed option carries the
+ * correct answer on screen (its ✓, check tick, and heavier border), and the screen's
+ * announcement still says it. A correct answer to a returning question shows the review
+ * mark beside the result (`review`), so a recovered question reads as Review.
+ *
  * Meaning is carried by the heading text and the ✓ / ✕ icon as well as the colour
  * (`DQ-STATE-191`). Focus moves to the heading when the sheet appears; the screen
  * announces the result once. The sheet rises over `motion.sheetEnter` and the icon disc
@@ -42,8 +50,8 @@ import { MIN_TOUCH_TARGET, motion, radius, space } from '@/theme/tokens';
 type FeedbackSheetProps = {
   correct: boolean;
   heading: string;
-  /** "Respuesta correcta: …" after a miss, when the server revealed it. */
-  correctAnswer?: string;
+  /** A returning question answered correctly: the review mark joins the result. */
+  review?: boolean;
   /** Shown when the result came back from reconciliation (`DQ-STATE-073`). */
   note?: string;
   /** The server's explanation for this question; shown only on request. */
@@ -66,7 +74,7 @@ type FeedbackSheetProps = {
 export function FeedbackSheet({
   correct,
   heading,
-  correctAnswer,
+  review = false,
   note,
   explanation,
   detailsLabel,
@@ -128,40 +136,48 @@ export function FeedbackSheet({
       ]}
     >
       <View testID={resultTestID} style={styles.headingRow}>
-        <Animated.View style={[styles.disc, { backgroundColor: ink, transform: [{ scale: pop }] }]}>
-          <Icon name={correct ? 'check' : 'cross'} size={26} color={colors.surfaceRaised} strokeWidth={3.5} />
-        </Animated.View>
-        <View ref={headingRef} accessible accessibilityRole="header" style={styles.heading}>
-          <AppText variant="h2" style={{ color: text }}>
-            {heading}
-          </AppText>
+        <View style={styles.result}>
+          <Animated.View style={[styles.disc, { backgroundColor: ink, transform: [{ scale: pop }] }]}>
+            <Icon name={correct ? 'check' : 'cross'} size={26} color={colors.surfaceRaised} strokeWidth={3.5} />
+          </Animated.View>
+          {review && correct ? (
+            // Decorative: the heading ("¡Ahora sí!") says the same thing.
+            <Animated.View
+              testID="feedback-review-mark"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[styles.reviewDisc, { backgroundColor: colors.reviewAccent, borderColor: colors.successSurface, transform: [{ scale: pop }] }]}
+            >
+              <Icon name="review" size={14} color={colors.surfaceRaised} strokeWidth={3} />
+            </Animated.View>
+          ) : null}
+          <View ref={headingRef} accessible accessibilityRole="header" style={styles.heading}>
+            <AppText variant="h2" style={{ color: text }}>
+              {heading}
+            </AppText>
+          </View>
         </View>
+        <Pressable
+          ref={detailsRef}
+          testID={detailsTestID}
+          onPress={() => setDetailsOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={detailsLabel}
+          accessibilityHint={detailsHint}
+          accessibilityState={{ expanded: detailsOpen }}
+          style={({ pressed }) => [styles.details, pressed ? styles.detailsPressed : null]}
+        >
+          <Icon name="info" size={20} color={text} strokeWidth={2.5} />
+          <AppText variant="bodyStrong" style={{ color: text }}>
+            {detailsLabel}
+          </AppText>
+        </Pressable>
       </View>
-      {correctAnswer !== undefined ? (
-        <AppText variant="h3" style={[styles.line, { color: text }]} testID="feedback-correct-answer">
-          {correctAnswer}
-        </AppText>
-      ) : null}
       {note !== undefined ? (
         <AppText variant="body" tone="secondary" style={styles.line}>
           {note}
         </AppText>
       ) : null}
-      <Pressable
-        ref={detailsRef}
-        testID={detailsTestID}
-        onPress={() => setDetailsOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={detailsLabel}
-        accessibilityHint={detailsHint}
-        accessibilityState={{ expanded: detailsOpen }}
-        style={({ pressed }) => [styles.details, pressed ? styles.detailsPressed : null]}
-      >
-        <Icon name="info" size={20} color={text} strokeWidth={2.5} />
-        <AppText variant="bodyStrong" style={{ color: text }}>
-          {detailsLabel}
-        </AppText>
-      </Pressable>
       <View style={styles.continue}>
         <Button
           label={continueLabel}
@@ -201,19 +217,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     marginHorizontal: -space.lg,
   },
-  headingRow: { flexDirection: 'row', alignItems: 'center', columnGap: space.md },
+  // The result grows and shrinks; the control keeps its size and, when the two do not
+  // fit on one line, wraps under the result at the trailing edge.
+  headingRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: space.md },
+  result: { flexDirection: 'row', alignItems: 'center', columnGap: space.md, flexGrow: 1, flexShrink: 1, flexBasis: 180 },
   disc: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  // Overlaps the result disc's lower trailing edge, like a seal on it.
+  reviewDisc: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -space.xl,
+    marginTop: space.xl,
+  },
   heading: { flex: 1 },
   line: { marginTop: space.sm },
   details: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     columnGap: space.xs,
     minHeight: MIN_TOUCH_TARGET,
-    marginTop: space.xs,
-    paddingRight: space.sm,
+    paddingHorizontal: space.sm,
   },
   detailsPressed: { opacity: 0.6 },
-  continue: { marginTop: space.xs },
+  continue: { marginTop: space.md },
 });

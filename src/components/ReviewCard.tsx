@@ -19,6 +19,10 @@
  * cannot be mistaken for an energy or an error state. It fades in over
  * `motion.reviewEnter` (none under Reduce Motion). Title and body are announced once;
  * focus moves to the title.
+ *
+ * Polish Pass 03 (`DQ-DEC-021`): entering Review is a change of mode. The mark springs in
+ * first; the title and line follow `motion.reviewStagger` later, rising into place. Under
+ * Reduce Motion everything is simply there.
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -37,6 +41,7 @@ export function ReviewCard({ testID }: { testID?: string }): ReactNode {
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const words = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   const titleRef = useRef<View | null>(null);
 
   useEffect(() => {
@@ -47,12 +52,19 @@ export function ReviewCard({ testID }: { testID?: string }): ReactNode {
   useEffect(() => {
     if (reduceMotion) {
       enter.setValue(1);
+      words.setValue(1);
       return;
     }
-    const animation = Animated.timing(enter, { toValue: 1, duration: motion.reviewEnter, useNativeDriver: true });
+    const animation = Animated.parallel([
+      Animated.timing(enter, { toValue: 1, duration: motion.reviewEnter, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.delay(motion.reviewStagger),
+        Animated.timing(words, { toValue: 1, duration: motion.reviewEnter, useNativeDriver: true }),
+      ]),
+    ]);
     animation.start();
     return () => animation.stop();
-  }, [enter, reduceMotion]);
+  }, [enter, reduceMotion, words]);
 
   return (
     <Animated.View
@@ -66,14 +78,24 @@ export function ReviewCard({ testID }: { testID?: string }): ReactNode {
       ]}
     >
       <FeedbackMark state="review" size={112} />
-      <View ref={titleRef} accessible accessibilityRole="header">
-        <AppText variant="display" style={[styles.centred, { color: colors.reviewAccent }]}>
-          {t('review.title')}
+      <Animated.View
+        style={[
+          styles.words,
+          {
+            opacity: words,
+            transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [motion.sheetOffset / 2, 0] }) }],
+          },
+        ]}
+      >
+        <View ref={titleRef} accessible accessibilityRole="header">
+          <AppText variant="display" style={[styles.centred, { color: colors.reviewAccent }]}>
+            {t('review.title')}
+          </AppText>
+        </View>
+        <AppText variant="body" style={styles.centred}>
+          {t('review.body')}
         </AppText>
-      </View>
-      <AppText variant="body" style={styles.centred}>
-        {t('review.body')}
-      </AppText>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -81,4 +103,5 @@ export function ReviewCard({ testID }: { testID?: string }): ReactNode {
 const styles = StyleSheet.create({
   moment: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', rowGap: space.lg, paddingVertical: space.xxl },
   centred: { textAlign: 'center' },
+  words: { alignItems: 'center', rowGap: space.lg },
 });

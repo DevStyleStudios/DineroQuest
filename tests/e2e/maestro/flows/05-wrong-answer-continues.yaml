@@ -48,8 +48,13 @@ tags:
 - assertVisible:
     id: question-feedback-panel
 # Polish Pass 02 (DQ-DEC-020): the correct answer at once; the explanation only on request.
-- assertVisible:
+# Polish Pass 03 (DQ-DEC-021 D3): no answer line at any size; the revealed option (1) is
+# on screen, named as the correct answer, in every condition including the largest text.
+- assertNotVisible:
     id: feedback-correct-answer
+- assertVisible:
+    id: question-option-1
+    text: ".*${MAESTRO_T_OPTION_CORRECT}.*"
 - assertNotVisible:
     id: question-details-explanation
 - takeScreenshot: 05-1-incorrect

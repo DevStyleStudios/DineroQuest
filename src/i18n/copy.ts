@@ -123,7 +123,6 @@ export type CopyKey =
   | 'scr013.leave'
   | 'scr013.stay'
   | 'scr014.title'
-  | 'scr014.body'
   | 'scr014.next'
   // Approved for DQ-SCR-015 and still used by DQ-SCR-016; DQ-SCR-015 itself is retired.
   | 'scr015.backToPath'
@@ -139,7 +138,8 @@ export type CopyKey =
   | 'energy.lowLabel'
   | 'energy.lowAnnounce'
   | 'energy.emptyTitle'
-  | 'energy.emptyBody'
+  | 'energy.emptyNext'
+  | 'energy.emptyNextA11y'
   | 'energy.nextA11y'
   | 'energy.emptyAction'
   | 'energyInfo.title'
@@ -148,6 +148,7 @@ export type CopyKey =
   | 'energyInfo.point2'
   | 'energyInfo.point3'
   | 'energyInfo.point4'
+  | 'energyInfo.point5'
   | 'energyInfo.close'
   | 'energyInfo.chipHint'
   | 'energy.costA11y'
@@ -158,7 +159,6 @@ export type CopyKey =
   | 'praise.4'
   | 'praise.5'
   | 'praise.reviewed'
-  | 'feedback.correctAnswer'
   | 'feedback.details'
   | 'feedback.detailsHint'
   | 'feedback.detailsClose'
@@ -295,7 +295,6 @@ const es: Record<CopyKey, string> = {
   'scr013.leave': 'Salir de la lección',
   'scr013.stay': 'Seguir en la lección',
   'scr014.title': '¡Lección completada!',
-  'scr014.body': 'Respondiste correctamente todas las preguntas.',
   'scr014.next': 'Ver mi siguiente lección',
   'scr015.backToPath': 'Volver a mi camino',
   'scr011.reasked': 'Repasemos esta pregunta',
@@ -309,8 +308,9 @@ const es: Record<CopyKey, string> = {
   'review.tag': 'Repaso',
   'energy.lowLabel': 'Poca energía',
   'energy.lowAnnounce': 'Te queda poca energía: [n] de 25.',
-  'energy.emptyTitle': 'Tu energía se está recargando',
-  'energy.emptyBody': 'Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado.',
+  'energy.emptyTitle': 'Sin energía por ahora',
+  'energy.emptyNext': 'Podrás seguir en [minutes] min',
+  'energy.emptyNextA11y': 'Podrás seguir en [minutes] minutos',
   'energy.nextA11y': 'Siguiente energía en [minutes] minutos',
   'energy.emptyAction': 'Volver a mi camino',
   'energyInfo.title': 'Cómo funciona la energía',
@@ -319,6 +319,7 @@ const es: Record<CopyKey, string> = {
   'energyInfo.point2': 'Si te equivocas, usa 1 más.',
   'energyInfo.point3': 'Recuperas 1 cada 30 minutos, hasta llegar a 25.',
   'energyInfo.point4': 'Las preguntas que falles vuelven al final para que las repases.',
+  'energyInfo.point5': 'Mientras se recarga, tu progreso queda guardado.',
   'energyInfo.close': 'Entendido',
   'energyInfo.chipHint': 'Toca para ver cómo funciona la energía',
   'energy.costA11y': 'Usaste [n] de energía. Te quedan [left].',
@@ -329,7 +330,6 @@ const es: Record<CopyKey, string> = {
   'praise.4': '¡Eso es!',
   'praise.5': '¡Buen trabajo!',
   'praise.reviewed': '¡Ahora sí!',
-  'feedback.correctAnswer': 'Respuesta correcta: [answer]',
   'feedback.details': '¿Por qué?',
   'feedback.detailsHint': 'Muestra u oculta la explicación',
   'feedback.detailsClose': 'Entendido',
@@ -456,7 +456,6 @@ const en: Record<CopyKey, string> = {
   'scr013.leave': 'Leave lesson',
   'scr013.stay': 'Stay in the lesson',
   'scr014.title': 'Lesson complete!',
-  'scr014.body': 'You answered every question correctly.',
   'scr014.next': 'See my next lesson',
   'scr015.backToPath': 'Back to my path',
   'scr011.reasked': 'Let’s review this one',
@@ -470,8 +469,9 @@ const en: Record<CopyKey, string> = {
   'review.tag': 'Review',
   'energy.lowLabel': 'Low energy',
   'energy.lowAnnounce': 'You’re running low on energy: [n] of 25 remaining.',
-  'energy.emptyTitle': 'Your energy is recharging',
-  'energy.emptyBody': 'You regain 1 Energy every 30 minutes. Your progress is saved.',
+  'energy.emptyTitle': 'Out of Energy for now',
+  'energy.emptyNext': 'You can keep going in [minutes] min',
+  'energy.emptyNextA11y': 'You can keep going in [minutes] minutes',
   'energy.nextA11y': 'Next energy in [minutes] minutes',
   'energy.emptyAction': 'Back to my path',
   'energyInfo.title': 'How Energy works',
@@ -480,6 +480,7 @@ const en: Record<CopyKey, string> = {
   'energyInfo.point2': 'A mistake uses 1 more.',
   'energyInfo.point3': 'You get 1 back every 30 minutes, up to 25.',
   'energyInfo.point4': 'Questions you miss come back at the end so you can review them.',
+  'energyInfo.point5': 'Your progress is saved while it recharges.',
   'energyInfo.close': 'Got it',
   'energyInfo.chipHint': 'Tap to see how energy works',
   'energy.costA11y': 'You used [n] energy. [left] left.',
@@ -490,7 +491,6 @@ const en: Record<CopyKey, string> = {
   'praise.4': 'That’s it!',
   'praise.5': 'Good thinking!',
   'praise.reviewed': 'Got it this time!',
-  'feedback.correctAnswer': 'Correct answer: [answer]',
   'feedback.details': 'Why?',
   'feedback.detailsHint': 'Shows or hides the explanation',
   'feedback.detailsClose': 'Got it',

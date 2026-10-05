@@ -15,6 +15,10 @@
  * `DQ-SCR-016` because the outcome is unknown.
  *
  * No XP, level, or reward is shown: none exists in Slice 01 (`DQ-DEC-006`).
+ *
+ * Polish Pass 03 (`DQ-DEC-021`): the title, the mark with its placeholder celebration, and
+ * the one action. "Respondiste correctamente todas las preguntas" is retired: under
+ * `DQ-DEC-015` it is always true, so it added words without information.
  */
 
 import { router, Redirect } from 'expo-router';
@@ -31,12 +35,16 @@ import { useAccessibilityFocus } from '@/hooks/useAccessibilityFocus';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { announce } from '@/lib/a11y';
 import { playSignature } from '@/lib/feedbackSignatures';
+import { CompletionCelebration } from '@/components/CompletionCelebration';
 import { FeedbackMark } from '@/components/FeedbackMark';
 import { completionNotRecordedCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { space } from '@/theme/tokens';
+
+/** The celebration's ring: wide enough to rest just outside the 112 pt mark. */
+const CELEBRATION_SIZE = 184;
 
 export default function LessonCompleteScreen(): ReactNode {
   const { t } = useCopy();
@@ -92,8 +100,11 @@ export default function LessonCompleteScreen(): ReactNode {
       >
         {/* The completion moment (Polish Pass 01): the feedback mark with its check, drawn
             in code as a placeholder (`DQ-DEC-018` D10, OA-008 open). It scales in, and
-            under Reduce Motion is simply shown; the title carries the meaning. */}
-        <View style={{ alignItems: 'center', marginTop: space.xl, marginBottom: space.lg }}>
+            under Reduce Motion is simply shown; the title carries the meaning.
+            Polish Pass 03 (`DQ-DEC-021` D5): the placeholder celebration spreads from
+            behind it and comes to rest; the body line is retired (copy checkpoint C3). */}
+        <View style={{ alignItems: 'center', justifyContent: 'center', height: CELEBRATION_SIZE, marginTop: space.lg, marginBottom: space.md }}>
+          <CompletionCelebration size={CELEBRATION_SIZE} testID="complete-celebration" />
           <FeedbackMark state="complete" size={112} testID="complete-mark" />
         </View>
         <View ref={titleRef} accessible accessibilityRole="header" style={{ marginBottom: space.md }} testID="complete-title">
@@ -101,9 +112,6 @@ export default function LessonCompleteScreen(): ReactNode {
             {t('scr014.title')}
           </AppText>
         </View>
-        <AppText variant="body" style={{ marginBottom: space.lg, textAlign: 'center' }}>
-          {t('scr014.body')}
-        </AppText>
         {state.completionReconciled || state.completionResult?.repeat === true ? (
           <StatusMessage message={t('state.074.resultConfirmed')} tone="info" testID="complete-reconciled" />
         ) : null}

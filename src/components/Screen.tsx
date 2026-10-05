@@ -40,9 +40,16 @@
  * non-null value, the scroll body is scrolled to its end once, so content appended
  * below the fold — a result's explanation — is brought into view. Immediate under
  * reduced motion (`DQ-STATE-190`); it never blocks a control.
+ *
+ * KEEPING A TARGET IN VIEW (Polish Pass 03, `DQ-DEC-021` D3). With `revealRefs`, the
+ * reveal scrolls toward the end but never past the topmost of those views: it stops where
+ * that view's top is just inside the scroll region. After a miss these are the option the
+ * learner chose and the option the server revealed as correct, so the correct answer is
+ * on screen with as much of the result below it as fits. The rule is the same at every
+ * text size; at ordinary sizes it usually comes to the same place as the end.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -56,7 +63,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chromePlacement } from './screenChrome';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { MAX_CONTENT_WIDTH, OUTER_GUTTER, space } from '@/theme/tokens';
+import { MAX_CONTENT_WIDTH, OUTER_GUTTER, radius, space } from '@/theme/tokens';
 
 type ScreenProps = {
   children: ReactNode;
@@ -69,7 +76,14 @@ type ScreenProps = {
   accessibilityLabel?: string;
   /** When this changes to a new non-null value, scroll the body to its end once. */
   scrollToEndKey?: string | null;
+  /** Views the reveal must not scroll past: the topmost stays in view. */
+  revealRefs?: RefObject<View | null>[];
+  /** The header's surface when it marks a mode (Review); the canvas otherwise. */
+  headerSurface?: string;
 };
+
+/** Room left above a kept-in-view target. */
+const REVEAL_MARGIN = space.lg;
 
 /** Vertical padding the fixed header adds around its content (`styles.header`). */
 const HEADER_PADDING = space.md * 2 + 1;
@@ -85,6 +99,8 @@ export function Screen({
   variant = 'content',
   accessibilityLabel,
   scrollToEndKey = null,
+  revealRefs,
+  headerSurface,
 }: ScreenProps): ReactNode {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
@@ -93,17 +109,56 @@ export function Screen({
   // The new content may not be laid out on the first frame, so the scroll is also
   // repeated when the content size next changes, until one has happened.
   const scrollRef = useRef<ScrollView | null>(null);
+  const bodyRef = useRef<View | null>(null);
+  const viewportHeight = useRef(0);
+  const contentHeight = useRef(0);
   const pendingReveal = useRef(false);
+  const targets = useRef(revealRefs);
+  targets.current = revealRefs;
+
+  const reveal = (): void => {
+    const animated = !reduceMotion;
+    const container = bodyRef.current;
+    const views = (targets.current ?? []).map((ref) => ref.current).filter((view): view is View => view !== null);
+    if (container === null || views.length === 0) {
+      scrollRef.current?.scrollToEnd({ animated });
+      return;
+    }
+    const tops: number[] = [];
+    const settle = (): void => {
+      if (tops.length < views.length) return;
+      const end = Math.max(0, contentHeight.current - viewportHeight.current);
+      // The body starts after the scroll content's top padding.
+      const top = Math.min(...tops) + styles.scrollContent.paddingVertical - REVEAL_MARGIN;
+      scrollRef.current?.scrollTo({ y: Math.max(0, Math.min(end, top)), animated });
+    };
+    for (const view of views) {
+      view.measureLayout(
+        container,
+        (_x, y) => {
+          tops.push(y);
+          settle();
+        },
+        () => {
+          tops.push(Number.POSITIVE_INFINITY);
+          settle();
+        },
+      );
+    }
+  };
+
   useEffect(() => {
     if (scrollToEndKey === null) return;
     pendingReveal.current = true;
-    const frame = requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: !reduceMotion }));
+    const frame = requestAnimationFrame(reveal);
     return () => cancelAnimationFrame(frame);
+    // `reveal` reads only refs and the motion preference, so these are its inputs.
   }, [scrollToEndKey, reduceMotion]);
-  const revealIfPending = (): void => {
+  const revealIfPending = (_width: number, height: number): void => {
+    contentHeight.current = height;
     if (!pendingReveal.current) return;
     pendingReveal.current = false;
-    scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+    reveal();
   };
 
   // `09` section 4: max(bottom inset, 16).
@@ -141,9 +196,18 @@ export function Screen({
     );
 
   const body = (
-    <View style={styles.centeringRow}>
+    <View ref={bodyRef} style={styles.centeringRow}>
       <View style={styles.contentColumn}>
-        {inline && headerBody !== null ? <View style={styles.inlineHeader}>{headerBody}</View> : null}
+        {inline && headerBody !== null ? (
+          <View
+            style={[
+              styles.inlineHeader,
+              headerSurface === undefined ? null : [styles.inlineHeaderSurface, { backgroundColor: headerSurface }],
+            ]}
+          >
+            {headerBody}
+          </View>
+        ) : null}
         {children}
         {inline && footerBody !== null ? <View style={styles.inlineFooter}>{footerBody}</View> : null}
       </View>
@@ -168,9 +232,10 @@ export function Screen({
         <View style={styles.flex} onLayout={(event) => setAvailable(heightOf(event))} testID="screen-available-region">
           {headerBody === null || inline ? null : (
             <View
+              testID="screen-header"
               style={[
                 styles.header,
-                { backgroundColor: colors.surfaceCanvas, borderBottomColor: colors.borderDivider },
+                { backgroundColor: headerSurface ?? colors.surfaceCanvas, borderBottomColor: colors.borderDivider },
               ]}
             >
               <View style={styles.centeringRow}>
@@ -186,7 +251,11 @@ export function Screen({
           ) : (
             <ScrollView
               ref={scrollRef}
+              testID="screen-scroll"
               onContentSizeChange={revealIfPending}
+              onLayout={(event) => {
+                viewportHeight.current = heightOf(event);
+              }}
               style={styles.flex}
               contentContainerStyle={[
                 styles.scrollContent,
@@ -245,5 +314,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   inlineHeader: { marginBottom: space.lg },
+  inlineHeaderSurface: { borderRadius: radius.lg, padding: space.sm },
   inlineFooter: { marginTop: space.xl },
 });
