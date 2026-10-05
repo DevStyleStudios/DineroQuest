@@ -26,6 +26,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-020` | 2026-10-01 – 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner signed off the D2 and D8 checkpoints: implement Polish Pass 01 steps 1–6 — design-system docs and copy deck; `react-native-svg` and `react-native-reanimated` with `npx expo install`; semantic tokens; the central feedback module; shared components; energy, answer-feedback, review, and zero-energy polish. Explicitly not authorized: server, database, route, or flow changes without first reporting a blocker; copying Duolingo assets; committing reference media; representing placeholders as final art; device results. | Completed within scope. Surfaced and resolved by the owner: Reanimated removed after install (accepted); the documents-only commit that did not build alone was squashed into the implementation before the first push. Open verification items are listed below; they are not implementation blockers. No server, database, or route change. Gates B and C are the owner's. | `a350afe`, `4cf0f0c`, `894216e`, `9d0c2c0`, and this record, all with `Assisted-by: Claude Code` (rewritten from unpushed `b6d23e6`–`6f439a7` with identical trees; mapping below). `supabase test db` **212/212** (no reset); `npm run check` pass, `jest` **470/470** in 26 suites; `bundle:check` pass. E2E at `f3e0c5b` (= `894216e`), with the two conditions that lost flows to a tooling timeout rerun at `6f439a7` (= `9d0c2c0`): every condition passed every flow, tour 18/18 in all six — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-020.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-021` | 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner's iPhone QA of Polish Pass 01 (`80f8da4`): reconcile the QA into the records, analyse why the product still feels prototype-like, and propose Polish Pass 02 with acceptance criteria, owner decisions, and an account-management inventory. Explicitly not authorized: application-code changes; database or server changes; touching `main`; disturbing pushed history; capability-status changes. | Completed within scope, documentation only. Part 9 transcribed as the owner reported it; `DQ-DEC-019` (owner directions, direction only); `POLISH_PASS_02_PROPOSAL.md` (PROPOSED). Found: `HEAD` `58c2707`, three commits after `80f8da4` this log did not record, and an uncommitted working tree returning `useEnergy.ts` to `80f8da4`. Then, under `DQ-DEC-020`: the unknown state preserved, the files restored to `58c2707`, a dropped accessibility assertion restored, `03`/`05`/`10` amended for explanation disclosure, `POLISH_PASS_02_CHECKPOINTS.md` (iPhone recheck, copy checkpoint). Not pushed. | Test and documentation commits with `Assisted-by: Claude Code`; hashes in the session report. `npm run check`: `tsc`, `eslint`, `jest` **478/478** in 28 suites; `bundle:check` pass. Read-only checks: local `auth.users`, `auth.audit_log_entries`, gateway and auth logs; Drive media viewed in scratch only. |
 | `DQ-AI-022` | 2026-10-02 – 2026-10-03 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner approved the reconciliation push and the Polish Pass 02 copy: push the four reconciled commits; implement Polish Pass 02 on the approved proposal and copy; then provide the minimum targeted iPhone QA. Explicitly not authorized: account management; `main`; widening the pass; changing the mascot brief or the backups. | Completed within scope. Pushed `badf9f8..af79498` (fast-forward). Polish Pass 02 implemented in `09f18c8`; one recorded deviation (the explanation opens in the bottom sheet, to keep the top bar fixed under `DQ-DEC-010`). Documents: `09` v0.8, `10` v0.7, Copy Deck v1.2, Asset Registry, checklist Part 10, proposal and checkpoints, E2E report. | `09f18c8` and the documents commit, with `Assisted-by: Claude Code`. `jest` **497/497** in 29 suites; `bundle:check` pass; E2E at `09f18c8`: every flow and tour screen passed in all six conditions after tooling reruns — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-022.md`. Emulator-verified, not physical-device-verified. |
+| `DQ-AI-023` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Transcribe the owner's Part 10 iPhone QA (tranches 1–3, gate C ratings); fix the 10.13 Reduce Motion failure narrowly (the energy explainer to behave as the "Why?" sheet already does), with automated coverage, the affected tests, typecheck and lint, the emulator reduced-motion condition only, and a minimal iPhone recheck for 10.13. Explicitly not authorized: fixing any other Part 10 finding; answer or question remixing in Review; account management; the full Part 10 matrix unless shared sheet behaviour changed; `main`; device results. | Completed within scope. Part 10 transcribed as reported; 10.13 fixed in `useReducedMotion` (re-read on becoming active); Review analysed, no change. Not pushed. | `cda0331` and the documents commit, with `Assisted-by: Claude Code`. `npm run check`: `tsc`, `eslint`, `jest` **502/502** in 30 suites. E2E: E2E_PENDING. Emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -1296,3 +1297,35 @@ Every E2E result is **emulator-verified, not physical-device-verified**. **Not v
 on the iPhone, including the scrim, the chip's stability, the feel of the concise feedback, VoiceOver on the
 details control and the review label, and the post-QA energy fixes; gate C. **Ledger:** no status in
 `05_FEATURE_LEDGER.md` changed. The minimum iPhone QA is `DEVICE_QA_CHECKLIST.md` Part 10.
+
+### `DQ-AI-023` — Part 10 iPhone QA transcribed; 10.13 Reduce Motion fix
+
+**Authority.** The owner's Part 10 reports of 2026-10-03 and 2026-10-05: record tranches 1–3 and the gate C ratings
+as reported; fix 10.13 only, giving the energy explainer the Reduce Motion behaviour the "Why?" sheet already has
+(no slide, the scrim at once, no information lost, normal motion unchanged); add automated coverage; run the
+affected tests, typecheck and lint, and the emulator reduced-motion condition only; provide a minimal iPhone recheck
+of 10.13. Not authorized: any other Part 10 finding; answer or question remixing; account management.
+
+**Recorded.** `DEVICE_QA_CHECKLIST.md` Part 10: the iPhone column for 10.1–10.14, the tranche 1–3 records and
+findings (T1-1–T1-5, T2-1–T2-3, T3-1–T3-2), the gate C ratings (all five ≥ 8, recorded separately from the owner's
+overall **Borderline**), the eight-state walk where the owner rated a state, 10.14 as **pass with limited
+confidence** (the owner's "PASS (assumed)"), and a recheck row 10.13R. All transcribed as reported; Claude Code
+recorded no device result of its own.
+
+**Fix (`cda0331`).** The "Why?" sheet and the energy explainer are the same `BottomSheet`. The explainer belongs to
+the energy chip, which stays mounted for the session and kept the preference it read when it mounted; the "Why?"
+sheet is mounted afresh. `useReducedMotion` now reads the preference again each time the app becomes active, as well
+as on the change event. That the change event did not reach the long-lived component is inferred from the device
+difference, not observed in native code. The hook is shared by every motion consumer; the change alters behaviour
+only when the preference changes while a component is mounted, and nothing when motion is allowed throughout, so the
+full Part 10 matrix was not rerun. A residual case: a preference changed without the app leaving the foreground
+(for example through an accessibility shortcut) still depends on the change event.
+
+**Verification.** New `tests/component/energy-explainer-reduce-motion.test.tsx` (the real hook, no change event:
+open and close with no timed motion, the scrim at full opacity and the sheet in place at once, every line present;
+motion allowed: still slides over `motion.sheetEnter`, and again after Reduce Motion is turned back off) and a unit
+test for the re-read. Without the fix, 4 of these tests fail. `npm run check`: `tsc`, `eslint`, `jest` **502/502** in
+30 suites. E2E_PENDING_DETAIL
+
+**Not verified, and not claimed:** 10.13 on the iPhone (recheck 10.13R is the owner's); gate B or C. **Ledger:** no
+status in `05_FEATURE_LEDGER.md` changed.

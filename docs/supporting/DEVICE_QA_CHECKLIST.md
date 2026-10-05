@@ -290,32 +290,163 @@ docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.lear
 
 | # | Do this | Expected | iPhone | Android emulator (automated) |
 | --- | --- | --- | --- | --- |
-| 10.1 | Register D. On the path, tap the energy chip; then **Entendido**. | The chip is top right, alone in the top bar; the title is on its own line below. The whole screen dims evenly as the sheet rises: **no hard edge moves up with it** (9.2). Closing reverses it the same way. | | not automated (the chip is not tapped in E2E); a component test asserts the scrim only fades and never moves |
-| 10.2 | Open the lesson, then **Comenzar lección**. Watch the chip. | The chip stays in exactly the same place on the path, the lesson start, and the question. The rule on the lesson start is a single quiet line, not a card. | | pass — chip at the same right edge and centre on path, lesson start, question in all six conditions (`DQ-AI-022`) |
-| 10.3 | Question 1: choose a **wrong** answer, **Revisar respuesta**. | A short red sheet: ✕, "No es correcto", "Respuesta correcta: …", a "¿Por qué?" control, red **Continuar**. **No "−2" anywhere**, in the sheet or over the chip. The chip counts 25 → 23 with a pulse; the error haptic, then a lighter tap. No explanation paragraph is visible. | | pass — flow 05, all six conditions: heading, correct-answer line, explanation not visible; no cost drawn is asserted by component tests, not E2E |
-| 10.4 | Tap **¿Por qué?**, read, tap **Entendido**. | The explanation opens in a sheet over the lesson, titled "¿Por qué?", with the dim even over the whole screen; **Entendido** closes it and the feedback is as before. | | pass — flow 05, all six conditions (open, explanation visible, close); tour 12a |
-| 10.5 | **Continuar**. On question 2 choose an option but do not check it. Run **R-zero**, send the app to the home screen, open it again, tap **Revisar respuesta**. | Nothing is sent; the zero-energy state (a centred ring, title, one line, "Volver a mi camino") sits above the question; the selection is kept; the chip shows 0. (R1–R2) | | partly — flow 11 (zero energy on path and lesson start); a set-to-zero mid-question with a kept selection is not automated |
-| 10.6 | Run **R-three**, send the app to the home screen, open it again. | The chip shows 3; "¡Ya tienes energía!" appears **once**. (R3) | | not automated (a multi-unit refill needs a second runner write) |
-| 10.7 | Tap **Revisar respuesta** (a correct answer), then **Continuar**. | A short green sheet with praise and "¿Por qué?", no paragraph. On question 3 the "energy back" banner is **not** shown again. (R4) | | not automated (follows 10.6) |
-| 10.8 | Answer question 3 correctly; **Continuar**. | The review introduction: a centred blue moment ("Hora de repasar", one line), **Empezar repaso** at the bottom. The header shows **Repaso**, **not** "Pregunta 1 de 3". | | pass — flow 10 and tours 15–16, all six conditions: review label shown, no counter |
-| 10.9 | **Empezar repaso**; answer the returning question correctly; **Continuar**; go to the path. | The returning question shows **Repaso** in the header and no counter. Completion; on the path the lesson is **Completada** and **no** "energy back" banner offers to continue it. (R5) | | pass — flow 10 (returning question without counter, completion); the path banner after completion is not asserted |
-| 10.10 | Throughout 10.3–10.9. | The chip never counts **up** after an answer, and at 0 it never says energy is back unless R-three was run. Note any exception with the time. (R7) | | not automated |
-| 10.11 | Register E (English); 10.3, 10.4, 10.7, 10.8. | "That’s not correct", "Correct answer: …", "Why?", "Got it", "Time to review", "Review"; no Spanish; nothing truncated; no em dash in any text. | | pass — baseline English 11/11 flows, tour 19/19; copy test: no em dash in any string |
-| 10.12 | **(human)** VoiceOver on, account E: 10.3, 10.4, 10.8. | After checking: "That’s not correct. Correct answer: …." then "You used 2 energy. 23 left.", each once; **the explanation is not read**. "Why?" is read as a button, collapsed, with its hint; activating it moves focus to "Why?" (heading), then the explanation, then "Got it"; closing returns focus to "Why?". During review the header reads "Questions to review" and the prompt "Let’s review this one. …". | | n/a (human) |
-| 10.13 | Reduce Motion on: the chip explainer, then "Why?". | Both sheets appear and go without sliding; the dim appears at once; nothing waits. | | pass — reduced-motion 7/7 flows, tour 19/19 (rerun); that nothing moves is not judged on screen; component tests assert no timing under Reduce Motion |
-| 10.14 | Dark appearance and the largest text size: 10.3, 10.4, 10.8. Then, with the app open, change the text size in Settings and return to the app. | Every state readable; nothing clipped; **Continuar** reachable. The explanation sheet scrolls and "Got it" stays in view. Note if any text appears clipped for a moment and then corrects itself (9.14 observation). | | pass — largest and dark + largest: 7/7 flows, tour 19/19 each; one heuristic target finding on 05-register, a false positive (report summary); the mid-session text-size change is not automated |
+| 10.1 | Register D. On the path, tap the energy chip; then **Entendido**. | The chip is top right, alone in the top bar; the title is on its own line below. The whole screen dims evenly as the sheet rises: **no hard edge moves up with it** (9.2). Closing reverses it the same way. | pass — the full-screen scrim dims evenly; no moving hard edge; sheet motion clean; Entendido closes cleanly. Finding: the progress bar looks thicker/larger than before (possible visual regression; cause to be determined, not fixed yet) | not automated (the chip is not tapped in E2E); a component test asserts the scrim only fades and never moves |
+| 10.2 | Open the lesson, then **Comenzar lección**. Watch the chip. | The chip stays in exactly the same place on the path, the lesson start, and the question. The rule on the lesson start is a single quiet line, not a card. | pass — chip stable top right across path, lesson start, question; no jumping or crowding; the lesson rule is a plain line. Observation: the path header now feels visually empty | pass — chip at the same right edge and centre on path, lesson start, question in all six conditions (`DQ-AI-022`) |
+| 10.3 | Question 1: choose a **wrong** answer, **Revisar respuesta**. | A short red sheet: ✕, "No es correcto", "Respuesta correcta: …", a "¿Por qué?" control, red **Continuar**. **No "−2" anywhere**, in the sheet or over the chip. The chip counts 25 → 23 with a pulse; the error haptic, then a lighter tap. No explanation paragraph is visible. | pass — "No es correcto"; correct option immediately identifiable; "¿Por qué?" and Continuar present; explanation hidden; no visible or floating energy cost; 25 → 23; both haptics distinguishable. Findings: move "¿Por qué?" away from directly under the heading, toward the right of the composition (IMG_4509); the visible "Respuesta correcta: …" line feels redundant with the marked option (IMG_4510), to investigate removing it while keeping the correct answer communicated accessibly, never by highlight alone | pass — flow 05, all six conditions: heading, correct-answer line, explanation not visible; no cost drawn is asserted by component tests, not E2E |
+| 10.4 | Tap **¿Por qué?**, read, tap **Entendido**. | The explanation opens in a sheet over the lesson, titled "¿Por qué?", with the dim even over the whole screen; **Entendido** closes it and the feedback is as before. | pass — "¿Por qué?" opens the separate explanation sheet; correct title; readable; even scrim, no hard edge; Entendido closes only that sheet and returns to the same feedback state | pass — flow 05, all six conditions (open, explanation visible, close); tour 12a |
+| 10.5 | **Continuar**. On question 2 choose an option but do not check it. Run **R-zero**, send the app to the home screen, open it again, tap **Revisar respuesta**. | Nothing is sent; the zero-energy state (a centred ring, title, one line, "Volver a mi camino") sits above the question; the selection is kept; the chip shows 0. (R1–R2) | pass — zero energy correctly blocks answer submission | partly — flow 11 (zero energy on path and lesson start); a set-to-zero mid-question with a kept selection is not automated |
+| 10.6 | Run **R-three**, send the app to the home screen, open it again. | The chip shows 3; "¡Ya tienes energía!" appears **once**. (R3) | pass — the refill from 0 to 3 behaves correctly | not automated (a multi-unit refill needs a second runner write) |
+| 10.7 | Tap **Revisar respuesta** (a correct answer), then **Continuar**. | A short green sheet with praise and "¿Por qué?", no paragraph. On question 3 the "energy back" banner is **not** shown again. (R4) | pass — the energy-back banner clears after continuing | not automated (follows 10.6) |
+| 10.8 | Answer question 3 correctly; **Continuar**. | The review introduction: a centred blue moment ("Hora de repasar", one line), **Empezar repaso** at the bottom. The header shows **Repaso**, **not** "Pregunta 1 de 3". | pass — the review introduction is distinct from the ordinary lesson flow | pass — flow 10 and tours 15–16, all six conditions: review label shown, no counter |
+| 10.9 | **Empezar repaso**; answer the returning question correctly; **Continuar**; go to the path. | The returning question shows **Repaso** in the header and no counter. Completion; on the path the lesson is **Completada** and **no** "energy back" banner offers to continue it. (R5) | pass — the returning review question, completion, and path behaviour all function correctly | pass — flow 10 (returning question without counter, completion); the path banner after completion is not asserted |
+| 10.10 | Throughout 10.3–10.9. | The chip never counts **up** after an answer, and at 0 it never says energy is back unless R-three was run. Note any exception with the time. (R7) | pass — energy did not count upward incorrectly after answering; no exception noted | not automated |
+| 10.11 | Register E (English); 10.3, 10.4, 10.7, 10.8. | "That’s not correct", "Correct answer: …", "Why?", "Got it", "Time to review", "Review"; no Spanish; nothing truncated; no em dash in any text. | pass — English parity | pass — baseline English 11/11 flows, tour 19/19; copy test: no em dash in any string |
+| 10.12 | **(human)** VoiceOver on, account E: 10.3, 10.4, 10.8. | After checking: "That’s not correct. Correct answer: …." then "You used 2 energy. 23 left.", each once; **the explanation is not read**. "Why?" is read as a button, collapsed, with its hint; activating it moves focus to "Why?" (heading), then the explanation, then "Got it"; closing returns focus to "Why?". During review the header reads "Questions to review" and the prompt "Let’s review this one. …". | pass — VoiceOver | n/a (human) |
+| 10.13 | Reduce Motion on: the chip explainer, then "Why?". | Both sheets appear and go without sliding; the dim appears at once; nothing waits. | **fail** at `721f76a` — the "Why?" explanation respects Reduce Motion; the energy-chip explainer does not (it still slides). Accessibility defect; fixed in `cda0331`, iPhone recheck 10.13R below | pass — reduced-motion 7/7 flows, tour 19/19 (rerun); that nothing moves is not judged on screen; component tests assert no timing under Reduce Motion |
+| 10.14 | Dark appearance and the largest text size: 10.3, 10.4, 10.8. Then, with the app open, change the text size in Settings and return to the app. | Every state readable; nothing clipped; **Continuar** reachable. The explanation sheet scrolls and "Got it" stays in view. Note if any text appears clipped for a moment and then corrects itself (9.14 observation). | **pass with limited confidence** — the owner marked it "PASS (assumed)"; not recorded as fully verified | pass — largest and dark + largest: 7/7 flows, tour 19/19 each; one heuristic target finding on 05-register, a false positive (report summary); the mid-session text-size change is not automated |
+| 10.13R | Recheck at `cda0331` (or later), account E or D. With the app open on the path and Reduce Motion **off**, leave the app, turn Reduce Motion **on** in Settings, return. Tap the energy chip, then **Got it** / **Entendido**. Then turn Reduce Motion **off** the same way and tap the chip again. | Reduce Motion on: the explainer is simply there, no slide; the dim is there at once; title, balance line, four rules and the close button all present; closing is also instant. Reduce Motion off: it slides up as before. | | not automated as a mid-session change (the reduced-motion condition sets the scales before launch); component test `energy-explainer-reduce-motion` runs the real preference hook with no change event delivered |
+
+**Part 10 record — tranche 1 (10.1–10.4), as reported by the owner on 2026-10-03; transcribed by Claude Code.**
+
+| Field | Value |
+| --- | --- |
+| Commit SHA | `721f76a` |
+| Build identifier and EAS profile | Expo Go development session via Metro; no EAS build. Expo Go version: not stated |
+| Environment | development — local Supabase |
+| Platform and OS version | iOS 26.6.1 |
+| Physical device model | iPhone 13 Pro Max |
+| Account state | new: `qa-ios-pp02@example.test` |
+| Language | Spanish |
+| Settings | Light; text size at the slider midpoint; Reduce Motion off; System Haptics on; VoiceOver off |
+| Date | 2026-10-03 |
+| Result | 10.1–10.4 **pass**, with the findings below. 10.5–10.14 not yet run |
+| Recorded by (named human) | Hector Davila (Product Owner) — results as reported; transcription by Claude Code |
+
+Tranche 1 ratings, in the owner's terms (not the gate C table, which is filled once Part 10 is complete): energy HUD
+stability **8/10**; scrim and sheet polish **8/10**; wrong-answer feedback **7/10**; explanation interaction **7/10**.
+Overall: "still prototype-y, though materially improved."
+
+Findings to remediate after Part 10 (nothing changed during QA; `721f76a` stays the Part 10 baseline):
+
+| # | Finding | Kind | Evidence |
+| --- | --- | --- | --- |
+| T1-1 | The progress bar looks thicker/larger than in Polish Pass 01. Determine why it changed before deciding anything | Possible visual regression | Owner, 10.1 |
+| T1-2 | Move "¿Por qué?" away from directly under the result heading, toward the right side of the feedback composition | Owner preference | Drive `QA/IMG_4509` |
+| T1-3 | "Respuesta correcta: [answer]" duplicates the option already marked correct. Investigate removing the visible line while keeping the correct answer communicated accessibly; highlight alone must never be the only signal (`DQ-STATE-191`; `DQ-DEC-013`) | Owner preference, with an accessibility constraint | Drive `QA/IMG_4510` |
+| T1-4 | **Defect:** on the registration form, descenders (q, j, g, p) in the email field are clipped | UI defect | Drive `QA/IMG_4507.PNG` |
+| T1-5 | The path header now feels visually empty | Design observation | Owner, 10.2 |
+
+Design insight recorded, not a scope change: the new Drive `Inspiration` references (`ScreenRecording_10-03-2026
+02-03-59_1`, `IMG_4511`–`IMG_4514`) show a persistent top utility and status area (course/level, streak/social, shop
+and currency, energy). The owner notes that DineroQuest's sparse top bar may eventually hold a coherent status and
+utility system rather than an isolated energy chip. Reference for interaction and composition only: it authorizes no
+shop, currency, streak, course switching, or any other capability.
+
+Separate observations, not tranche 1 failures: account management and sign-out remain absent (inventory in
+`POLISH_PASS_02_PROPOSAL.md` section F); the owner asks when mascot integration should happen. Neither is
+implemented in this QA.
+
+Owner decision recorded 2026-10-03: the English spoken result after a miss stays "That’s not correct. Correct answer:
+[answer]." so it matches the visible heading.
+
+**Part 10 record — tranche 2 (10.5–10.10), as reported by the owner on 2026-10-05; transcribed by Claude Code.**
+
+| Field | Value |
+| --- | --- |
+| Commit SHA | `721f76a` |
+| Build identifier and EAS profile | Expo Go development session via Metro; no EAS build. Expo Go version: not stated |
+| Environment | development — local Supabase |
+| Platform and OS version | iOS 26.6.1 |
+| Physical device model | iPhone 13 Pro Max |
+| Account state | `qa-ios-pp02@example.test`, continued from tranche 1; R-zero and R-three run as scripted |
+| Language | Spanish |
+| Settings | Light; text size at the slider midpoint; Reduce Motion off; System Haptics on; VoiceOver off |
+| Date | reported 2026-10-05; run date not stated |
+| Result | 10.5–10.10 **pass**; no functional failure observed. 10.11–10.14 not yet run |
+| Recorded by (named human) | Hector Davila (Product Owner) — results as reported; transcription by Claude Code |
+
+Tranche 2 experiential ratings, in the owner's terms (product / borderline / prototype; carried into the eight-state
+walk below where a state matches):
+
+| State | Rating | The owner's main issue |
+| --- | --- | --- |
+| Right-answer feedback | Borderline | Functional and clear, but static; more intentional motion would make the positive feedback feel rewarding |
+| Zero energy | Borderline | Still somewhat wordy. Say only the immediate situation and the next action; explanation belongs in a dedicated energy explainer, not the blocking state |
+| Energy-back banner | Borderline | Works correctly; subtle celebratory motion would make the refill feel like a meaningful state change |
+| Review introduction | Borderline | No functional defect; needs stronger visual and motion differentiation so Review feels like an intentional mode change |
+| Returning review question | **NOT RATED** | The earlier prompt was unclear. The question to answer: "Does the returning review question feel intentionally like Review, or does it still feel like the lesson simply looped backward?" |
+| Lesson completion | Borderline | Works, but not yet as satisfying or polished as a finished consumer learning app; a stronger completion animation or visual reward, without more text |
+| Path / home after completion | **Prototype** | The weakest state in this tranche; needs a broader visual and compositional overhaul, not another small isolated fix |
+
+Findings to remediate after Part 10 (nothing changed during QA; `721f76a` stays the Part 10 baseline):
+
+| # | Finding | Kind | Evidence |
+| --- | --- | --- | --- |
+| T2-1 | Purposeful motion at the state changes that matter: correct-answer feedback, energy refill, the transition into Review, and lesson completion. **Not** "animate everything": motion reinforces state change and hierarchy, stays restrained, and keeps Reduce Motion behaviour | Experiential, top issue | Owner, 10.7–10.9 |
+| T2-2 | The path/home surface is substantially more prototype-like than the lesson surfaces and needs a broader redesign (see also T1-5) | Experiential, top issue | Owner, 10.9 |
+| T2-3 | Trim the zero-energy state to the situation and the next action; move explanation to an energy explainer | Copy and hierarchy | Owner, 10.5 |
+
+**Part 10 record — tranche 3 (10.11–10.14), as reported by the owner on 2026-10-05; transcribed by Claude Code.**
+
+| Field | Value |
+| --- | --- |
+| Commit SHA | `721f76a` |
+| Build identifier and EAS profile | Expo Go development session via Metro; no EAS build. Expo Go version: not stated |
+| Environment | development — local Supabase |
+| Platform and OS version | iOS 26.6.1 |
+| Physical device model | iPhone 13 Pro Max |
+| Account state | account E (`qa-ios-pp02-en@example.test`) per the script; not separately stated |
+| Language | English |
+| Settings | per row: VoiceOver on (10.12); Reduce Motion on (10.13); dark appearance and the largest text size (10.14) |
+| Date | reported 2026-10-05; run date not stated |
+| Result | 10.11 **pass**; 10.12 **pass**; 10.13 **fail**; 10.14 **pass with limited confidence** (the owner's "PASS (assumed)") |
+| Recorded by (named human) | Hector Davila (Product Owner) — results as reported; transcription by Claude Code |
+
+10.13 failure, as reported: the "Why?" explanation respects Reduce Motion; the energy-chip explainer does not. The
+owner classes it as a real accessibility defect that must be fixed before Polish Pass 02 is complete, and limited
+the fix to giving the explainer the behaviour the "Why?" sheet already has: no slide under Reduce Motion, the scrim
+at once, no information lost, normal motion unchanged.
+
+Fix (`cda0331`, Claude Code; not device evidence): both sheets are the same `BottomSheet`. The chip, and the
+explainer it owns, stays mounted for the whole session and kept the preference it read when it mounted; the "Why?"
+sheet is mounted afresh and read the current one. `useReducedMotion` now reads the preference again each time the
+app becomes active, as well as on the change event. The cause is inferred from that difference, not observed in
+native code. Automated: a component test with the real hook and no change event (4 tests fail without the fix);
+`npm run check` 502/502 in 30 suites; the emulator reduced-motion condition (report
+`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-023.md`). Gate B for 10.13 waits on the iPhone recheck 10.13R.
+
+10.14 is **pass with limited confidence**: the owner marked it "PASS (assumed)", so it is not recorded as fully
+verified.
+
+Owner's experiential finding on Review: the returning review question still feels somewhat like the lesson looped
+backward, though improved. The owner floated remixing answers or questions as one way to set Review apart; **not
+to be implemented**. First, an analysis of whether the same goal can be met without changing assessment or content
+semantics (Review-mode framing, transition and motion, progress treatment, question-shell composition,
+Review-specific feedback); if changing answer order or question wording is still recommended, it comes to the owner
+as a separate decision before any implementation.
+
+| # | Finding | Kind | Evidence |
+| --- | --- | --- | --- |
+| T3-1 | **Defect, fixed in `cda0331`, recheck pending:** the energy-chip explainer slid under Reduce Motion | Accessibility defect | Owner, 10.13 |
+| T3-2 | The returning review question still feels somewhat like a loop backward, though improved; analysis first, as above | Experiential | Owner, Review |
+
+Account management and sign-out remain a separate product gap, outside this remediation.
 
 **Experiential QA (gate C) — the owner's ratings, in the owner's words.** Targets from `DQ-DEC-017`; the
-before column is Polish Pass 01 (`80f8da4`).
+before column is Polish Pass 01 (`80f8da4`). Ratings reported by the owner on 2026-10-05 for `721f76a`.
 
 | Dimension | Before | Target | After (this build) | Notes |
 | --- | --- | --- | --- | --- |
-| Energy visibility and readability | 7/10 | ≥ 8 | | |
-| Immediacy and clarity of losing energy | 7/10 | ≥ 8 | | |
-| Wrong-answer feedback | 6/10 | ≥ 8 | | |
-| Transition to a re-queued question | 6/10 | ≥ 8 | | |
-| Zero-energy experience | 8/10 | ≥ 8 | | |
-| Overall polish, 1–10, and "prototype-y?" (yes / borderline / no) | "Still prototype-y, but materially more polished than before." | no | | |
+| Energy visibility and readability | 7/10 | ≥ 8 | 8/10 | met |
+| Immediacy and clarity of losing energy | 7/10 | ≥ 8 | 10/10 | met |
+| Wrong-answer feedback | 6/10 | ≥ 8 | 8/10 | met |
+| Transition to a re-queued question | 6/10 | ≥ 8 | 8/10 | met; the owner's "Re-queue / Review transition" |
+| Zero-energy experience | 8/10 | ≥ 8 | 8/10 | met |
+| Overall polish, 1–10, and "prototype-y?" (yes / borderline / no) | "Still prototype-y, but materially more polished than before." | no | Borderline | **not met**: recorded separately from the numerical result |
+
+Gate C, as the owner reported it: the **numerical** threshold (≥ 8) is met on all five dimensions. The owner's
+**overall** assessment is still **Borderline**, recorded separately; `DQ-DEC-017` also asks that the product no
+longer be reasonably described as "prototype-y", so whether gate C is passed is the owner's call, not this record's.
 
 **Eight-state walk** (`POLISH_PASS_02_PROPOSAL.md` section D): for each state, the one thing the screen wants you
 to look at, and product / borderline / prototype, with one line of why. Target: none called "prototype".
@@ -324,12 +455,12 @@ to look at, and product / borderline / prototype, with one line of why. Target: 
 | --- | --- | --- | --- |
 | Question | | | |
 | Wrong-answer feedback | | | |
-| Right-answer feedback | | | |
-| Review start | | | |
-| Returning question | | | |
-| Zero energy | | | |
-| Path | | | |
-| Completion | | | |
+| Right-answer feedback | not stated | Borderline (tranche 2) | Functional and clear, but static |
+| Review start | not stated | Borderline (tranche 2) | No defect; not yet distinct enough as a mode change |
+| Returning question | | NOT RATED on this scale | Tranche 3, in the owner's words: still feels somewhat like the lesson looped backward, though improved |
+| Zero energy | not stated | Borderline (tranche 2) | Still somewhat wordy |
+| Path | not stated | Prototype (tranche 2) | Weakest state; needs a broader overhaul |
+| Completion | not stated | Borderline (tranche 2) | Works; not yet as satisfying as a finished consumer app |
 
 ## 5. Timing
 
