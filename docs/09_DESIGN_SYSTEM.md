@@ -1,9 +1,9 @@
 # DineroQuest Design System
 
 **Document:** `docs/09_DESIGN_SYSTEM.md`  
-**Version:** 0.8  
+**Version:** 0.9  
 **Status:** ACTIVE — CANONICAL  
-**Last updated:** 2026-10-02 (v0.8: Polish Pass 02, `DQ-DEC-019`, `DQ-DEC-020`)  
+**Last updated:** 2026-10-05 (v0.9: Polish Pass 03, `DQ-DEC-021`; v0.8: Polish Pass 02, `DQ-DEC-019`, `DQ-DEC-020`)  
 **Governs:** Visual language, components, interaction design, accessibility, asset governance, and design versioning.  
 **Does not govern:** Product scope, data authority, screen/state behavior, or final copy; those remain in documents 02–08 and the Copy Deck.
 
@@ -124,7 +124,7 @@ Disabled controls have no depth: flat, tinted surface, muted label, and the visi
 | --- | --- |
 | Buttons | One dominant primary action per screen. Minimum effective target: 48×48 pt. Disabled is legible, not merely faded. Primary, secondary, tertiary, destructive variants each expose default/pressed/focus/disabled/loading states. |
 | Forms | Persistent label; visible validation message adjacent to field; keyboard next/done actions follow reading order; password visibility control is labeled. |
-| Answer choice | Single selection never auto-submits. Selected state has border/fill/icon, not color alone. Submit remains disabled until selected. |
+| Answer choice | Single selection never auto-submits. Selected state has border/fill/icon, not color alone. Submit remains disabled until selected. The correct option after a result (v0.9, `DQ-DEC-021` D3) carries, besides its ✓ and success fill, a heavier border (4 pt against 3) and a check tick at its trailing edge, so it reads without colour; its accessible name ends with "Respuesta correcta" / "Correct answer". |
 | Cards | Use for bounded content and progress; avoid cards-within-cards. All interactive cards have a single accessible action. Information is not a card (see Notices); a moment is not a card (see Moments). |
 | Progress | Show clear completion/progress meaning; never imply financial value. XP is nonredeemable. |
 | Energy (`DQ-DEC-015`, `DQ-DEC-018`, `DQ-DEC-019`) | The energy chip: symbol plus the number in a pill, the whole read as "Energía: [n] de 25"; the symbol is decorative. Shown only with a server value, always in the trailing slot of the top bar. Never styled as an error, at 0 included. A change of the server's value counts and pulses the chip (section 5.1); no separate cost is drawn anywhere, in a sheet or floating over the chip, and screen readers hear the cost once after the result. The symbol is a placeholder until a DineroQuest glyph is approved through the Asset Registry (section 6); it must not imitate another product's energy artwork. |
@@ -137,8 +137,9 @@ Disabled controls have no depth: flat, tinted surface, muted label, and the visi
 | Loading | Preserve structure where useful, use non-deceptive skeletons, announce loading sparingly, and never show a skeleton as empty content. |
 | Empty/error/offline/stale | State includes what happened, what remains available, and a safe next action. Offline blocks protected writes and labels any last-known data. Stale is distinct from offline. |
 | Uncertain outcome | Never pair with a generic retry that might duplicate a write. Explain that DineroQuest is checking the result and route to reconciliation. |
-| Lesson UI | Fixed progress context and primary action; question body is the sole vertical scroll owner; feedback is explicit, respectful, bilingual, and concise: the result first, after a miss the correct answer, then the next action; the explanation is on request (`DQ-DEC-020`). During review the ordinary "Pregunta n de N" counter is replaced by the review label (`DQ-DEC-019`). |
-| Completion | Restrained celebration, semantic confirmation, and immediate next-step clarity. Motion never gates navigation. |
+| Lesson UI | Fixed progress context and primary action; question body is the sole vertical scroll owner; feedback is explicit, respectful, bilingual, and concise: the result first, after a miss the correct answer, then the next action; the explanation is on request (`DQ-DEC-020`). During review the ordinary "Pregunta n de N" counter is replaced by the review label (`DQ-DEC-019`). v0.9 (`DQ-DEC-021`): after a miss the correct answer is shown by the revealed option, not by a line of text, at every text size, and the screen's reveal keeps the chosen and correct options in view; the spoken result still names it. The details control sits at the trailing end of the result row and wraps below it when they do not fit. |
+| Review mode (v0.9, `DQ-DEC-021` D2) | Review is a mode, set apart without a count and without changing what is asked: the top bar's surface becomes `color.review.surface`; a returning question has a review band above its prompt (the review mark and "Repasemos esta pregunta", hidden from screen readers because the prompt already says it); it rises into place rather than sliding in; a correct answer to it shows "¡Ahora sí!" with the review mark beside the result; the progress fill's sweep is drawn in the review colour. Question order, wording, options, their order, and scoring never change in review. |
+| Completion | Restrained celebration, semantic confirmation, and immediate next-step clarity. Motion never gates navigation. v0.9: the title, the completion mark with a placeholder shape celebration behind it (section 6, `DQ-ASSET-009`), and one action; no explanatory line. |
 
 ## 4. Interaction, layout, and responsiveness
 
@@ -152,7 +153,7 @@ Phone portrait is the MVP layout. Rotation must not crash. On narrow screens ret
 
 VoiceOver and TalkBack are first-class requirements. Focus order follows visual/reading order; focus moves to a modal title or destructive warning; answer result, completion, error, session-expiration, and uncertain-outcome changes are announced. Every icon control has a localized label; decorative art is hidden from the accessibility tree; meaningful images have localized descriptions.
 
-Respect system reduced-motion preference. Use no timed questions, countdowns, streak-loss warnings, or animation-only feedback. **One exception (`DQ-DEC-015`):** while energy is 0, the out-of-energy notice may state the whole minutes until the next unit ("Siguiente energía en [minutes] min"), from the server's time. It appears nowhere else — never on a question, never while energy remains — updates at most every 15 seconds without motion, is not re-announced as it changes, and carries no urgency colour, styling, or language. Haptics can supplement feedback but never convey required meaning. Support dark mode, high text scales, and non-color communication on every active surface.
+Respect system reduced-motion preference. Use no timed questions, countdowns, streak-loss warnings, or animation-only feedback. **One exception (`DQ-DEC-015`):** while energy is 0, the out-of-energy notice may state the whole minutes until the next unit ("Podrás seguir en [minutes] min" since v0.9; it was "Siguiente energía en [minutes] min"), from the server's time. It appears nowhere else — never on a question, never while energy remains — updates at most every 15 seconds without motion, is not re-announced as it changes, and carries no urgency colour, styling, or language. Haptics can supplement feedback but never convey required meaning. Support dark mode, high text scales, and non-color communication on every active surface.
 
 ### 5.1 Motion roles (v0.7, `DQ-DEC-018`)
 
@@ -172,6 +173,13 @@ Durations are upper bounds. No control waits for motion to finish (`DQ-STATE-190
 | `motion.question.enter` | Existing 200 ms entrance (kept) | Existing: none |
 | `motion.progress.fill` | Bar fill animates, 300 ms, ease-in-out (from 250) | Set directly (existing) |
 | `motion.mark` | Geometric feedback mark draws or turns, 500–600 ms | Mark shown in its end state |
+| `motion.option.settle` (v0.9) | The option the learner chose swells to 1.03 and back when the server says it is correct, 280 ms | No movement; the fill, ✓, and tick carry it |
+| `motion.progress.sweep` (v0.9) | When the progress fill grows, a soft highlight travels along it once, 500 ms; in the review colour during review | None |
+| `motion.banner.enter` (v0.9) | The energy-back banner rises 12 pt as it fades in, 320 ms, then its bolt pops (spring); replaces the 450 ms settle of `motion.energy.refill` for the banner | Banner shown at once |
+| `motion.review.stagger` (v0.9) | In the review introduction, the title and line follow the mark by 150 ms, rising 12 pt over `motion.review.enter` | Introduction shown at once |
+| `motion.celebrate` (v0.9) | The completion shapes spread from behind the mark and come to rest, 600 ms | Shapes shown at rest |
+
+Every role above reads the system preference through one source that is read again whenever the app returns to the foreground, and a newly shown state starts from the last known answer, so turning Reduce Motion on in Settings applies to surfaces already on screen and to states that appear afterwards (v0.9; Part 10 iPhone QA 10.13).
 
 ### 5.2 Haptic signatures (v0.7, `DQ-DEC-018`)
 
@@ -191,7 +199,7 @@ Defined once in `src/lib/feedbackSignatures.ts`; every one is a supplement to te
 
 ## 6. Asset governance
 
-Production icon, splash, onboarding art, and unit art are **REQUIRED — NOT YET CREATED**. Polish Pass 01 (`DQ-DEC-018` D9, D10) adds original geometric feedback marks and an energy-symbol placeholder drawn as vectors in code; each is labelled a placeholder in the code and the Asset Registry, is never presented as final art, and `OA-008` stays open for production art. Polish Pass 02 adds one more interface icon of the same kind, an info mark (a circle with an "i") for the details control, recorded with the close and review icons (`DQ-ASSET-008`). Development placeholders may use a simple DQ monogram, emerald field, mustard accent, and flat vector geometry; no stock-photo faces, national flags as identity, dollar-sign mascot, or imitation of another learning product.
+Production icon, splash, onboarding art, and unit art are **REQUIRED — NOT YET CREATED**. Polish Pass 01 (`DQ-DEC-018` D9, D10) adds original geometric feedback marks and an energy-symbol placeholder drawn as vectors in code; each is labelled a placeholder in the code and the Asset Registry, is never presented as final art, and `OA-008` stays open for production art. Polish Pass 02 adds one more interface icon of the same kind, an info mark (a circle with an "i") for the details control, recorded with the close and review icons (`DQ-ASSET-008`). Polish Pass 03 (`DQ-DEC-021` D5) adds a **provisional** completion celebration (`DQ-ASSET-009`): a ring of small coins and diamonds in brand tokens, drawn in code, with no character or mascot and nothing from another product's expressive assets; it is one replaceable component, to be swapped when the mascot system is approved. Development placeholders may use a simple DQ monogram, emerald field, mustard accent, and flat vector geometry; no stock-photo faces, national flags as identity, dollar-sign mascot, or imitation of another learning product.
 
 Every asset requires an Asset Registry record before implementation use: ID, source, author/license, version, approval state, intended screens/states, light/dark variant, export requirements, and localized accessibility description. Production assets require explicit approval.
 

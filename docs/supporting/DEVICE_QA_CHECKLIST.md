@@ -468,6 +468,77 @@ to look at, and product / borderline / prototype, with one line of why. Target: 
 | Path | not stated | Prototype (tranche 2) | Weakest state; needs a broader overhaul |
 | Completion | not stated | Borderline (tranche 2) | Works; not yet as satisfying as a finished consumer app |
 
+### Part 11 — Polish Pass 03 (`DQ-DEC-021`, about 40 minutes, iPhone)
+
+Gate B for Polish Pass 03, and the ratings for gate C, which for this pass judge **the lesson loop only** (`DQ-DEC-021`
+D4): the path/home surface is a separate redesign item and is not rated here. Use new accounts so the lesson has
+questions left: **F** `qa-ios-pp03@example.test` (Spanish) for 11.1–11.12, then **G** `qa-ios-pp03-en@example.test`
+(English) for 11.13–11.16. Reload Expo Go first so it loads the Polish Pass 03 build. System Haptics on, light,
+midpoint text, Reduce Motion off, unless a step says otherwise. Question 1's correct answer is the second option.
+
+```text
+R-zero-F (account F, energy 0, next unit in about 30 minutes):
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 0, now() from auth.users where email = 'qa-ios-pp03@example.test' on conflict (user_id) do update set balance = 0, computed_at = excluded.computed_at"
+
+R-three-F (account F, energy 3 at once):
+docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.learner_energy (user_id, balance, computed_at) select id, 3, now() from auth.users where email = 'qa-ios-pp03@example.test' on conflict (user_id) do update set balance = 3, computed_at = excluded.computed_at"
+```
+
+| # | Do this | Expected | iPhone | Android emulator (automated) |
+| --- | --- | --- | --- | --- |
+| 11.1 | Register F. While typing the email, look at q, j, g, p, y. Repeat at the largest text size, then return to midpoint. (T1-4) | Every letter is whole: no descender is cut off at the bottom of the field, at midpoint or at the largest size. The password field the same. | | not automatable (the defect was iOS-specific); unit test: the input sets no line height |
+| 11.2 | Open the lesson, **Comenzar lección**. Look at the progress bar. (T1-1) | A slim bar, clearly thinner than the chip beside it, not a thick pill filling the row. | | the bar is measured in the tour screenshots of the full matrix (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-024.md`) |
+| 11.3 | Question 1: choose the **first** option (wrong), **Revisar respuesta**. | The red sheet: ✕, "No es correcto", and **"¿Por qué?" at the right end of the heading row**; **no** "Respuesta correcta: …" line. The correct option (the second) is on screen with ✓, a green fill, a heavier border, **and a check tick at its right edge**: it is clear without relying on colour. | | flow 05: the correct option on screen, named as the correct answer; no answer line |
+| 11.4 | Tap **¿Por qué?**, then **Entendido**. | The explanation sheet opens and closes as in Part 10; the feedback is unchanged after it. | | flow 05, tour 12a |
+| 11.5 | **Continuar**; answer question 2 **correctly**. Watch the chosen option and the bar. | The chosen option swells slightly and settles; a soft highlight runs along the progress bar once. Restrained and quick; **Continuar** works at once. | | not judged on screen; component tests |
+| 11.6 | **Continuar**. On question 3 choose an option but do not check it. Run **R-zero-F**, send the app to the home screen, open it again. | The zero-energy state: the ring, **"Sin energía por ahora"**, **"Podrás seguir en N min"**, and "Volver a mi camino"; no sentence about 30 minutes or saved progress. Tap the chip: the explainer now ends with "Mientras se recarga, tu progreso queda guardado." | | flow 11 (path and lesson start) |
+| 11.7 | Run **R-three-F**, home screen, open again. | "¡Ya tienes energía!" rises in and its bolt pops once; the chip counts up to 3. | | not automated (needs a second runner write) |
+| 11.8 | Check question 3 (answer it correctly), **Continuar**. | The review introduction: the mark springs in, then "Hora de repasar" and its line rise in just after it; "Empezar repaso" in the footer. | | flow 10, tour 15 |
+| 11.9 | **Empezar repaso**. | The returning question: the top bar turns light blue; a band above the prompt with the review mark and "Repasemos esta pregunta"; the question rises into place (not from the side); **no count**; the same prompt and the same options in the same order as before. | | flow 10, tour 16 |
+| 11.10 | Answer it correctly. | "¡Ahora sí!" with a small review mark on the green result disc; the bar's highlight runs in blue. | | flow 10 |
+| 11.11 | **Continuar** to completion. | The completion mark with small coins and diamonds spreading from behind it and coming to rest; "¡Lección completada!"; **no** "Respondiste correctamente…" line; "Ver mi siguiente lección" works at once. | | flow 04, flow 10, tour 17 |
+| 11.12 | **Reduce Motion, turned on in Settings with the app open** (leave the app, turn it on, come back), then in a new lesson attempt (a new account, or account G before 11.13) go through 11.3, 11.5, 11.8–11.11. | Nothing moves: no swell, no sweep, no rise, no spread; every state, the celebration's shapes included, is simply there, with nothing missing. Turn Reduce Motion off the same way: motion returns. | | reduced-motion condition (set before launch); the mid-session change is covered by component tests |
+| 11.13 | Register G (English); 11.3, 11.6, 11.9, 11.10, 11.11. | "That’s not correct", "Why?", "Out of Energy for now", "You can keep going in N min", "Let’s review this one", "Got it this time!", "Lesson complete!"; no Spanish; nothing truncated. | | baseline English flows and tour |
+| 11.14 | **(human)** VoiceOver on, account G: 11.3 and 11.9. | After checking a miss: "That’s not correct. Correct answer: …." once; the correct option is read with "Correct answer"; "Why?" comes after the heading and before Continue. On the returning question the prompt is read as "Let’s review this one. …" **once** (the band is not read separately). | | n/a (human) |
+| 11.15 | **(human)** VoiceOver on: the zero-energy state (11.6 on account G). | Read once: "Out of Energy for now. You can keep going in N minutes."; the time line in full words. | | n/a (human) |
+| 11.16 | Dark appearance and the largest text size, **in full**: 11.3 (the correct option is on screen while the feedback shows, without scrolling), 11.4, 11.6, 11.9, 11.11. Then change the text size in Settings with the app open and return. | Every state readable; nothing clipped; **Continue** reachable; after a miss the correct option is visible with its tick; "Why?" wraps below the heading if it does not fit beside it. This run replaces 10.14's limited confidence. | | largest and dark + largest: flows and tour |
+
+**Part 11 record** — to be filled from the owner's report.
+
+| Field | Value |
+| --- | --- |
+| Commit SHA | |
+| Build identifier and EAS profile | |
+| Environment | development — local Supabase |
+| Platform and OS version | |
+| Physical device model | |
+| Account state | F and G, new |
+| Language | |
+| Settings | |
+| Date | |
+| Result | |
+| Recorded by (named human) | |
+
+**Gate C for Polish Pass 03 — the lesson loop only** (`DQ-DEC-021` D4; never a statement about the whole app).
+
+| Dimension | Part 10 | Target | After | Notes |
+| --- | --- | --- | --- | --- |
+| Energy visibility and readability | 8/10 | ≥ 8 | | |
+| Immediacy and clarity of losing energy | 10/10 | ≥ 8 | | |
+| Wrong-answer feedback | 8/10 | ≥ 8 | | |
+| Transition to a re-queued question | 8/10 | ≥ 8 | | |
+| Zero-energy experience | 8/10 | ≥ 8 | | |
+| Lesson loop "prototype-y?" (yes / borderline / no) | Borderline (overall) | no | | |
+
+| State | Part 10 | Target | After | Why |
+| --- | --- | --- | --- | --- |
+| Right-answer feedback | Borderline | Product | | |
+| Review start | Borderline | Product | | |
+| Returning Review question (intentionally Review, or a loop backward?) | not rated; "somewhat like a loop backward, though improved" | Product, and "intentionally Review" | | |
+| Zero energy | Borderline | Product | | |
+| Completion | Borderline | Product | | |
+| Wrong-answer feedback | not rated in the walk | at least as good as Part 10 | | |
+
 ## 5. Timing
 
 | Part | iPhone | Emulator |
@@ -484,7 +555,8 @@ to look at, and product / borderline / prototype, with one line of why. Target: 
 | 8 — energy (`DQ-DEC-015`) | 15 min | automated in part |
 | 9 — Polish Pass 01 (`DQ-DEC-018`) | 30 min | automated in part |
 | 10 — Polish Pass 02 and post-QA fixes (`DQ-DEC-020`) | 35 min | automated in part |
-| **Total** | **about 3 h 30 min** | **about 1 h 20 min** |
+| 11 — Polish Pass 03 (`DQ-DEC-021`) | 40 min | automated in part |
+| **Total** | **about 4 h 10 min** | **about 1 h 20 min** |
 
 ## 6. After the run
 

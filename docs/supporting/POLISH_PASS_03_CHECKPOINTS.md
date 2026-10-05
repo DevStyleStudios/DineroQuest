@@ -1,7 +1,13 @@
 # Polish Pass 03 — copy checkpoint before implementation
 
-**Status:** AWAITING OWNER APPROVAL. Prepared by Claude Code (`DQ-AI-023`), 2026-10-05, under `DQ-DEC-021` D6.
-Implementation starts only after this checkpoint is approved or edited by the owner.
+**Status:** APPROVED 2026-10-05 with the owner's edit to C1. Prepared by Claude Code (`DQ-AI-023`) under
+`DQ-DEC-021` D6. **Outcome:** C1 edited: the zero-energy title is **"Sin energía por ahora"** / **"Out of Energy for
+now"**, with the time line "Podrás seguir en [minutes] min" / "You can keep going in [minutes] min", spoken in full
+words ("… minutos" / "… minutes"); "Tu energía se está recargando" was accurate but more explanatory than needed.
+C2, C3, C4, C5 approved as recommended. Added to D3 by the owner: with the visible correct-answer line gone, the
+correct option needs a clear non-colour visual cue **in addition to** the existing ✓ (an explicit icon or state
+treatment, a border or state change, or equivalent), keeping the spoken correct answer, largest-text readability,
+and no duplicate visible correct-answer prose. The tables below are the proposal as sent.
 
 Rules applied (`DQ-DEC-019` (5), `09` section 1): no em dashes; short, plain, consumer-app copy; Spanish written as
 natural Spanish, not translated from the English; meaning never in colour alone; visible text is what screen

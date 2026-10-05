@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 1.2 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-02 (Polish Pass 02 checkpoint, `DQ-DEC-020`)  
+**Version:** 1.3 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-05 (Polish Pass 03 checkpoint, `DQ-DEC-021`)  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -58,7 +58,7 @@ DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer 
 | `DQ-SCR-013.body` | Tus respuestas enviadas se guardarán. Lo que no hayas enviado no se guardará. | Answers you submitted will be saved. Anything you haven’t submitted won’t be saved. |
 | `DQ-SCR-013.leave` — also the accessibility label of the ✕ exit control on `DQ-SCR-011` (Step 7, `DQ-DEC-012`) | Salir de la lección | Leave lesson |
 | `DQ-SCR-014.title` | ¡Lección completada! | Lesson complete! |
-| `DQ-SCR-014.body` | Respondiste correctamente todas las preguntas. | You answered every question correctly. |
+| `DQ-SCR-014.body` — **RETIRED** in v1.3 (Polish Pass 03, checkpoint C3) | ~~Respondiste correctamente todas las preguntas.~~ | ~~You answered every question correctly.~~ |
 | `DQ-SCR-014.next` | Ver mi siguiente lección | See my next lesson |
 | `DQ-SCR-015.*` — **retired with `DQ-SCR-015` (`DQ-DEC-015`)**; kept below as history, not used. `DQ-SCR-015.backToPath` is still used by `DQ-SCR-016`. | — | — |
 | `DQ-SCR-015.title` | Este intento terminó | This attempt has ended |
@@ -258,9 +258,9 @@ Drafted in `POLISH_PASS_01_CHECKPOINTS.md` Part 2; the owner's edits are applied
 | `review.tag` — the header label during review, in place of the question counter (Polish Pass 02); each returning prompt is still read with `scr011.reasked` | Repaso | Review |
 | `energy.lowLabel` — chip at ≤ 5 | Poca energía | Low energy |
 | `energy.lowAnnounce` — announced once on crossing into low | Te queda poca energía: [n] de 25. | You’re running low on energy: [n] of 25 remaining. |
-| `energy.emptyTitle` — zero-energy state; replaces `energy.outTitle` as the visible title | Tu energía se está recargando | Your energy is recharging |
-| `energy.emptyBody` | Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado. | You regain 1 Energy every 30 minutes. Your progress is saved. |
-| `energy.nextA11y` — the ring's screen-reader text (`energy.next` stays the visible caption) | Siguiente energía en [minutes] minutos | Next energy in [minutes] minutes |
+| `energy.emptyTitle` — zero-energy state; replaces `energy.outTitle` as the visible title (revised in v1.3, checkpoint C1) | Sin energía por ahora | Out of Energy for now |
+| `energy.emptyBody` — **RETIRED** in v1.3 (`DQ-DEC-021` D1); the rule is `energyInfo.point3`, the reassurance `energyInfo.point5` | ~~Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado.~~ | ~~You regain 1 Energy every 30 minutes. Your progress is saved.~~ |
+| `energy.nextA11y` — the ring's screen-reader text (`energy.next` stays the visible caption). Not drawn since v1.3: the zero-energy state uses `energy.emptyNextA11y`; kept in the table, not retired by the checkpoint | Siguiente energía en [minutes] minutos | Next energy in [minutes] minutes |
 | `energy.emptyAction` | Volver a mi camino | Back to my path |
 | `energyInfo.title` — explainer sheet (D7) | Cómo funciona la energía | How Energy works |
 | `energyInfo.status` | Tienes [n] de 25. | You have [n] of 25. |
@@ -276,7 +276,7 @@ Drafted in `POLISH_PASS_01_CHECKPOINTS.md` Part 2; the owner's edits are applied
 | `energy.refilledAction` | Seguir | Keep going |
 | `praise.1` (= `scr012.correct`) … `praise.5` — correct heading, rotated by question position | ¡Correcto! · ¡Exacto! · ¡Muy bien! · ¡Eso es! · ¡Buen trabajo! | That’s right! · Exactly! · Nicely done! · That’s it! · Good thinking! |
 | `praise.reviewed` — a returning question answered correctly | ¡Ahora sí! | Got it this time! |
-| `feedback.correctAnswer` — on a miss | Respuesta correcta: [answer] | Correct answer: [answer] |
+| `feedback.correctAnswer` — on a miss. **RETIRED** in v1.3 (`DQ-DEC-021` D3): the revealed option shows the answer; `a11y.resultIncorrect` still says it | ~~Respuesta correcta: [answer]~~ | ~~Correct answer: [answer]~~ |
 
 `energy.outTitle` and `energy.outBody` stay: the first as the reason on an unavailable control, the second as a screen-reader announcement. Rows revised by the Polish Pass 02 checkpoint show the approved v1.2 wording.
 
@@ -296,6 +296,18 @@ Drafted in `POLISH_PASS_02_CHECKPOINTS.md` section 2; the owner's final strings 
 Revised in place above: `DQ-SCR-010.rule`, `DQ-SCR-012.incorrect`, `review.body`, `energy.emptyBody` (English), `energy.refilledMessage`. Retired: `energy.cost`, `energy.refilled`. Not changed, at the owner's direction: `state.040.firstTime`.
 
 **Style rule (`DQ-DEC-019` (5)), from 2026-10-02.** Learner-facing copy uses no em dashes and no verbose or AI-sounding phrasing; it is concise and intentional, written for a consumer learning product. A unit test fails if any string in either language contains an em dash.
+
+## Additions and revisions — Polish Pass 03 (`DQ-DEC-021`) · APPROVED BY THE PRODUCT OWNER, 2026-10-05
+
+Drafted in `POLISH_PASS_03_CHECKPOINTS.md`; C1 as edited by the owner, C2–C5 as recommended. Bilingual review under `OA-004` remains outstanding.
+
+| Key / state | Español | English |
+| --- | --- | --- |
+| `energy.emptyNext` — zero-energy state, the time line (full and compact) | Podrás seguir en [minutes] min | You can keep going in [minutes] min |
+| `energy.emptyNextA11y` — its screen-reader text, in full words | Podrás seguir en [minutes] minutos | You can keep going in [minutes] minutes |
+| `energyInfo.point5` — the energy explainer, after the four rules | Mientras se recarga, tu progreso queda guardado. | Your progress is saved while it recharges. |
+
+Revised in place above: `energy.emptyTitle`. Retired: `energy.emptyBody`, `feedback.correctAnswer`, `DQ-SCR-014.body`. Reused without change: `scr011.reasked`, now also shown in the review band above a returning prompt (C2); `praise.reviewed`, now shown with the review mark (C4).
 
 ## Copy governance
 
