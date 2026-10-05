@@ -2,6 +2,26 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-021 — Polish Pass 03 decisions D1–D6 and authorization
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-021` |
+| Date | 2026-10-05 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `POLISH_PASS_03_PROPOSAL.md` sections C–E; `04_SCREEN_STATE_MATRIX.md` `DQ-STATE-196` (to be amended in the implementation); `09_DESIGN_SYSTEM.md` section 5.1; `10_DESIGN_HANDOFF.md` `DQ-SCR-012`; Asset Registry |
+| D1. Zero energy | APPROVED. `DQ-STATE-196` is amended so the blocking state need not state the "1 every 30 minutes" rule. It communicates the blocked state, the time until the next usable energy, and the immediate action; the full refill rule lives in the energy explainer. Bilingual and accessibility parity preserved. |
+| D2. Review count | APPROVED: no numeric review count. No client-derived "1 of N" and no server work for counting. Review is set apart by review-specific visual, progress (without a number), transition, success feedback, and header/shell treatment. Question order, wording, scoring, and answer order do not change in this pass. |
+| D3. Correct-answer line | MODIFIED from the recommendation. The visible "Respuesta correcta: [answer]" / "Correct answer: [answer]" line is removed at **all** text sizes; learner-facing behaviour does not depend on font size. The correct option stays clearly identifiable visually, not by colour alone; after a miss it is brought into view or otherwise remains discoverable at the largest supported text size; VoiceOver still announces the correct answer explicitly. If that cannot be done reliably at the largest size without duplicate visible copy, Claude Code stops and returns it as an owner decision. |
+| D4. Gate C scope | APPROVED with a clarification. For Polish Pass 03, gate C's "prototype-y" judgement applies to the **lesson loop only**; it is never to be represented as the whole application being product-like. The path/home surface remains a known larger redesign item outside this pass. |
+| D5. Completion celebration | APPROVED as a temporary placeholder: restrained and shape-based; no mascot or character; registered as provisional placeholder artwork; nothing copied from Duolingo's expressive assets; a Reduce Motion fallback; easy to replace when the mascot system arrives. |
+| D6. Authorization | AUTHORIZED as scoped, with the copy checkpoint approved before implementation. First: push the completed checkpoint as a normal fast-forward (done: `721f76a..a9ebf82`, local and origin matched). Included: the email-field descenders; the progress bar to 16 dp; "¿Por qué?" toward the right; the visible correct-answer line removed with visual and screen-reader clarity kept; a shorter zero-energy state; motion for correct answer, energy refill, entering Review, and completion; stronger Review differentiation without changing content, scoring, wording, or answer order; the placeholder celebration. Excluded: path/home redesign; account management and sign-out; mascot integration; answer shuffling; question rewording; server or database changes unless a genuine blocker is found and reported first. |
+| Acceptance | Gate A: full checks and the full emulator matrix pass; the progress bar measures 16 dp; no clipping, target-size, or contrast regression; Reduce Motion removes timing from every new motion; no server behaviour changed. Gate B (iPhone): email descenders; progress bar; correct-answer presentation; "Why?" placement; the four motion states; Reduce Motion; VoiceOver; dark + largest text in full. Gate C, lesson loop only: the five existing ratings stay ≥ 8; right-answer feedback, Review start, returning Review question, zero energy, and completion each "Product"; the returning question feels intentionally like Review; the lesson loop judged no longer prototype-y. |
+| Alternatives considered | D2 (b) client-derived count, (c) server count; D3 keeping the line at the largest sizes. |
+| Documents changed | This log; `POLISH_PASS_03_PROPOSAL.md`; `POLISH_PASS_03_CHECKPOINTS.md` (copy checkpoint). `04`, `09`, `10`, `COPY_DECK.md`, and the Asset Registry change in the implementation. |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-10-05. |
+
 ## DQ-DEC-020 — Explanation disclosure, post-QA commits, QA build, Polish Pass 02 authorized
 
 | Field | Record |

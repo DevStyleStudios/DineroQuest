@@ -1341,5 +1341,10 @@ baseline Spanish): the progress bar is about 24 dp at `f3e0c5b` and 48 dp at `09
 which confirms a regression on the emulator. The probable cause (the track's `flexGrow` filling the 48 dp `AppBar`
 row) is not yet confirmed by a fix.
 
+**Decisions and push (2026-10-05).** The owner decided D1–D6 (`DQ-DEC-021`; D3 modified: the visible
+correct-answer line goes at every text size). The checkpoint was pushed as a fast-forward, `721f76a..a9ebf82`, and
+local and origin matched at `a9ebf82`. The Polish Pass 03 copy checkpoint (`POLISH_PASS_03_CHECKPOINTS.md`) was sent;
+implementation waits for its approval.
+
 **Not verified, and not claimed:** gates B and C are the owner's; Claude Code recorded no device result of its own. **Ledger:** no
 status in `05_FEATURE_LEDGER.md` changed.

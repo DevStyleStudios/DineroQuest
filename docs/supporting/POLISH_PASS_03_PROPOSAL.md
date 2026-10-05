@@ -1,6 +1,11 @@
 # Polish Pass 03 — focused lesson-loop polish after Part 10
 
-**Status:** PROPOSED — not approved; no implementation. Prepared by Claude Code (`DQ-AI-023`), 2026-10-05.
+**Status:** APPROVED 2026-10-05 (`DQ-DEC-021`) as amended by the owner's decisions: D1, D2 (no numeric count;
+question order, wording, scoring, and answer order unchanged), D4 (lesson loop only), D5, D6 approved; **D3
+modified**: the visible correct-answer line is removed at all text sizes, the correct option is brought into view or
+stays discoverable at the largest size, and VoiceOver still announces the correct answer. Where this document says
+otherwise, `DQ-DEC-021` governs. Implementation waits for the copy checkpoint (`POLISH_PASS_03_CHECKPOINTS.md`).
+Prepared by Claude Code (`DQ-AI-023`), 2026-10-05.
 **Basis:** the owner's Part 10 iPhone QA of `721f76a` and the 10.13R recheck at `cda0331`
 (`DEVICE_QA_CHECKLIST.md` Part 10, findings T1–T3).
 **Direction carried forward:** `DQ-DEC-012`, `DQ-DEC-017`, `DQ-DEC-018`, `DQ-DEC-019`, `DQ-DEC-020`. Duolingo is a
