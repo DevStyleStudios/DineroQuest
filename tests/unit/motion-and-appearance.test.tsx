@@ -11,7 +11,7 @@
  */
 
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { stackScreenOptions } from '@/hooks/useStackScreenOptions';
@@ -45,6 +45,36 @@ describe('reduced motion (DQ-STATE-190)', () => {
     await act(async () => listener?.(false));
     expect(result.current).toBe(false);
     add.mockRestore();
+  });
+
+  it('reads the preference again when the app becomes active, even if no change event arrived (10.13)', async () => {
+    const isEnabled = AccessibilityInfo.isReduceMotionEnabled as jest.Mock;
+    let system = false;
+    isEnabled.mockImplementation(async () => system);
+    let onAppState: ((next: string) => void) | null = null;
+    const remove = jest.fn();
+    // A change event that never arrives: the case the iPhone showed.
+    const add = jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((() => ({ remove: jest.fn() })) as never);
+    const appState = jest.spyOn(AppState, 'addEventListener').mockImplementation(((_event: string, handler: (next: string) => void) => {
+      onAppState = handler;
+      return { remove };
+    }) as never);
+
+    const { result, unmount } = await renderHook(() => useReducedMotion());
+    await waitFor(() => expect(isEnabled).toHaveBeenCalledTimes(1));
+    expect(result.current).toBe(false);
+
+    system = true;
+    await act(async () => onAppState?.('background'));
+    expect(result.current).toBe(false);
+    await act(async () => onAppState?.('active'));
+    expect(result.current).toBe(true);
+
+    await unmount();
+    expect(remove).toHaveBeenCalled();
+    appState.mockRestore();
+    add.mockRestore();
+    isEnabled.mockReset();
   });
 });
 
