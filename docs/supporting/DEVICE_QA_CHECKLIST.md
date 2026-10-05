@@ -304,7 +304,7 @@ docker exec supabase_db_dineroquest psql -U postgres -c "insert into public.lear
 | 10.12 | **(human)** VoiceOver on, account E: 10.3, 10.4, 10.8. | After checking: "That’s not correct. Correct answer: …." then "You used 2 energy. 23 left.", each once; **the explanation is not read**. "Why?" is read as a button, collapsed, with its hint; activating it moves focus to "Why?" (heading), then the explanation, then "Got it"; closing returns focus to "Why?". During review the header reads "Questions to review" and the prompt "Let’s review this one. …". | pass — VoiceOver | n/a (human) |
 | 10.13 | Reduce Motion on: the chip explainer, then "Why?". | Both sheets appear and go without sliding; the dim appears at once; nothing waits. | **fail** at `721f76a` — the "Why?" explanation respects Reduce Motion; the energy-chip explainer does not (it still slides). Accessibility defect; fixed in `cda0331`, iPhone recheck 10.13R below | pass — reduced-motion 7/7 flows, tour 19/19 (rerun); that nothing moves is not judged on screen; component tests assert no timing under Reduce Motion |
 | 10.14 | Dark appearance and the largest text size: 10.3, 10.4, 10.8. Then, with the app open, change the text size in Settings and return to the app. | Every state readable; nothing clipped; **Continuar** reachable. The explanation sheet scrolls and "Got it" stays in view. Note if any text appears clipped for a moment and then corrects itself (9.14 observation). | **pass with limited confidence** — the owner marked it "PASS (assumed)"; not recorded as fully verified | pass — largest and dark + largest: 7/7 flows, tour 19/19 each; one heuristic target finding on 05-register, a false positive (report summary); the mid-session text-size change is not automated |
-| 10.13R | Recheck at `cda0331` (or later), account E or D. With the app open on the path and Reduce Motion **off**, leave the app, turn Reduce Motion **on** in Settings, return. Tap the energy chip, then **Got it** / **Entendido**. Then turn Reduce Motion **off** the same way and tap the chip again. | Reduce Motion on: the explainer is simply there, no slide; the dim is there at once; title, balance line, four rules and the close button all present; closing is also instant. Reduce Motion off: it slides up as before. | | not automated as a mid-session change (the reduced-motion condition sets the scales before launch); component test `energy-explainer-reduce-motion` runs the real preference hook with no change event delivered |
+| 10.13R | Recheck at `cda0331` (or later), account E or D. With the app open on the path and Reduce Motion **off**, leave the app, turn Reduce Motion **on** in Settings, return. Tap the energy chip, then **Got it** / **Entendido**. Then turn Reduce Motion **off** the same way and tap the chip again. | Reduce Motion on: the explainer is simply there, no slide; the dim is there at once; title, balance line, four rules and the close button all present; closing is also instant. Reduce Motion off: it slides up as before. | pass at `cda0331` (owner, 2026-10-05; Expo Go via Metro, iPhone 13 Pro Max): no additional issues observed | not automated as a mid-session change (the reduced-motion condition sets the scales before launch); component test `energy-explainer-reduce-motion` runs the real preference hook with no change event delivered |
 
 **Part 10 record — tranche 1 (10.1–10.4), as reported by the owner on 2026-10-03; transcribed by Claude Code.**
 
@@ -330,7 +330,7 @@ Findings to remediate after Part 10 (nothing changed during QA; `721f76a` stays 
 
 | # | Finding | Kind | Evidence |
 | --- | --- | --- | --- |
-| T1-1 | The progress bar looks thicker/larger than in Polish Pass 01. Determine why it changed before deciding anything | Possible visual regression | Owner, 10.1 |
+| T1-1 | The progress bar looks thicker/larger than in Polish Pass 01. Determine why it changed before deciding anything. **Measured 2026-10-05 (emulator tour screenshots, not device):** about 24 dp at `f3e0c5b`, 48 dp at `09f18c8`, against a 16 dp token: a regression; probable cause in `POLISH_PASS_03_PROPOSAL.md` section B | Visual regression (confirmed on the emulator) | Owner, 10.1 |
 | T1-2 | Move "¿Por qué?" away from directly under the result heading, toward the right side of the feedback composition | Owner preference | Drive `QA/IMG_4509` |
 | T1-3 | "Respuesta correcta: [answer]" duplicates the option already marked correct. Investigate removing the visible line while keeping the correct answer communicated accessibly; highlight alone must never be the only signal (`DQ-STATE-191`; `DQ-DEC-013`) | Owner preference, with an accessibility constraint | Drive `QA/IMG_4510` |
 | T1-4 | **Defect:** on the registration form, descenders (q, j, g, p) in the email field are clipped | UI defect | Drive `QA/IMG_4507.PNG` |
@@ -413,7 +413,8 @@ sheet is mounted afresh and read the current one. `useReducedMotion` now reads t
 app becomes active, as well as on the change event. The cause is inferred from that difference, not observed in
 native code. Automated: a component test with the real hook and no change event (4 tests fail without the fix);
 `npm run check` 502/502 in 30 suites; the emulator reduced-motion condition (report
-`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-023.md`). Gate B for 10.13 waits on the iPhone recheck 10.13R.
+`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-023.md`). The owner's iPhone recheck 10.13R at `cda0331` passed on 2026-10-05, with
+no additional issues observed; the Reduce Motion regression is closed.
 
 10.14 is **pass with limited confidence**: the owner marked it "PASS (assumed)", so it is not recorded as fully
 verified.
@@ -427,10 +428,15 @@ as a separate decision before any implementation.
 
 | # | Finding | Kind | Evidence |
 | --- | --- | --- | --- |
-| T3-1 | **Defect, fixed in `cda0331`, recheck pending:** the energy-chip explainer slid under Reduce Motion | Accessibility defect | Owner, 10.13 |
+| T3-1 | **Closed:** the energy-chip explainer slid under Reduce Motion. Fixed in `cda0331`; iPhone recheck 10.13R **pass** on 2026-10-05 | Accessibility defect | Owner, 10.13 and 10.13R |
 | T3-2 | The returning review question still feels somewhat like a loop backward, though improved; analysis first, as above | Experiential | Owner, Review |
 
 Account management and sign-out remain a separate product gap, outside this remediation.
+
+**Part 10 result (2026-10-05).** 10.1–10.12 pass; 10.13 fail at `721f76a`, fixed in `cda0331`, recheck 10.13R
+pass; 10.14 pass with limited confidence. Gate C: the five ratings meet ≥ 8; the owner's overall assessment is
+Borderline, so "no longer prototype-y" is not treated as satisfied. Open findings and the proposed next pass:
+`POLISH_PASS_03_PROPOSAL.md` (PROPOSED).
 
 **Experiential QA (gate C) — the owner's ratings, in the owner's words.** Targets from `DQ-DEC-017`; the
 before column is Polish Pass 01 (`80f8da4`). Ratings reported by the owner on 2026-10-05 for `721f76a`.
