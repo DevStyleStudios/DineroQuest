@@ -6,6 +6,11 @@ modified**: the visible correct-answer line is removed at all text sizes, the co
 stays discoverable at the largest size, and VoiceOver still announces the correct answer. Where this document says
 otherwise, `DQ-DEC-021` governs. Implementation waits for the copy checkpoint (`POLISH_PASS_03_CHECKPOINTS.md`).
 Prepared by Claude Code (`DQ-AI-023`), 2026-10-05.
+**Implemented:** `19997e2`, documents `1a7faa9` (`DQ-AI-024`). Deviations from section C are recorded in
+`AI_EXECUTION_LOG.md` `DQ-AI-024`: the reduced-motion hook now seeds new instances from the last known answer; the
+reveal rule applies to every result; the correct-option treatment also marks a chosen correct answer; the lesson body
+does not fade out before the review introduction, the completion screen has no bar to pulse, and the energy-back bolt
+pops rather than fills. Gates B and C are the owner's (checklist Part 11).
 **Basis:** the owner's Part 10 iPhone QA of `721f76a` and the 10.13R recheck at `cda0331`
 (`DEVICE_QA_CHECKLIST.md` Part 10, findings T1–T3).
 **Direction carried forward:** `DQ-DEC-012`, `DQ-DEC-017`, `DQ-DEC-018`, `DQ-DEC-019`, `DQ-DEC-020`. Duolingo is a

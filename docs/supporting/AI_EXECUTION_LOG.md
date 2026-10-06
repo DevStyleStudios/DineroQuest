@@ -27,6 +27,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-021` | 2026-10-02 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner's iPhone QA of Polish Pass 01 (`80f8da4`): reconcile the QA into the records, analyse why the product still feels prototype-like, and propose Polish Pass 02 with acceptance criteria, owner decisions, and an account-management inventory. Explicitly not authorized: application-code changes; database or server changes; touching `main`; disturbing pushed history; capability-status changes. | Completed within scope, documentation only. Part 9 transcribed as the owner reported it; `DQ-DEC-019` (owner directions, direction only); `POLISH_PASS_02_PROPOSAL.md` (PROPOSED). Found: `HEAD` `58c2707`, three commits after `80f8da4` this log did not record, and an uncommitted working tree returning `useEnergy.ts` to `80f8da4`. Then, under `DQ-DEC-020`: the unknown state preserved, the files restored to `58c2707`, a dropped accessibility assertion restored, `03`/`05`/`10` amended for explanation disclosure, `POLISH_PASS_02_CHECKPOINTS.md` (iPhone recheck, copy checkpoint). Not pushed. | Test and documentation commits with `Assisted-by: Claude Code`; hashes in the session report. `npm run check`: `tsc`, `eslint`, `jest` **478/478** in 28 suites; `bundle:check` pass. Read-only checks: local `auth.users`, `auth.audit_log_entries`, gateway and auth logs; Drive media viewed in scratch only. |
 | `DQ-AI-022` | 2026-10-02 – 2026-10-03 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner approved the reconciliation push and the Polish Pass 02 copy: push the four reconciled commits; implement Polish Pass 02 on the approved proposal and copy; then provide the minimum targeted iPhone QA. Explicitly not authorized: account management; `main`; widening the pass; changing the mascot brief or the backups. | Completed within scope. Pushed `badf9f8..af79498` (fast-forward). Polish Pass 02 implemented in `09f18c8`; one recorded deviation (the explanation opens in the bottom sheet, to keep the top bar fixed under `DQ-DEC-010`). Documents: `09` v0.8, `10` v0.7, Copy Deck v1.2, Asset Registry, checklist Part 10, proposal and checkpoints, E2E report. | `09f18c8` and the documents commit, with `Assisted-by: Claude Code`. `jest` **497/497** in 29 suites; `bundle:check` pass; E2E at `09f18c8`: every flow and tour screen passed in all six conditions after tooling reruns — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-022.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-023` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Transcribe the owner's Part 10 iPhone QA (tranches 1–3, gate C ratings); fix the 10.13 Reduce Motion failure narrowly (the energy explainer to behave as the "Why?" sheet already does), with automated coverage, the affected tests, typecheck and lint, the emulator reduced-motion condition only, and a minimal iPhone recheck for 10.13. Explicitly not authorized: fixing any other Part 10 finding; answer or question remixing in Review; account management; the full Part 10 matrix unless shared sheet behaviour changed; `main`; device results. | Completed within scope. Part 10 transcribed as reported; 10.13 fixed in `useReducedMotion` (re-read on becoming active), owner recheck 10.13R pass; Review analysed, no change; `POLISH_PASS_03_PROPOSAL.md` (PROPOSED, no implementation). Not pushed. | `cda0331` and the documents commit, with `Assisted-by: Claude Code`. `npm run check`: `tsc`, `eslint`, `jest` **502/502** in 30 suites. E2E reduced-motion condition at `cda0331`: flows 7/7, tour 19/19 — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-023.md`. Emulator-verified, not physical-device-verified. |
+| `DQ-AI-024` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Polish Pass 03 under `DQ-DEC-021` after the copy checkpoint: the email descenders; the progress bar to 16 dp; "¿Por qué?" to the right; the visible correct-answer line removed with visual and screen-reader clarity kept; a shorter zero-energy state; motion for the correct answer, energy refill, entering Review, and completion; Review set apart without changing content, scoring, wording, or answer order; a provisional shape celebration. Explicitly not authorized: path/home redesign; account management and sign-out; mascot; answer shuffling; question rewording; server or database changes. | Completed within scope, with deviations recorded below. Not pushed. | `19997e2`, `1a7faa9`, and this record, with `Assisted-by: Claude Code`. `jest` **542/542** in 32 suites; `bundle:check` pass; `supabase test db` **212/212**; E2E matrix at `1a7faa9`: every flow in all six conditions, tours 19/19 (reduced motion on a rerun) — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-024.md`. Emulator-verified, not physical-device-verified. |
 
 ## Session notes
 
@@ -1348,3 +1349,61 @@ implementation waits for its approval.
 
 **Not verified, and not claimed:** gates B and C are the owner's; Claude Code recorded no device result of its own. **Ledger:** no
 status in `05_FEATURE_LEDGER.md` changed.
+
+### `DQ-AI-024` — Polish Pass 03 implemented (`DQ-DEC-021`)
+
+**Authority.** The owner's decisions D1–D6 (`DQ-DEC-021`, D3 modified) and the copy checkpoint of 2026-10-05 (C1
+edited, C2–C5 approved, and a further D3 requirement: a non-colour cue on the correct option besides its ✓).
+Order followed: defects, static layout, Review, zero energy, motion. Excluded and untouched: the path/home redesign,
+account management and sign-out, mascot integration, answer shuffling, question rewording, server and database.
+`main` untouched; not pushed.
+
+**Implemented (`19997e2`; documents `1a7faa9`).**
+
+| Area | Change |
+| --- | --- |
+| T1-1 progress bar | The track lost `flexGrow`, which grew it along its parent's vertical axis to the 48 dp `AppBar` row; it is now the 16 dp token |
+| T1-4 email field | `lineHeight` removed from the single-line `TextInput`, the suspected iOS cause of clipped descenders; the 48 dp floor and padding are kept. A hypothesis until the iPhone shows it (Part 11, 11.1) |
+| Feedback (T1-2, D3) | "¿Por qué?" at the trailing end of the result row, wrapping below at large text; no visible correct-answer line at any size; the correct option gets a 4 pt border and a check tick besides its ✓ and success fill; the announcement is unchanged. `Screen` gains `revealRefs`: the reveal after a result scrolls toward the end but never past the chosen or the correct option, the same rule at every size |
+| Review (D2) | The header takes `color.review.surface` from the introduction on; a review band above returning prompts (review mark and `scr011.reasked`, hidden from screen readers, who hear it with the prompt); returning questions rise into place instead of sliding in; "¡Ahora sí!" with a review mark on the result disc; the progress sweep in the review colour. No count; prompt, options, order, and scoring unchanged (asserted) |
+| Zero energy (D1, C1) | Title "Sin energía por ahora" / "Out of Energy for now", then "Podrás seguir en N min" / "You can keep going in N min" (spoken in full words), then the action; announced once with the time. The rule and "progress is saved" are in the explainer (`energyInfo.point5`) |
+| Completion (C3, D5) | Body line retired; `CompletionCelebration`, a provisional ring of coins and diamonds in brand tokens behind the mark (`DQ-ASSET-009`) |
+| Motion | `motion.optionSettle` 280, `progressSweep` 500, `bannerEnter` 320, `celebrate` 600, `reviewStagger` 150 (ms); none under Reduce Motion |
+| Reduce Motion | `useReducedMotion` seeds every new instance from the last known answer, so a state that appears under Reduce Motion never starts a motion (before, a fresh hook began at "allowed" until the platform answered) |
+| Copy | Copy Deck v1.3: `energy.emptyTitle` revised; `energy.emptyNext`, `energy.emptyNextA11y`, `energyInfo.point5` added; `energy.emptyBody`, `feedback.correctAnswer`, `scr014.body` retired |
+| Specification | `04` `DQ-STATE-196` amended (D1); `09` v0.9; `10` v0.8; Asset Registry `DQ-ASSET-009`; checkpoint outcome; checklist Part 11 |
+
+**Surfaced, not silently decided.**
+
+1. **Hook change beyond the plan.** Seeding `useReducedMotion` from the last known answer was not in the proposal.
+   Without it, the banner, review introduction, and celebration would begin a motion under Reduce Motion and stop
+   it a moment later, which fails "Reduce Motion removes timing from all new motion". The new mid-session test
+   fails 3 of 6 without it.
+2. **The reveal rule changed for every result,** not only at the largest text: D3 asks that behaviour not depend on
+   font size. At ordinary sizes it usually ends where the old scroll-to-end did.
+3. **The correct-option tick and border also mark a chosen correct answer,** so "correct" has one treatment; D3
+   named the revealed option.
+4. **Proposal wording not built:** "the lesson body fades out" before the review introduction (the introduction
+   replaces the body and fades in, with its words staggered); "the bar pulses once" at completion (the completion
+   screen has no bar; the final fill gets the sweep); the energy-back bolt "fills" (it pops).
+5. **`energy.nextA11y` is no longer drawn** but stays in the copy table: the checkpoint did not retire it.
+6. **E2E sees the tick only indirectly.** It is hidden from assistive technology, so it is absent from the Android
+   hierarchy; flow 05 asserts the correct option is on screen with its spoken name instead. The tick and border are
+   asserted by component tests and judged on the iPhone.
+7. **A word avoided:** the first name of the tick ("badge") tripped the scope test that bars gamification badges;
+   it was renamed, not exempted.
+
+**Verification.** `npm run check`: `tsc`, `eslint`, `jest` **542/542** in 32 suites (new: `polish-pass-03` 23
+tests, `polish-pass-03-reduce-motion` 6); `bundle:check` pass; `supabase test db` **212/212** (no reset); no change
+under `supabase/`. Changed assertions follow the specification: the answer line, the zero-energy body, the
+completion body, and scroll-to-end were replaced by assertions of what replaced them; none was dropped.
+E2E matrix `2026-10-05_22-37-10` at `1a7faa9` (`E2E_ANDROID_EMULATOR_REPORT_DQ-AI-024.md`): every flow passed in all
+six conditions; tours 19/19 in five, and reduced motion 19/19 on a rerun after an `adb` drop stopped its tour at
+14/15. A first attempt was stopped after the Maestro driver failed to start for every flow following a one-off
+offline timing failure; cleaned up by hand and the emulator cold-booted (report summary). The progress bar measures
+15.2–16.0 dp in the first pass and 16.0 dp in review in every condition (Polish Pass 02: 48 dp). The one hierarchy
+finding is the known `register-consent` false positive at the largest sizes.
+
+Every E2E result is **emulator-verified, not physical-device-verified**. **Not verified, and not claimed:** anything
+on the iPhone (descenders, the bar's look, the feel of the motion, VoiceOver, dark + largest in full); gates B and C.
+**Ledger:** no status in `05_FEATURE_LEDGER.md` changed.
