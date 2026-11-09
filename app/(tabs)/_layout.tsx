@@ -35,10 +35,19 @@
 import { Redirect, Tabs } from 'expo-router';
 import type { ReactNode } from 'react';
 
+import { Icon } from '@/components/Icon';
 import { LoadingSurface } from '@/components/LoadingSurface';
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
 import { resolveProtectedAccess } from '@/features/auth/routeGuards';
+import { useCopy } from '@/i18n/LanguageProvider';
+import { useAppTheme } from '@/theme/useAppTheme';
 
+/**
+ * BETA (`DQ-DEC-022`/`023`, WP4): the bar is now shown with the two tabs `06` section 6.1
+ * specifies, Learn and Profile. Settings lives in this group with no tab (`href: null`), so
+ * this layout's guard covers it too. Lessons are outside the group, so no tab bar appears
+ * inside a lesson. Tab labels are working copy pending the owner (`PENDING_COPY_KEYS`).
+ */
 export default function ProtectedLayout(): ReactNode {
   const { status, accountStateReady } = useAuthSession();
 
@@ -50,6 +59,46 @@ export default function ProtectedLayout(): ReactNode {
     case 'toAccountAccess':
       return <Redirect href="/(auth)/welcome" />;
     case 'render':
-      return <Tabs screenOptions={{ headerShown: false, tabBarStyle: { display: 'none' } }} />;
+      return <ProtectedTabs />;
   }
+}
+
+function ProtectedTabs(): ReactNode {
+  const { t } = useCopy();
+  const { colors } = useAppTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.actionPrimary,
+        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarStyle: { backgroundColor: colors.surfaceRaised, borderTopColor: colors.borderDivider },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+        tabBarAllowFontScaling: true,
+      }}
+    >
+      <Tabs.Screen
+        name="learn"
+        options={{
+          title: t('tabs.learn'),
+          tabBarButtonTestID: 'tab-learn',
+          tabBarIcon: ({ color }) => <Icon name="learn" size={24} color={asString(color, colors.textSecondary)} strokeWidth={2} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: t('tabs.profile'),
+          tabBarButtonTestID: 'tab-profile',
+          tabBarIcon: ({ color }) => <Icon name="profile" size={24} color={asString(color, colors.textSecondary)} strokeWidth={2} />,
+        }}
+      />
+      <Tabs.Screen name="settings" options={{ href: null }} />
+    </Tabs>
+  );
+}
+
+/** The navigator passes the tint it was given (a hex token here); keep the fallback typed. */
+function asString(color: unknown, fallback: string): string {
+  return typeof color === 'string' ? color : fallback;
 }

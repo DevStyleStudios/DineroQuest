@@ -9,7 +9,23 @@ import { PENDING_COPY_KEYS, copyBundles } from '@/i18n/copy';
 
 describe('pending (unapproved) copy', () => {
   it('is listed explicitly', () => {
-    expect([...PENDING_COPY_KEYS].sort()).toEqual(['scr014.xpEarned', 'scr014.xpEarnedA11y']);
+    expect([...PENDING_COPY_KEYS].sort()).toEqual(
+      [
+        'scr014.xpEarned',
+        'scr014.xpEarnedA11y',
+        'tabs.learn',
+        'tabs.profile',
+        'profile.title',
+        'profile.settings',
+        'profile.xpTotal',
+        'profile.xpTotalA11y',
+        'profile.xpNote',
+        'settings.title',
+        'settings.language',
+        'settings.signOut',
+        'settings.signingOut',
+      ].sort(),
+    );
   });
 
   it.each(PENDING_COPY_KEYS)('%s exists in Spanish and English', (key) => {

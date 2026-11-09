@@ -25,7 +25,7 @@ import { errorFor, fail, ok, type ServiceResult } from '@/lib/errors';
 import { isLanguage, type Language } from '@/lib/language';
 import { getSupabaseClient } from './supabaseClient';
 
-import { isNoRowFound, mapPostgrestError, mapThrownRead } from './mapErrors';
+import { isNoRowFound, mapPostgrestError, mapThrownRead, mapThrownWrite } from './mapErrors';
 
 export type OwnProfile = {
   userId: string;
@@ -42,6 +42,40 @@ export type OwnProfile = {
  * can tell "the profile is genuinely missing, create it" from "I could not find
  * out". Guessing here would either create a second profile or strand a learner.
  */
+/**
+ * The account's XP total (`DQ-CAP-024`, `DQ-DEC-023`), read on its own so that a server
+ * without the column fails only this read, never the profile the whole app depends on.
+ * Null when not available; the Profile tab then shows no figure (criterion 5).
+ */
+export async function getOwnXpTotal(userId: string): Promise<ServiceResult<number | null>> {
+  const client = getSupabaseClient();
+  if (client === null) return fail(errorFor('SERVER_UNAVAILABLE', { detail: 'db:profiles:xp:unconfigured' }));
+  try {
+    const { data, error } = await client.from('profiles').select('xp').eq('id', userId).maybeSingle();
+    if (error !== null) return fail(mapPostgrestError(error, 'db:profiles:xp'));
+    const xp = (data as { xp?: unknown } | null)?.xp;
+    return ok(typeof xp === 'number' && Number.isInteger(xp) && xp >= 0 ? xp : null);
+  } catch (thrown) {
+    return fail(mapThrownRead(thrown, 'db:profiles:xp'));
+  }
+}
+
+/**
+ * Save the learner's language to their profile (`DQ-FLOW-016`, `DQ-CAP-001`/`008`). The
+ * column grant allows exactly `display_name` and `language` (`07` section 6).
+ */
+export async function updateOwnLanguage(userId: string, language: Language): Promise<ServiceResult<null>> {
+  const client = getSupabaseClient();
+  if (client === null) return fail(errorFor('SERVER_UNAVAILABLE', { detail: 'db:profiles:language:unconfigured' }));
+  try {
+    const { error } = await client.from('profiles').update({ language }).eq('id', userId);
+    if (error !== null) return fail(mapPostgrestError(error, 'db:profiles:language'));
+    return ok(null);
+  } catch (thrown) {
+    return fail(mapThrownWrite(thrown, 'db:profiles:language'));
+  }
+}
+
 export async function getOwnProfile(userId: string): Promise<ServiceResult<OwnProfile | null>> {
   const client = getSupabaseClient();
   if (client === null) {

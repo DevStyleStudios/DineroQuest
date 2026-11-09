@@ -81,6 +81,8 @@ export function LessonSessionProvider({
           void queryClient.invalidateQueries({
             queryKey: queryKeys.learningPathForAccount(live.current.userId),
           });
+          // A completion may have changed the XP total (`DQ-CAP-024`).
+          void queryClient.invalidateQueries({ queryKey: queryKeys.xpTotal(live.current.userId) });
         },
         onEnergy: (energy) => seedEnergy(queryClient, live.current.userId, energy),
         onEnergyStale: () => {

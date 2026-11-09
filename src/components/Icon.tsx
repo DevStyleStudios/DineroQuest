@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review' | 'info';
+export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review' | 'info' | 'learn' | 'profile';
 
 type IconProps = { name: IconName; size?: number; color: string; strokeWidth?: number };
 
@@ -47,6 +47,20 @@ export function Icon({ name, size = 24, color, strokeWidth = 3 }: IconProps): Re
         <>
           <Path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z" {...common} />
           <Path d="M12 11v6M12 7.5v.01" {...common} />
+        </>
+      ) : null}
+      {name === 'learn' ? (
+        // WP4 tab bar (`DQ-DEC-023`): an open book, original geometry.
+        <>
+          <Path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" {...common} />
+          <Path d="M12 6.5v13" {...common} />
+        </>
+      ) : null}
+      {name === 'profile' ? (
+        // WP4 tab bar: a head and shoulders, original geometry.
+        <>
+          <Path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" {...common} />
+          <Path d="M4.5 20c.8-3.5 3.8-5.5 7.5-5.5s6.7 2 7.5 5.5" {...common} />
         </>
       ) : null}
     </Svg>

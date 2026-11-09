@@ -27,4 +27,6 @@ export const queryKeys = {
   learningPathForAccount: (userId: string) => ['learning-path', userId] as const,
   /** The account's energy (`DQ-DEC-015`); read by the path and the lesson, seeded by writes. */
   energy: (userId: string) => ['energy', userId] as const,
+  /** The account's XP total (`DQ-CAP-024`); read by Profile, invalidated after a completion. */
+  xpTotal: (userId: string | null) => ['xp-total', userId] as const,
 };

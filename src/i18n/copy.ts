@@ -127,6 +127,18 @@ export type CopyKey =
   // PENDING OWNER COPY APPROVAL (DQ-DEC-023 XP; see PENDING_COPY_KEYS)
   | 'scr014.xpEarned'
   | 'scr014.xpEarnedA11y'
+  // PENDING OWNER COPY APPROVAL (BETA_WP4_CHECKPOINT.md; see PENDING_COPY_KEYS)
+  | 'tabs.learn'
+  | 'tabs.profile'
+  | 'profile.title'
+  | 'profile.settings'
+  | 'profile.xpTotal'
+  | 'profile.xpTotalA11y'
+  | 'profile.xpNote'
+  | 'settings.title'
+  | 'settings.language'
+  | 'settings.signOut'
+  | 'settings.signingOut'
   // Approved for DQ-SCR-015 and still used by DQ-SCR-016; DQ-SCR-015 itself is retired.
   | 'scr015.backToPath'
   | 'scr011.reasked'
@@ -301,6 +313,18 @@ const es: Record<CopyKey, string> = {
   // PENDING OWNER COPY APPROVAL — not reviewed (PENDING_COPY_KEYS).
   'scr014.xpEarned': '+[xp] XP',
   'scr014.xpEarnedA11y': 'Ganaste [xp] XP',
+  // PENDING OWNER COPY APPROVAL — WP4 working copy (BETA_WP4_CHECKPOINT.md).
+  'tabs.learn': 'Aprender',
+  'tabs.profile': 'Perfil',
+  'profile.title': 'Perfil',
+  'profile.settings': 'Configuración',
+  'profile.xpTotal': '[xp] XP',
+  'profile.xpTotalA11y': 'Tienes [xp] XP',
+  'profile.xpNote': 'Los XP muestran tu progreso. No tienen valor en dinero.',
+  'settings.title': 'Configuración',
+  'settings.language': 'Idioma',
+  'settings.signOut': 'Cerrar sesión',
+  'settings.signingOut': 'Cerrando sesión…',
   'scr015.backToPath': 'Volver a mi camino',
   'scr011.reasked': 'Repasemos esta pregunta',
   'energy.a11y': 'Energía: [n] de [max]',
@@ -464,6 +488,18 @@ const en: Record<CopyKey, string> = {
   // PENDING OWNER COPY APPROVAL — not reviewed (PENDING_COPY_KEYS).
   'scr014.xpEarned': '+[xp] XP',
   'scr014.xpEarnedA11y': 'You earned [xp] XP',
+  // PENDING OWNER COPY APPROVAL — WP4 working copy (BETA_WP4_CHECKPOINT.md).
+  'tabs.learn': 'Learn',
+  'tabs.profile': 'Profile',
+  'profile.title': 'Profile',
+  'profile.settings': 'Settings',
+  'profile.xpTotal': '[xp] XP',
+  'profile.xpTotalA11y': 'You have [xp] XP',
+  'profile.xpNote': 'XP shows your progress. It has no money value.',
+  'settings.title': 'Settings',
+  'settings.language': 'Language',
+  'settings.signOut': 'Sign out',
+  'settings.signingOut': 'Signing out…',
   'scr015.backToPath': 'Back to my path',
   'scr011.reasked': 'Let’s review this one',
   'energy.a11y': 'Energy: [n] of [max]',
@@ -530,7 +566,21 @@ export const copyBundles: Record<Language, Record<CopyKey, string>> = { es, en }
  * build for external testers may not ship while this list is non-empty
  * (`tests/unit/pending-copy.test.ts`; `docs/supporting/BETA_FAST_TRACK_PLAN.md`).
  */
-export const PENDING_COPY_KEYS: readonly CopyKey[] = ['scr014.xpEarned', 'scr014.xpEarnedA11y'];
+export const PENDING_COPY_KEYS: readonly CopyKey[] = [
+  'scr014.xpEarned',
+  'scr014.xpEarnedA11y',
+  'tabs.learn',
+  'tabs.profile',
+  'profile.title',
+  'profile.settings',
+  'profile.xpTotal',
+  'profile.xpTotalA11y',
+  'profile.xpNote',
+  'settings.title',
+  'settings.language',
+  'settings.signOut',
+  'settings.signingOut',
+];
 
 /**
  * Resolve one interface string.
