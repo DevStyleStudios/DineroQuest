@@ -34,6 +34,8 @@
 
 import { Redirect, Tabs } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { LoadingSurface } from '@/components/LoadingSurface';
@@ -63,17 +65,39 @@ export default function ProtectedLayout(): ReactNode {
   }
 }
 
+/** The label's size before the learner's text scaling. */
+const TAB_LABEL_SIZE = 12;
+
+/**
+ * The bar's height for the current text size (`DQ-AI-027`). The navigator's default height
+ * is fixed, so at the largest text sizes the scaled label ran into the Android gesture bar
+ * (emulator matrix, `dark-largest-es`). Padding + icon + one scaled label line + the bottom
+ * inset; never shorter than the default.
+ */
+export function tabBarHeight(fontScale: number, bottomInset: number): number {
+  const label = Math.ceil(TAB_LABEL_SIZE * Math.max(1, fontScale) * 1.3);
+  return Math.max(49, 6 + 24 + 2 + label + 6) + bottomInset;
+}
+
 function ProtectedTabs(): ReactNode {
   const { t } = useCopy();
   const { colors } = useAppTheme();
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.actionPrimary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surfaceRaised, borderTopColor: colors.borderDivider },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+        tabBarStyle: {
+          backgroundColor: colors.surfaceRaised,
+          borderTopColor: colors.borderDivider,
+          height: tabBarHeight(fontScale, insets.bottom),
+          paddingTop: 6,
+          paddingBottom: insets.bottom + 6,
+        },
+        tabBarLabelStyle: { fontSize: TAB_LABEL_SIZE, fontWeight: '700' },
         tabBarAllowFontScaling: true,
       }}
     >
