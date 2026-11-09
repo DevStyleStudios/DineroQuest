@@ -29,6 +29,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-023` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Transcribe the owner's Part 10 iPhone QA (tranches 1–3, gate C ratings); fix the 10.13 Reduce Motion failure narrowly (the energy explainer to behave as the "Why?" sheet already does), with automated coverage, the affected tests, typecheck and lint, the emulator reduced-motion condition only, and a minimal iPhone recheck for 10.13. Explicitly not authorized: fixing any other Part 10 finding; answer or question remixing in Review; account management; the full Part 10 matrix unless shared sheet behaviour changed; `main`; device results. | Completed within scope. Part 10 transcribed as reported; 10.13 fixed in `useReducedMotion` (re-read on becoming active), owner recheck 10.13R pass; Review analysed, no change; `POLISH_PASS_03_PROPOSAL.md` (PROPOSED, no implementation). Not pushed. | `cda0331` and the documents commit, with `Assisted-by: Claude Code`. `npm run check`: `tsc`, `eslint`, `jest` **502/502** in 30 suites. E2E reduced-motion condition at `cda0331`: flows 7/7, tour 19/19 — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-023.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-024` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Polish Pass 03 under `DQ-DEC-021` after the copy checkpoint: the email descenders; the progress bar to 16 dp; "¿Por qué?" to the right; the visible correct-answer line removed with visual and screen-reader clarity kept; a shorter zero-energy state; motion for the correct answer, energy refill, entering Review, and completion; Review set apart without changing content, scoring, wording, or answer order; a provisional shape celebration. Explicitly not authorized: path/home redesign; account management and sign-out; mascot; answer shuffling; question rewording; server or database changes. | Completed within scope, with deviations recorded below. Not pushed. | `19997e2`, `1a7faa9`, and this record, with `Assisted-by: Claude Code`. `jest` **542/542** in 32 suites; `bundle:check` pass; `supabase test db` **212/212**; E2E matrix at `1a7faa9`: every flow in all six conditions, tours 19/19 (reduced motion on a rerun) — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-024.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-025` | 2026-11-09 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` (push); `slice-01/beta-critical` (new work, separate worktree) | After the owner's fast-track directive (`DQ-DEC-022`): recheck and push the four Polish Pass 03 commits; record the decisions and the beta-critical authorization; retire `energy.nextA11y`; verify developer-account status where possible; plan the beta in dependency order; start beta-critical work that does not depend on the iPhone QA. Explicitly not authorized: force push; `main`; spending; publishing policies; inviting testers; public deployment; enabling analytics or diagnostics collection; recording device or gate C results. | Completed within scope. Pushed `a9ebf82..b6a09a6` (fast-forward, after a recheck and dry run); `main` untouched. New work on `slice-01/beta-critical` in a separate worktree so the owner's QA checkout stays at `b6a09a6`; not pushed. Developer accounts: Expo login found; Apple and Google membership not confirmable from here. | `bb9db40`, `e75ce4d`, and the checkpoint/record commit, with `Assisted-by: Claude Code`. `npm run check`: `tsc`, `eslint`, `jest` **542/542** in 32 suites (one earlier run in the new worktree had 2 transient failures that did not reproduce in four reruns; details below). No E2E, database, or device run: no application behaviour changed. |
+| `DQ-AI-026` | 2026-11-09 | Claude Code (Opus 5.5) | `slice-01/beta-critical` (separate worktree) | The owner's follow-up directive (`DQ-DEC-023`): push the beta branch; navigation and terms decisions; six-lesson drafts; XP; streaks deferred in scope and ledger; analytics/diagnostics documentation; an isolated development database; continue beta implementation without disturbing the QA checkout or database. Explicitly not authorized: force push; `main`; enabling any collection; spending; publishing; inviting testers; recording device, review, or gate C results. | Completed within scope. Pushed `slice-01/beta-critical` (new remote branch, `55d8155`). Isolated stack verified; XP implemented; WP4 first pass built; all six lessons drafted; streaks deferred in `02`/`05` under `DQ-DEC-023`. Commits after `55d8155` not pushed. | Commits `5917c90`–`25b32e1` and this record, with `Assisted-by: Claude Code`. **Newly run:** pgTAP 243/243 on the isolated stack (and after a from-zero reset); `npm run check` 571/571 in 35 suites; `bundle:check` pass. **Not run:** E2E matrix, device. **Historical, not re-run:** the `DQ-AI-024` emulator matrix at `1a7faa9`. |
 
 ## Session notes
 
@@ -1449,3 +1450,53 @@ flake to watch, not a defect. No E2E matrix (no application behaviour changed), 
 
 **Not done, and not claimed.** Part 11 and gate C (the owner's). No `05` status changed. Nothing pushed after
 `b6a09a6`.
+
+### `DQ-AI-026` — Beta branch pushed; isolated database; XP; WP4 first pass; six lesson drafts
+
+**Authority.** The owner's follow-up directive of 2026-11-09, recorded as `DQ-DEC-023`.
+
+**Push.** Before pushing: branch `slice-01/beta-critical`, 4 commits over `b6a09a6`, 12 files (all docs, the copy
+file, one test), a clean tree, no secret patterns in the diff, no remote branch of that name.
+`git push -u origin slice-01/beta-critical` created it at `55d8155`; `main` (`d06058f`) and
+`slice-01/step-1-environment` (`b6a09a6`) unchanged on the remote.
+
+**Isolated development database.** `scripts/dev/isolated-db.mjs` copies `supabase/` to
+`B:\Projects\DineroQuest-betadb` with `project_id = "dineroquest-beta"` and every port +1000, refusing a shared id
+or port. Started with the pinned `supabase@2.119.0`. Verified: separate containers (`*_dineroquest-beta`) and
+volumes (`supabase_db_dineroquest-beta`, `supabase_storage_dineroquest-beta`); ports 55320–55324; the QA stack's 9
+containers still up (not restarted) on 54320–54324, its database at migration `202610010002` with 8 accounts,
+before and after every beta-stack operation. **Found:** the project calls the Supabase CLI through `npx`
+unpinned; the only cached CLI is now 3.1.0 and the QA stack was created by an older 2.x CLI (Postgres
+17.6.1.171). The beta stack runs Postgres 17.11 — a parity difference to keep in mind; the hosted environment
+will differ again. Recommend pinning the CLI in `package.json` after Part 11 (not done: it would touch the QA
+checkout's tooling).
+
+**Implemented and committed.**
+
+| Commit | Change |
+| --- | --- |
+| `5917c90` | The isolated-database script |
+| `98fba9f` | XP: migration `202611090001_xp`, `06_xp` pgTAP (29), two RLS negatives, client parsing (optional fields; null when not reported), reconciliation passes the stored award, "+10 XP" on completion; the "no XP in Slice 01" assertions amended to the new rule, not deleted |
+| `77c575a` | `DQ-DEC-023`; `DQ-CAP-028` deferred in `02` section 5/14.4 and `05` (row, record, distribution, rollup, registers) as a scope decision; `BETA_XP_SPEC.md`; migration ledger row; `CLAUDE.md` |
+| `76f5f81` | Taxes, Investing, Remittances drafts (all six now drafted, 27 questions, unreviewed); `BETA_ANALYTICS_DIAGNOSTICS.md`; WP4 checkpoint decisions and the two affected registration strings |
+| `25b32e1` | WP4 first pass: Learn and Profile tabs, Profile (name, XP total, no-money-value line), Settings (language saved to the profile first; sign-out with no confirmation); feature hooks for the service calls; XP total invalidated after a completion |
+
+**Copy.** Every new learner-facing string is working copy listed in `PENDING_COPY_KEYS` (15 keys), asserted by
+`tests/unit/pending-copy.test.ts`. None is owner-approved. "+[xp] XP" and "[xp] XP" are added to the
+identical-by-design list (a number and the unit name). The registration strings affected by the terms decision
+are listed for review in the checkpoint but **not yet changed** in the build.
+
+**Surfaced, not decided.**
+1. **Path XP total** (`BETA_XP_SPEC.md` section 7): `04` lists it on the path; recommended Profile only for beta.
+2. **"Terms of use" capitalisation in sentences** (checkpoint C3).
+3. **Diagnostics simplification:** the approved `error_shown` event plus platform crash reports may make a custom
+   error record unnecessary (`BETA_ANALYTICS_DIAGNOSTICS.md` B3).
+4. **E2E impact:** the tab bar is now visible on the Learn screen; the Maestro flows were not run against it.
+
+**Verification.** Newly run: pgTAP 243/243 in 7 files on the isolated stack, also after a from-zero `db reset`
+there; `npm run check` (`tsc`, `eslint`, `jest` 571/571 in 35 suites); `bundle:check`. One test design error was
+found and fixed during the session (an un-awaited `unmount()` that broke later screen tests). Not run: the E2E
+matrix, any device. Historical only: the `DQ-AI-024` matrix at `1a7faa9`.
+
+**Not done, and not claimed.** Part 11, gate C, content and legal reviews (the owner's and reviewers'). No `05`
+status changed except `DQ-CAP-028` under `DQ-DEC-023`. Nothing pushed after `55d8155`.

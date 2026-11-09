@@ -54,6 +54,11 @@ support; `DQ-SCR-017` Profile, `018` Edit profile, `019` Settings, `020` Resourc
 | `a11y.opensOutside` | Se abre fuera de la app | Opens outside the app | Screen-reader hint on each resource row |
 | `state.057.consentMissing` (revised, C2) | Debes aceptar la Política de privacidad y los Términos de uso para continuar. | You need to accept the Privacy Policy and Terms of use to continue. | Was "…y los Términos…" / "…and Terms…" |
 | `scr005.consent` (revised, C2) | Al crear una cuenta, aceptas la Política de privacidad y los Términos de uso. | By creating an account, you agree to the Privacy Policy and Terms of use. | Was "…y los Términos." / "…and Terms."; see question C3 |
+| `profile.xpTotal` | [xp] XP | [xp] XP | Added with the XP decision (`DQ-DEC-023`); number and unit |
+| `profile.xpTotalA11y` | Tienes [xp] XP | You have [xp] XP | Spoken form |
+| `profile.xpNote` | Los XP muestran tu progreso. No tienen valor en dinero. | XP shows your progress. It has no money value. | `DQ-CAP-024` criterion 4 |
+| `scr014.xpEarned` | +[xp] XP | +[xp] XP | Completion screen (`BETA_XP_SPEC.md`) |
+| `scr014.xpEarnedA11y` | Ganaste [xp] XP | You earned [xp] XP | Spoken form |
 | `scr002.helper` (revised) | Puedes cambiarlo después en Configuración. | You can change it later in Settings. | Currently "…al crear tu cuenta" / "…when you create your account", which stops being true |
 
 ## Questions for the owner

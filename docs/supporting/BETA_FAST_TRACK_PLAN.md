@@ -5,6 +5,33 @@
 approves no beta, and changes no capability status.
 **Prepared by:** Claude Code (`DQ-AI-025`), from the repository at `b6a09a6` and the canonical documents.
 
+## 0. Status — 2026-11-09, end of `DQ-AI-026`
+
+| WP | State | Evidence (newly run this session unless marked) |
+| --- | --- | --- |
+| WP0 governance | Done: `DQ-DEC-022`, `DQ-DEC-023` | — |
+| WP1 Pass 03 closure | **Waiting on the owner** (Part 11, gate C) | Historical: emulator matrix at `1a7faa9` (`DQ-AI-024`) |
+| WP3a/b lesson drafts | Done: all six, 27 questions, unreviewed | — |
+| WP3c/d reviews | **Waiting on the owner and a reviewer** | — |
+| WP4 account surfaces | First pass built: tabs, Profile, Settings (language, sign-out). Remaining: Edit profile, privacy/terms/support rows, approved copy, E2E for the tab bar | `npm run check` 571/571; `bundle:check` |
+| WP5 path + content migrations | Not started; content waits on reviews, path can start next | — |
+| WP6 XP | Server and completion display built; Profile total built; copy pending | pgTAP 243/243 on the isolated stack (also from zero); `npm run check` |
+| WP10 analytics/diagnostics | Proposal written (`BETA_ANALYTICS_DIAGNOSTICS.md`); nothing built or enabled | — |
+| WP13 beta test plan | Draft 0.2 | — |
+| Dev environment | Isolated stack `dineroquest-beta` (ports 55320–55324) verified separate from the QA stack | Container, volume, port, and data checks |
+
+**Next concrete milestones.**
+
+| Date | Milestone | Owner | Depends on |
+| --- | --- | --- | --- |
+| Fri Nov 13 | Part 11 and gate C recorded; Pass 03 closed or residuals accepted | Hector; Claude records | iPhone session |
+| Fri Nov 13 | WP4 copy table approved (C1, C3) | Hector | — |
+| Mon Nov 16 | Reviewer briefs sent (both reviewers) | Hector | Reviewer information below |
+| Wed Nov 18 | WP4 complete with approved copy; E2E flows updated and the matrix run | Claude | C1/C3 approval |
+| Fri Nov 20 | WP5 path for six units (published lessons only); WP7 deletion started | Claude | — |
+| Fri Nov 20 | Bilingual review of Budgeting, Banking, Credit | Hector | — |
+| Tue Dec 1 | Feature freeze | Claude | WP4–WP9 |
+
 ## 1. Targets
 
 | Milestone | Target | Meaning |
@@ -59,7 +86,7 @@ named owner; ranges carry the uncertainty.
 Critical path: **WP2 reviewers → WP3d → WP12 → WP14 → WP15.** Engineering (WP4–WP11) fits inside it if it starts
 now.
 
-## 4. Curriculum: six lessons or a smaller beta — RECOMMENDATION
+## 4. Curriculum: six lessons or a smaller beta — DECIDED: six is the working target; B is the contingency (`DQ-DEC-023`)
 
 | | A. Six lessons, one per unit (current floor) | B. Three lessons: Budgeting, Banking, Credit | C. Budgeting only, three lessons |
 | --- | --- | --- | --- |
@@ -77,7 +104,7 @@ decides between slipping the beta and a section 12 change to ship the reviewed s
 Each lesson: five multiple-choice questions, both languages written together, an explanation for every answer,
 and the variation notes `02` section 6 requires.
 
-## 5. XP — RECOMMENDATION (simplest approved implementation)
+## 5. XP — APPROVED (`DQ-DEC-023`); built as `BETA_XP_SPEC.md` describes
 
 - **Rule:** a fixed **10 XP** for the first accepted completion of each lesson; **0** for any later completion of
   the same lesson. No XP per answer, no bonus for first-try accuracy, no levels (`DQ-CAP-025` deferred).
@@ -89,7 +116,7 @@ and the variation notes `02` section 6 requires.
 - **Why this one:** it rewards finishing a lesson, which is the validated behaviour, without rewarding speed or
   punishing review, and keeps the energy rules untouched.
 
-## 6. Minimal analytics — RECOMMENDATION (nothing collected until approved and reviewed)
+## 6. Minimal analytics — detail in `BETA_ANALYTICS_DIAGNOSTICS.md` (nothing collected until approved and reviewed)
 
 `DQ-DEC-003` already approves nine first-party events, 13-month retention, and no separate consent screen, subject
 to legal review before beta. Recommended implementation, **derive first**:
@@ -105,7 +132,7 @@ to legal review before beta. Recommended implementation, **derive first**:
    the client sends best-effort and never retries or stores events offline.
 4. **Retention and deletion:** a scheduled purge at 13 months; account deletion removes the account's events.
 
-## 7. Crash and error diagnostics — RECOMMENDATION (nothing collected until approved and reviewed)
+## 7. Crash and error diagnostics — revised in `BETA_ANALYTICS_DIAGNOSTICS.md` Part B (nothing collected)
 
 | Option | What it gives | Privacy and cost |
 | --- | --- | --- |
@@ -129,7 +156,7 @@ Recommend A for beta and revisit B before public launch if A proves too thin.
 | Jan 4–8 | Cycle 2, beta smoke, ledger promotion, **go/no-go Jan 8** | Release candidate; records | — | Every `02` section 9 condition evidenced |
 | Jan 11–15 | Invite testers if go | Support and triage | — | Beta running |
 
-## 9. Actions only the owner can take
+## 9. Actions only the owner can take (superseded by section 10)
 
 1. Confirm the **Apple Developer Program** membership is active (developer.apple.com › Account › Membership) and
    which team it belongs to; confirm the **Google Play Console** account is verified and can create an app.
@@ -141,3 +168,34 @@ Recommend A for beta and revisit B before public launch if A proves too thin.
 4. A **support mailbox** and where the **policy pages** will be hosted (OA-005); publishing needs your approval.
 5. Approve each outward step of WP11: un-pausing or creating a hosted Supabase project (`dineroquest-dev` exists
    and is paused), `eas init` on the Expo account, the first internal builds.
+
+## 10. Owner actions, prioritized (2026-11-09, `DQ-AI-026`)
+
+1. **iPhone Part 11 and gate C** (about 60 minutes). The QA stack is already running; do not stop or reset it.
+   In `B:\Projects\DineroQuest` (still at `b6a09a6`): `npx expo start --clear`, scan the QR code in Expo Go on the
+   same Wi-Fi, then follow `DEVICE_QA_CHECKLIST.md` 11.1–11.16 and the gate C tables. Record the commit as
+   `b6a09a6`. If Expo Go reports an incompatible SDK, stop and report it (do not update Expo Go first).
+2. **Approve the WP4 copy** (`BETA_WP4_CHECKPOINT.md` section C, questions C1 and C3).
+3. **Check the developer accounts.** Apple: sign in at developer.apple.com › Account; the Membership details page
+   shows the program, team name, and expiry; App Store Connect › Users and Access shows your role. Google: sign in
+   at play.google.com/console; the home page shows whether identity verification is complete and whether you can
+   create an app; Settings › Developer account shows the account type. Send a screenshot or the status text.
+4. **Android device testing.** A physical Android phone (any phone from the last 3–4 years on Android 13 or later;
+   a mid-range Pixel or Samsung is ideal) for: the device checklist in Spanish and English, TalkBack through the
+   whole lesson loop, the largest font and display size, dark mode, and the two-account checks with the iPhone as
+   the second device. The emulator does not count as device evidence (`11` section 2.1). Buying one is spending:
+   your call.
+5. **Prepare to engage the two reviewers** (engagement and fees need your approval):
+   - *Financial-content reviewer:* needs U.S. consumer-finance knowledge (for example a CFP, an accredited
+     financial counselor, or a nonprofit financial educator), ideally fluent in Spanish. Send: the six drafts
+     (`BETA_LESSON_DRAFTS.md`), the education-not-advice boundary (`01` section 5), the audience (`01` section 3),
+     the "for the reviewer" notes in each lesson, the review record to fill in, and the deadline (first three
+     lessons by Nov 27, all six by Dec 18).
+   - *Legal/privacy reviewer:* needs U.S. consumer privacy and app-store disclosure experience. Send: what is
+     collected (`07` section 13), `DQ-DEC-003` and `BETA_ANALYTICS_DIAGNOSTICS.md`, the privacy-policy and terms
+     drafts (to be written, WP12), the beta plan's consent section, the no-separate-consent question, and where
+     the policies will be hosted.
+   - *You decide:* budget, whether one person can cover both Spanish and accuracy, and the policy-hosting place.
+6. **Support mailbox and policy hosting** (OA-005): an address such as support@dineroquest.com and where the
+   privacy, terms, and deletion pages will live. Publishing waits for your approval.
+
