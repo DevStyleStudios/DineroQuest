@@ -27,8 +27,8 @@ select hasnt_table('public', 'badges',           'badges not created: DQ-CAP-029
 select hasnt_table('public', 'user_badges',      'user_badges not created: DQ-CAP-029 deferred');
 
 -- --- Columns that must NOT exist (DQ-DEC-006 boundary) ----------------------
-select hasnt_column('public', 'profiles', 'xp',
-  'profiles.xp not created: no XP schema in Slice 01');
+select has_column('public', 'profiles', 'xp',
+  'profiles.xp exists: XP is beta-critical (DQ-DEC-022, DQ-DEC-023)');
 select hasnt_column('public', 'profiles', 'mistake_allowance_remaining',
   'profiles.mistake_allowance_remaining not created: energy lives in learner_energy (DQ-DEC-015)');
 select hasnt_column('public', 'profiles', 'current_streak',
@@ -43,8 +43,8 @@ select hasnt_column('public', 'profiles', 'current_level',
   'profiles.current_level not created: DQ-CAP-025 deferred');
 select hasnt_column('public', 'profiles', 'leaderboard_enabled',
   'profiles.leaderboard_enabled not created: DQ-CAP-031 deferred');
-select hasnt_column('public', 'lesson_attempts', 'xp_awarded',
-  'lesson_attempts.xp_awarded not created: no XP schema in Slice 01');
+select has_column('public', 'lesson_attempts', 'xp_awarded',
+  'lesson_attempts.xp_awarded exists: the stored award (DQ-CAP-024)');
 
 -- --- Functions that must NOT exist ------------------------------------------
 select hasnt_function('public', 'restore_mistake_allowance',

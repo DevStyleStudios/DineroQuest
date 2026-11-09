@@ -37,6 +37,7 @@ import { announce } from '@/lib/a11y';
 import { playSignature } from '@/lib/feedbackSignatures';
 import { CompletionCelebration } from '@/components/CompletionCelebration';
 import { FeedbackMark } from '@/components/FeedbackMark';
+import { fillCopy } from '@/i18n/copy';
 import { completionNotRecordedCopyKey } from '@/i18n/copyForms';
 import { lessonCopyKeyForErrorCode, statusToneForErrorCode } from '@/i18n/errorCopy';
 import { useCopy } from '@/i18n/LanguageProvider';
@@ -53,6 +54,7 @@ export default function LessonCompleteScreen(): ReactNode {
   const { lessonId, state, actions } = useLessonSession();
 
   const confirmed = state.completion === 'confirmed' && state.completionResult?.thresholdMet === true;
+  const xpAwarded = state.completionResult?.xpAwarded ?? null;
 
   // Focus lands on the result, not on whatever the pending surface left under it.
   const titleRef = useRef<View | null>(null);
@@ -112,6 +114,21 @@ export default function LessonCompleteScreen(): ReactNode {
             {t('scr014.title')}
           </AppText>
         </View>
+        {/* XP (DQ-CAP-024, DQ-DEC-023): only the server's recorded award, only when it is
+            more than 0 (a repeat completion earns 0 and says nothing). A null award was not
+            reported, so nothing is claimed (criterion 5). Copy pending the owner. */}
+        {xpAwarded !== null && xpAwarded > 0 ? (
+          <View
+            accessible
+            accessibilityLabel={fillCopy(t('scr014.xpEarnedA11y'), { xp: xpAwarded })}
+            style={{ alignItems: 'center', marginBottom: space.md }}
+            testID="complete-xp"
+          >
+            <AppText variant="bodyStrong" style={{ textAlign: 'center' }}>
+              {fillCopy(t('scr014.xpEarned'), { xp: xpAwarded })}
+            </AppText>
+          </View>
+        ) : null}
         {state.completionReconciled || state.completionResult?.repeat === true ? (
           <StatusMessage message={t('state.074.resultConfirmed')} tone="info" testID="complete-reconciled" />
         ) : null}

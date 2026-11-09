@@ -27,7 +27,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(27);
 
 -- Resolve the fixed learner identifiers while still the owning role. After the
 -- role switch these are plain literals, so no dq_test lookup happens again.
@@ -163,12 +163,27 @@ select throws_ok(
   'NEG 11: Learner A cannot insert attempt_answers directly'
 );
 
--- 07 section 6.3 test 12 (xp_awarded half is N/A: the column does not exist)
+-- 07 section 6.3 test 12 (the xp_awarded half since DQ-DEC-023)
 select throws_ok(
   'update public.lesson_attempts set threshold_met = true',
   '42501',
   null,
   'NEG 12: Learner A cannot update lesson_attempts.threshold_met directly'
+);
+
+select throws_ok(
+  'update public.lesson_attempts set xp_awarded = 100',
+  '42501',
+  null,
+  'NEG 12b: Learner A cannot update lesson_attempts.xp_awarded directly'
+);
+
+-- 07 section 6.3 test 7 (since DQ-DEC-023)
+select throws_ok(
+  'update public.profiles set xp = 100',
+  '42501',
+  null,
+  'NEG 7: Learner A cannot update their own profiles.xp'
 );
 
 -- 07 section 6.3 test 14

@@ -62,12 +62,14 @@ type Attempt = {
   rows: Row[];
   thresholdMet: boolean | null;
   completionKey: string | null;
+  xpAwarded: number;
 };
 
 /** In-memory implementation of the migration-202610010002 contract. */
 class FakeServer {
   attempts: Attempt[] = [];
   lessonCompleted = false;
+  xpTotal = 0;
   seq = 0;
   rowSeq = 0;
   energy = 25;
@@ -114,7 +116,7 @@ class FakeServer {
     if (attempt === undefined) {
       if (this.energy === 0) return refuse();
       this.seq += 1;
-      attempt = { id: `attempt-${this.seq}`, open: true, rows: [], thresholdMet: null, completionKey: null };
+      attempt = { id: `attempt-${this.seq}`, open: true, rows: [], thresholdMet: null, completionKey: null, xpAwarded: 0 };
       this.attempts.push(attempt);
     }
     return ok({
@@ -193,6 +195,8 @@ class FakeServer {
           correctAnswers: this.correct(attempt),
           totalQuestions: 3,
           repeat: true,
+          xpAwarded: attempt.xpAwarded,
+          xpTotal: this.xpTotal,
         });
       }
       if (this.next(attempt) !== null) {
@@ -209,12 +213,22 @@ class FakeServer {
       attempt.thresholdMet = true;
       attempt.open = false;
       attempt.completionKey = input.idempotencyKey;
+      // DQ-DEC-023, as the server decides it: 10 for the lesson's first completion, 0 after.
+      attempt.xpAwarded = this.lessonCompleted ? 0 : 10;
+      this.xpTotal += attempt.xpAwarded;
       this.lessonCompleted = true;
       if (this.nextComplete === 'lost-after-record') {
         this.nextComplete = null;
         return unknown();
       }
-      return ok({ thresholdMet: true, correctAnswers: this.correct(attempt), totalQuestions: 3, repeat: false });
+      return ok({
+        thresholdMet: true,
+        correctAnswers: this.correct(attempt),
+        totalQuestions: 3,
+        repeat: false,
+        xpAwarded: attempt.xpAwarded,
+        xpTotal: this.xpTotal,
+      });
     },
   );
 
@@ -235,6 +249,8 @@ class FakeServer {
       next: attempt.open ? this.next(attempt) : null,
       lessonCompleted: this.lessonCompleted,
       energy: this.energySnapshot(),
+      xpAwarded: attempt.xpAwarded,
+      xpTotal: this.xpTotal,
     });
   });
 
@@ -600,6 +616,24 @@ describe('unknown outcomes are reconciled, never blindly repeated (08 section 8)
     expect(ctx.server.completeLessonAttempt).toHaveBeenCalledTimes(1);
     expect(ctx.store.getState()).toMatchObject({ completion: 'confirmed', completionReconciled: true });
     expect(ctx.pending()).toBeNull();
+  });
+
+  it('XP after a lost completion reply is the stored award, read back, not a second award (DQ-CAP-024)', async () => {
+    const ctx = setup();
+    await answerAllCorrectly(ctx);
+    ctx.server.nextComplete = 'lost-after-record';
+
+    expect(await ctx.controller.continueAfterFeedback()).toBe('complete');
+    expect(ctx.server.completeLessonAttempt).toHaveBeenCalledTimes(1);
+    expect(ctx.store.getState().completionResult).toMatchObject({ xpAwarded: 10, xpTotal: 10 });
+    expect(ctx.server.xpTotal).toBe(10);
+  });
+
+  it('XP shown is the server figure: 10 for the first completion (DQ-DEC-023)', async () => {
+    const ctx = setup();
+    await answerAllCorrectly(ctx);
+    expect(await ctx.controller.continueAfterFeedback()).toBe('complete');
+    expect(ctx.store.getState().completionResult).toMatchObject({ repeat: false, xpAwarded: 10, xpTotal: 10 });
   });
 
   it('an unresolvable completion goes to reconciliation with its reference kept, then resolves by a read', async () => {

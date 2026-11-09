@@ -425,6 +425,9 @@ export function createLessonController(lessonId: string, store: LessonStore, dep
           correctAnswers: status.data.correctAnswers,
           totalQuestions: status.data.totalQuestions,
           repeat: true,
+          // The stored award, read back (DQ-CAP-024 criterion 5); never recomputed here.
+          xpAwarded: status.data.xpAwarded,
+          xpTotal: status.data.xpTotal,
         },
         true,
       );

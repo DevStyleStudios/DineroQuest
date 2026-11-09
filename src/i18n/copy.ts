@@ -124,6 +124,9 @@ export type CopyKey =
   | 'scr013.stay'
   | 'scr014.title'
   | 'scr014.next'
+  // PENDING OWNER COPY APPROVAL (DQ-DEC-023 XP; see PENDING_COPY_KEYS)
+  | 'scr014.xpEarned'
+  | 'scr014.xpEarnedA11y'
   // Approved for DQ-SCR-015 and still used by DQ-SCR-016; DQ-SCR-015 itself is retired.
   | 'scr015.backToPath'
   | 'scr011.reasked'
@@ -295,6 +298,9 @@ const es: Record<CopyKey, string> = {
   'scr013.stay': 'Seguir en la lección',
   'scr014.title': '¡Lección completada!',
   'scr014.next': 'Ver mi siguiente lección',
+  // PENDING OWNER COPY APPROVAL — not reviewed (PENDING_COPY_KEYS).
+  'scr014.xpEarned': '+[xp] XP',
+  'scr014.xpEarnedA11y': 'Ganaste [xp] XP',
   'scr015.backToPath': 'Volver a mi camino',
   'scr011.reasked': 'Repasemos esta pregunta',
   'energy.a11y': 'Energía: [n] de [max]',
@@ -455,6 +461,9 @@ const en: Record<CopyKey, string> = {
   'scr013.stay': 'Stay in the lesson',
   'scr014.title': 'Lesson complete!',
   'scr014.next': 'See my next lesson',
+  // PENDING OWNER COPY APPROVAL — not reviewed (PENDING_COPY_KEYS).
+  'scr014.xpEarned': '+[xp] XP',
+  'scr014.xpEarnedA11y': 'You earned [xp] XP',
   'scr015.backToPath': 'Back to my path',
   'scr011.reasked': 'Let’s review this one',
   'energy.a11y': 'Energy: [n] of [max]',
@@ -514,6 +523,14 @@ const en: Record<CopyKey, string> = {
 };
 
 export const copyBundles: Record<Language, Record<CopyKey, string>> = { es, en };
+
+/**
+ * Strings in the build that the owner has NOT approved yet. They are working text, not
+ * placeholders the learner should never see, but they are not reviewed copy either: a
+ * build for external testers may not ship while this list is non-empty
+ * (`tests/unit/pending-copy.test.ts`; `docs/supporting/BETA_FAST_TRACK_PLAN.md`).
+ */
+export const PENDING_COPY_KEYS: readonly CopyKey[] = ['scr014.xpEarned', 'scr014.xpEarnedA11y'];
 
 /**
  * Resolve one interface string.

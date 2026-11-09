@@ -120,6 +120,10 @@ describe('interface copy completeness (06_ARCHITECTURE.md section 11 rules 4 and
       'scr002.option.en',
       // The product name is not translated.
       'shared.back',
+      // "+[xp] XP": a number and the unit's name, the same in both languages by design
+      // (DQ-DEC-023; pending the owner's copy approval, PENDING_COPY_KEYS). The spoken
+      // form, `scr014.xpEarnedA11y`, differs.
+      'scr014.xpEarned',
     ]);
 
     const identical = (Object.keys(copyBundles.es) as CopyKey[]).filter(

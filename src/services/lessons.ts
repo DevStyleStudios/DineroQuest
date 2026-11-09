@@ -489,6 +489,10 @@ const completionReply = z.object({
   correct_answers: z.number().int(),
   total_questions: z.number().int(),
   repeat: z.boolean(),
+  // DQ-CAP-024 (DQ-DEC-023). Optional so a server without XP still parses; a missing
+  // figure is null, never 0 — an unconfirmed award is not presented as one (criterion 5).
+  xp_awarded: z.number().int().nonnegative().optional(),
+  xp_total: z.number().int().nonnegative().optional(),
 });
 
 export type CompletionResult = {
@@ -498,6 +502,10 @@ export type CompletionResult = {
   totalQuestions: number;
   /** True when the server returned the result it had already recorded. */
   repeat: boolean;
+  /** XP this completion awarded, as the server recorded it: 10 first time, 0 after; null if not reported. */
+  xpAwarded: number | null;
+  /** The account's authoritative XP total after this completion; null if not reported. */
+  xpTotal: number | null;
 };
 
 export async function completeLessonAttempt(input: {
@@ -530,6 +538,8 @@ export async function completeLessonAttempt(input: {
       correctAnswers: parsed.data.correct_answers,
       totalQuestions: parsed.data.total_questions,
       repeat: parsed.data.repeat,
+      xpAwarded: parsed.data.xp_awarded ?? null,
+      xpTotal: parsed.data.xp_total ?? null,
     });
   } catch (thrown) {
     return fail(mapThrownWrite(thrown, operation));
@@ -553,6 +563,8 @@ const attemptStatusReply = z.object({
   next: nextShape,
   lesson_completed: z.boolean(),
   energy: energyShape,
+  xp_awarded: z.number().int().nonnegative().optional(),
+  xp_total: z.number().int().nonnegative().optional(),
 });
 
 export type RecordedAnswer = { questionId: string; round: number; isCorrect: boolean };
@@ -571,6 +583,10 @@ export type AttemptStatus = {
   next: NextItem | null;
   lessonCompleted: boolean;
   energy: EnergySnapshot;
+  /** This attempt's stored XP award (DQ-CAP-024); null if not reported. */
+  xpAwarded: number | null;
+  /** The account's authoritative XP total; null if not reported. */
+  xpTotal: number | null;
 };
 
 /**
@@ -608,6 +624,8 @@ export async function getAttemptStatus(attemptId: string): Promise<ServiceResult
       next: toNext(s.next),
       lessonCompleted: s.lesson_completed,
       energy: toEnergy(s.energy),
+      xpAwarded: s.xp_awarded ?? null,
+      xpTotal: s.xp_total ?? null,
     });
   } catch (thrown) {
     return fail(mapThrownRead(thrown, operation));

@@ -74,6 +74,8 @@ describe('reconcilePendingReference', () => {
           next: null,
           lessonCompleted: true,
           energy: { balance: 22, max: 25, nextRefillAt: '2026-10-01T12:30:00Z', serverNow: '2026-10-01T12:00:00Z' },
+          xpAwarded: 10,
+          xpTotal: 10,
         }),
       ),
       cleared,

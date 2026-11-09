@@ -92,10 +92,12 @@ function stripNonExecutable(source: string, file: string): string {
 }
 
 describe('Slice 01 scope boundary in source trees', () => {
-  // DQ-DEC-006: no refill, XP, stored timezone, or streak belongs in Slice 01.
+  // DQ-DEC-006: no refill, stored timezone, or streak belongs in the build. XP left this list
+  // under DQ-DEC-022/023 (beta-critical; awarded only by complete_lesson_attempt, tested in
+  // supabase/tests/06_xp.test.sql); a client-side or amount-taking award is still forbidden.
   const forbidden: Array<[string, RegExp]> = [
     ['refill / allowance restore (DQ-CAP-027 deferred)', /restore_mistake_allowance|restoreMistakeAllowance|mistake_allowance_remaining/i],
-    ['XP schema or logic (excluded from Slice 01)', /\bxp_awarded\b|\bawardXp\b|\bprofiles?\.xp\b/i],
+    ['client-side XP award (DQ-CAP-024 criterion 2)', /\bawardXp\b|\baward_xp\b|\bset_xp\b/i],
     ['stored time zone (DQ-CAP-045 deferred)', /\btimezone\b\s*[:=]|\btime_zone\b\s*[:=]/i],
     ['streak persistence (DQ-CAP-028 outside Slice 01)', /current_streak|longest_streak|last_activity_date|activity_days/i],
     ['deferred gamification (DQ-CAP-025/029/031)', /\bbadges?\b|user_badges|leaderboard|current_level/i],

@@ -440,6 +440,29 @@ describe('completion (DQ-SCR-014) and reconciliation (DQ-SCR-016)', () => {
     expect(screen.getByTestId('complete-next')).toBeTruthy();
   });
 
+  const xpResult = (xpAwarded: number | null): LessonState['completionResult'] =>
+    ({ thresholdMet: true, repeat: false, xpAwarded, xpTotal: xpAwarded }) as LessonState['completionResult'];
+
+  it('shows the server-recorded XP award (DQ-CAP-024, DQ-DEC-023)', async () => {
+    mockLessonState = { ...ACTIVE, completion: 'confirmed', completionResult: xpResult(10) };
+    await show(LessonCompleteScreen);
+    expect(screen.getByText('+10 XP')).toBeTruthy();
+    expect(screen.getByTestId('complete-xp').props.accessibilityLabel).toBe('You earned 10 XP');
+  });
+
+  it('a repeat completion earns 0 and says nothing about XP', async () => {
+    mockLessonState = { ...ACTIVE, completion: 'confirmed', completionResult: xpResult(0) };
+    await show(LessonCompleteScreen);
+    expect(screen.queryByTestId('complete-xp')).toBeNull();
+  });
+
+  it('an award the server did not report claims nothing (criterion 5)', async () => {
+    mockLessonState = { ...ACTIVE, completion: 'confirmed', completionResult: xpResult(null) };
+    await show(LessonCompleteScreen);
+    expect(screen.queryByTestId('complete-xp')).toBeNull();
+    expect(screen.queryByText(/XP/)).toBeNull();
+  });
+
   it('while the completion is pending, nothing claims completion and the control is busy (DQ-STATE-005)', async () => {
     mockLessonState = { ...ACTIVE, completion: 'submitting' };
     await show(LessonCompleteScreen);

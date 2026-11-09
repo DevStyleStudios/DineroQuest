@@ -91,6 +91,7 @@ export type Database = {
           total_questions: number
           user_id: string
           wrong_answers: number
+          xp_awarded: number
         }
         Insert: {
           completed_at?: string | null
@@ -105,6 +106,7 @@ export type Database = {
           total_questions: number
           user_id: string
           wrong_answers?: number
+          xp_awarded?: number
         }
         Update: {
           completed_at?: string | null
@@ -119,6 +121,7 @@ export type Database = {
           total_questions?: number
           user_id?: string
           wrong_answers?: number
+          xp_awarded?: number
         }
         Relationships: [
           {
@@ -274,6 +277,7 @@ export type Database = {
           id: string
           language: string
           updated_at: string
+          xp: number
         }
         Insert: {
           created_at?: string
@@ -281,6 +285,7 @@ export type Database = {
           id: string
           language: string
           updated_at?: string
+          xp?: number
         }
         Update: {
           created_at?: string
@@ -288,6 +293,7 @@ export type Database = {
           id?: string
           language?: string
           updated_at?: string
+          xp?: number
         }
         Relationships: []
       }
