@@ -1,0 +1,13 @@
+# Accessibility tour, step 20-profile-edit: Edit profile (DQ-SCR-018)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 20-profile-edit
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: profile-edit
+- extendedWaitUntil:
+    visible:
+      id: profile-edit-name
+    timeout: 30000

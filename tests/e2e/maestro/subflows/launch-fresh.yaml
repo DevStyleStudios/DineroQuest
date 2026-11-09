@@ -2,8 +2,8 @@
 # marker, and session go with it; the server account is untouched), then the
 # project is opened from the running Metro server.
 #
-# Slice 01 has no sign-out control (DQ-DEC-006), so this is also how every flow
-# "signs out".
+# Slice 01 had no sign-out control (DQ-DEC-006), so this is also how most flows
+# "sign out".
 appId: host.exp.exponent
 ---
 - clearState

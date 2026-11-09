@@ -1,0 +1,19 @@
+# Accessibility tour, step 21-settings: Settings (DQ-SCR-019), reached back through Profile
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 21-settings
+---
+- tapOn:
+    id: profile-edit-back
+- extendedWaitUntil:
+    visible:
+      id: profile-settings
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: profile-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-title
+    timeout: 30000

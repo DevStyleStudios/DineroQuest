@@ -171,8 +171,9 @@ const CONDITIONS = {
 };
 
 // Flows 10 and 11 follow flow 9 because flow 9 checks that account B has not completed.
-const FULL_FLOWS = ['01', '02', '04', '03', '05', '06', '07', '08', '09', '10', '11'];
-const CORE_FLOWS = ['02', '04', '05', '06', '07', '10', '11'];
+// Flow 12 (beta account surfaces) runs last: it renames account A and signs it out.
+const FULL_FLOWS = ['01', '02', '04', '03', '05', '06', '07', '08', '09', '10', '11', '12'];
+const CORE_FLOWS = ['02', '04', '05', '06', '07', '10', '11', '12'];
 
 const selectedConditions = (option('conditions') ?? (MATRIX ? Object.keys(CONDITIONS).join(',') : 'baseline-es')).split(',');
 const flowFilter = option('flows')?.split(',') ?? null;
@@ -186,7 +187,7 @@ function flowsFor(condition) {
 // Copy: flows assert against the app's own strings, escaped for Maestro's regex
 // ---------------------------------------------------------------------------
 
-const { resolveCopy, copyBundles } = await import(pathToImport(join(ROOT, 'src', 'i18n', 'copy.ts')));
+const { resolveCopy, copyBundles, fillCopy } = await import(pathToImport(join(ROOT, 'src', 'i18n', 'copy.ts')));
 
 function pathToImport(path) {
   return `file:///${path.replace(/\\/g, '/')}`;
@@ -225,8 +226,15 @@ function copyEnv(lang) {
     T_COMPLETE_TITLE: 'scr014.title',
     T_EXIT_TITLE: 'scr013.title',
     T_OFFLINE_LESSON: 'state.108.offlineLesson',
+    // Beta WP4 (`DQ-DEC-024`): account surfaces, flow 12.
+    T_XP_NOTE: 'profile.xpNote',
+    T_SETTINGS_TITLE: 'settings.title',
   };
   const env = Object.fromEntries(Object.entries(keys).map(([name, key]) => [`MAESTRO_${name}`, regexEscape(resolveCopy(lang, key))]));
+  const other = lang === 'es' ? 'en' : 'es';
+  env.MAESTRO_T_SETTINGS_TITLE_OTHER = regexEscape(resolveCopy(other, 'settings.title'));
+  // One completed lesson: 10 XP (`DQ-DEC-023`), as the spoken phrase on Learn and Profile.
+  env.MAESTRO_T_XP_HAVE_10 = regexEscape(fillCopy(resolveCopy(lang, 'profile.xpTotalA11y'), { xp: 10 }));
   // Polish Pass 01: the correct-answer heading rotates through the approved praise
   // lines (`praiseCopyKey`), so a correct result matches any of them.
   const praise = ['scr012.correct', 'praise.2', 'praise.3', 'praise.4', 'praise.5', 'praise.reviewed'];
@@ -738,6 +746,13 @@ function rowsOwnedBy(email) {
     || '/' || (select count(*) from public.lesson_progress p join auth.users u on u.id = p.user_id where u.email = ${sqlLiteral(email)})`);
 }
 
+function accountFacts(email) {
+  const [name, language, xp, awarded] = sql(`select p.display_name, p.language, p.xp,
+      coalesce((select sum(t.xp_awarded) from public.lesson_attempts t where t.user_id = p.id), 0)
+    from public.profiles p join auth.users u on u.id = p.id where u.email = ${sqlLiteral(email)}`).split('|');
+  return { name, language, xp: Number(xp), awarded: Number(awarded) };
+}
+
 function otherAccountCount() {
   return Number(sql(`select count(*) from auth.users where email not like ${sqlLiteral(SCRATCH_PATTERN)}`));
 }
@@ -894,7 +909,9 @@ try {
           ? { ...baseEnv, NAME: 'E2E B', EMAIL: accounts.b }
           : flow === '09'
             ? { ...baseEnv, EMAIL_A: accounts.a, EMAIL_B: accounts.b }
-            : { ...baseEnv, NAME: 'E2E A', EMAIL: accounts.a };
+            : flow === '12'
+              ? { ...baseEnv, NAME: 'E2E A', EMAIL: accounts.a, OTHER_LANG: condition.lang === 'es' ? 'en' : 'es' }
+              : { ...baseEnv, NAME: 'E2E A', EMAIL: accounts.a };
       const files = readdirSync(join(MAESTRO_DIR, 'flows')).filter((f) => f.startsWith(flow)).sort();
 
       if (flow === '08') {
@@ -973,6 +990,19 @@ try {
           check: 're-ask: B completed in one attempt; each (question, round) recorded once',
           passed: ok,
           detail: `completed=${completed}; attempts=${attempts}; duplicate (attempt, question, round): ${duplicates}`,
+        });
+        if (!ok) exitCode = 1;
+      }
+
+      if (flow === '12') {
+        // The rename reached the profile row; XP is exactly one first-completion award.
+        const account = accountFacts(accounts.a);
+        const ok = account.name === 'E2E A Renamed' && account.language === condition.lang && account.xp === 10 && account.awarded === 10;
+        manifest.checks.push({
+          condition: conditionName,
+          check: 'account: name saved, language restored, XP total 10 = sum of awards',
+          passed: ok,
+          detail: `name="${account.name}"; language=${account.language}; xp=${account.xp}; sum(xp_awarded)=${account.awarded}`,
         });
         if (!ok) exitCode = 1;
       }

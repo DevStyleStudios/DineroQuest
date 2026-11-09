@@ -1,0 +1,122 @@
+# Flow 12 — beta account surfaces (DQ-DEC-022/023/024). Account ${EMAIL} completed the
+# lesson once in flow 4, so the server total is 10 XP.
+# Learn shows the total in the top bar -> Profile tab: name, total, no-money-value line ->
+# Edit profile: rename and save -> Settings: language change applies and is restored ->
+# Privacy and terms: each unpublished document says so (DQ-STATE-145) -> Sign out: the
+# welcome screen, and no way back into the protected tabs (DQ-FLOW-007, 06 section 6.2
+# rules 1 and 4). The runner cross-checks the name and the XP rows in the database.
+# DQ-SCR-009, 017-020, 022; DQ-CAP-008, 024; DQ-STATE-145, 162.
+appId: host.exp.exponent
+name: 12 account
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow: ../subflows/sign-in.yaml
+# Learn: the server's total, compact, read as one phrase.
+- extendedWaitUntil:
+    visible:
+      id: path-xp
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_XP_HAVE_10}
+- takeScreenshot: 12-1-learn-xp
+# Profile tab.
+- tapOn:
+    id: tab-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-title
+    timeout: 20000
+- assertVisible: "E2E A"
+- assertVisible: ".*${MAESTRO_T_XP_HAVE_10}.*"
+- assertVisible: ${MAESTRO_T_XP_NOTE}
+- takeScreenshot: 12-2-profile
+# Edit profile: rename, save, see it confirmed, go back, see the new name.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: profile-edit
+- extendedWaitUntil:
+    visible:
+      id: profile-edit-name
+    timeout: 20000
+- tapOn:
+    id: profile-edit-name
+- eraseText: 30
+- inputText: "E2E A Renamed"
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: profile-edit-save
+- extendedWaitUntil:
+    visible:
+      id: profile-edit-saved
+    timeout: 20000
+- takeScreenshot: 12-3-edit-saved
+- tapOn:
+    id: profile-edit-back
+- extendedWaitUntil:
+    visible: "E2E A Renamed"
+    timeout: 20000
+# Settings: switch language, see it applied, switch back.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: profile-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-title
+    timeout: 20000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: settings-language-${OTHER_LANG}
+- extendedWaitUntil:
+    visible: ${MAESTRO_T_SETTINGS_TITLE_OTHER}
+    timeout: 20000
+- takeScreenshot: 12-4-settings-other-language
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: settings-language-${LANG}
+- extendedWaitUntil:
+    visible: ${MAESTRO_T_SETTINGS_TITLE}
+    timeout: 20000
+# Privacy and terms: nothing is published yet, so each document says so.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: settings-policies
+- extendedWaitUntil:
+    visible:
+      id: resources-title
+    timeout: 20000
+- assertVisible:
+    id: resource-privacy-unavailable
+- assertVisible:
+    id: resource-terms-unavailable
+- takeScreenshot: 12-5-resources
+- tapOn:
+    id: resources-back
+- extendedWaitUntil:
+    visible:
+      id: settings-sign-out
+    timeout: 20000
+# Sign out: no confirmation; the welcome screen; the tabs are gone.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: settings-sign-out
+- extendedWaitUntil:
+    visible:
+      id: welcome-register
+    timeout: 30000
+- assertNotVisible:
+    id: tab-profile
+- takeScreenshot: 12-6-signed-out
+- pressKey: Back
+- assertNotVisible:
+    id: path-energy
+- assertNotVisible:
+    id: profile-title

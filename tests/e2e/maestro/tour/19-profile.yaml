@@ -1,0 +1,11 @@
+# Accessibility tour, step 19-profile: Profile tab (DQ-SCR-017; beta WP4, DQ-DEC-024)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 19-profile
+---
+- tapOn:
+    id: tab-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-title
+    timeout: 30000

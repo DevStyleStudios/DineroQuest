@@ -1,5 +1,5 @@
 # Flow 3 — "sign out" -> sign in -> session restoration shows the same server
-# progress. Slice 01 has no sign-out control (DQ-DEC-006), so signing out is
+# progress. Written when Slice 01 had no sign-out control (DQ-DEC-006; the beta's is in flow 12), so signing out is
 # clearing Expo Go's data; the account and its progress stay on the server.
 # Runs after flow 4, so account ${EMAIL} has a completed lesson.
 # DQ-FLOW-005; DQ-SCR-006, 009; DQ-CAP-005, 021; DQ-STATE-125, 128, 023.

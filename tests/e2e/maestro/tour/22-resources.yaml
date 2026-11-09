@@ -1,0 +1,13 @@
+# Accessibility tour, step 22-resources: Privacy and terms (DQ-SCR-020; DQ-STATE-145)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 22-resources
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: settings-policies
+- extendedWaitUntil:
+    visible:
+      id: resources-title
+    timeout: 30000
