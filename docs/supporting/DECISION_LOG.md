@@ -2,6 +2,28 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-022 — Beta-critical work authorized; fast-track targets; DQ-AI-024 items accepted
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-022` |
+| Date | 2026-11-09 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `00_PROJECT_INDEX.md` section 3; `02_MVP_SCOPE.md` sections 5, 6, 9, 11, 12, 14; `05_FEATURE_LEDGER.md` section 11; `11_TEST_STRATEGY.md`; `12_RELEASE_AND_OPERATIONS.md` section 4; `docs/supporting/BETA_FAST_TRACK_PLAN.md` |
+| 1. Push | APPROVED and done: `a9ebf82..b6a09a6` to `origin/slice-01/step-1-environment` as a fast-forward. `main` untouched. |
+| 2. `DQ-AI-024` items | ACCEPTED, subject to the owner's iPhone QA (checklist Part 11) and gate C: (1) the Reduce Motion hook seeds new instances from the last known answer; (2) the reveal rule applies at every text size; (3) the correct-option tick and border also mark a chosen correct answer; (4) the three motion variations — the review introduction replaces the lesson body and fades/scales in with its mark springing and words staggered (no fade-out of the body), the completion screen has no bar to pulse (the last fill gets the sweep on the question screen), and the energy-back bolt pops rather than fills; (5) `energy.nextA11y` is retired after a reference check (Copy Deck v1.4). A Part 11 failure reopens the affected item. |
+| 3. Authorization | The implementation gate is extended from Slice 01 to **beta-critical work**: what is needed to meet `02_MVP_SCOPE.md` section 9 for a controlled external beta, limited to approved capability IDs and their existing flow, state, and acceptance specifications, plus `DQ-CAP-024` XP (item 5). The `DQ-DEC-006` Slice 01 exclusions of XP, sign-out, profile, and multi-unit content no longer apply to that work; published-lessons-only (no empty or fake units) still applies. AI controls are unchanged: `slice-01/...` branches, no push without the owner's approval, no merge to `main`, `Assisted-by: Claude Code`, every session in `AI_EXECUTION_LOG.md`. |
+| 4. Targets | A **beta-candidate build by 2026-12-11** and a **controlled external beta in the week of 2027-01-11**, earlier if feasible. Targets are not permission to skip any beta-entry requirement, evidence rule, or review. A controlled external beta is not a public store launch (`02` section 10, `DQ-DEC-005`). |
+| 5. XP | `DQ-CAP-024` stays in the beta plan with the simplest implementation that meets its criteria. The award amount and rule are an open owner decision (recommendation in the plan). |
+| 6. Streaks | `DQ-CAP-028` is **deferred for beta**: not designed, built, or collected. `DQ-DEC-004` stays the recorded mechanism should streaks return. No `activity_days` write and no time-zone input. The classification and status edits in `02` section 5 / 14.4 and `05` are **not yet applied**; they follow the owner's confirmation of the scope-change record. |
+| 7. Analytics and diagnostics | Recommendations only (plan sections 6 and 7). **No collection is enabled** before the owner's decisions and the legal/privacy review `DQ-DEC-003` requires. |
+| 8. Curriculum | The six-lesson beta floor (`02` section 6, `DQ-DEC-005`) is **unchanged**. A smaller beta is compared in the plan; any change goes through `02` section 12. |
+| 9. Limits | No spending, policy publication, tester invitation, or public deployment without the owner's approval. No device, screen-reader, two-account, localization, or gate C result is claimed or recorded except as the owner reports it. No `05` status changes except under the owner's explicit authority. |
+| Alternatives considered | External beta on 2026-12-11 (rejected as not achievable under the beta-entry requirements: `BETA_FAST_TRACK_PLAN.md` section 2); a reduced-scope beta by 2026-12-11 (not chosen; comparison in section 4). |
+| Documents changed | This log; `00_PROJECT_INDEX.md` section 3; `CLAUDE.md`; `COPY_DECK.md` v1.4; `BETA_FAST_TRACK_PLAN.md` (new); `OWNER_ACTIONS.md`; `AI_EXECUTION_LOG.md` (`DQ-AI-025`). |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-11-09 ("Proceed with the DineroQuest fast-track plan", items 1–7). |
+
 ## DQ-DEC-021 — Polish Pass 03 decisions D1–D6 and authorization
 
 | Field | Record |

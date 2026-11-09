@@ -56,6 +56,12 @@ The current source boundary is documentation only. The available materials estab
 
 ## 3. Current implementation gate
 
+### 2026-11-09 authority update (`DQ-DEC-022`)
+
+> **IMPLEMENTATION GATE: OPEN — CONTROLLED SLICE 01 AND BETA-CRITICAL WORK**
+>
+> The gate also covers beta-critical work: what is needed to meet `02_MVP_SCOPE.md` section 9 for a controlled external beta, limited to approved capability IDs and their specifications, plus `DQ-CAP-024`. `DQ-CAP-028` streaks are deferred for beta. This does not approve a beta, invite testers, publish policies, establish production, or record any verification result. Targets and sequencing: `docs/supporting/BETA_FAST_TRACK_PLAN.md`.
+
 ### 2026-09-10 current authority update
 
 This update supersedes any older `DRAFT`, `PLANNED`, `CLOSED`, or pre-approval text in this index and its registry. Documents `00` through `13` now have active canonical status within their assigned subjects. The Product and Engineering Foundation is historical reference only unless a current canonical document explicitly incorporates a rule. `DQ-DEC-006` records the approved Slice 01 boundary and AI governance.
