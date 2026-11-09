@@ -87,3 +87,61 @@ it('reports a confirmed read with no published lesson as empty, not as an error 
   // A unit with no published lesson is not shown at all (DQ-DEC-006: no empty units).
   expect(buildPathView(data([]))).toEqual({ kind: 'empty' });
 });
+
+// ---------------------------------------------------------------------------
+// Beta WP5: six units, one per subject (`02` section 6; `DQ-DEC-023` item 4). The read
+// returns published rows only (RLS); the model orders them and never invents a unit.
+// ---------------------------------------------------------------------------
+
+const SUBJECTS = ['budgeting', 'credit', 'banking', 'taxes', 'investing', 'remittances'] as const;
+
+function sixUnits(completed: string[] = [], options: { reversed?: boolean; withoutLessons?: string[] } = {}): LearningPathData {
+  const units = SUBJECTS.map((subject, index) => ({
+    id: subject,
+    orderIndex: index,
+    title: `Unit ${subject}`,
+    description: 'd',
+    lessons: options.withoutLessons?.includes(subject) ? [] : [lesson(`${subject}-101`, 0, { unitId: subject })],
+  }));
+  return {
+    units: options.reversed ? [...units].reverse() : units,
+    progress: completed.map((lessonId) => ({ lessonId, isCompleted: true, completedContentVersion: 2 })),
+  };
+}
+
+function ready(view: ReturnType<typeof buildPathView>): Extract<ReturnType<typeof buildPathView>, { kind: 'ready' }> {
+  if (view.kind !== 'ready') throw new Error('expected a ready path');
+  return view;
+}
+
+describe('six-unit path (beta WP5)', () => {
+  it('orders units by the server order, whatever order the rows arrive in', () => {
+    const view = ready(buildPathView(sixUnits([], { reversed: true })));
+    expect(view.units.map((u) => u.unit.id)).toEqual([...SUBJECTS]);
+  });
+
+  it('recommends the first lesson of the next unit once a unit is complete', () => {
+    const view = ready(buildPathView(sixUnits(['budgeting-101'])));
+    expect(view.recommendedLessonId).toBe('credit-101');
+    expect(view.firstTime).toBe(false);
+  });
+
+  it('recommends the earliest incomplete lesson when later units were completed first', () => {
+    const view = ready(buildPathView(sixUnits(['credit-101', 'taxes-101'])));
+    expect(view.recommendedLessonId).toBe('budgeting-101');
+    const statuses = view.units.map((u) => u.lessons[0]?.status);
+    expect(statuses).toEqual(['recommended', 'completed', 'available', 'completed', 'available', 'available']);
+  });
+
+  it('never shows a unit with no published lesson (DQ-DEC-006: no empty units)', () => {
+    const view = ready(buildPathView(sixUnits([], { withoutLessons: ['taxes', 'investing', 'remittances'] })));
+    expect(view.units.map((u) => u.unit.id)).toEqual(['budgeting', 'credit', 'banking']);
+  });
+
+  it('reports all complete only when every unit is complete', () => {
+    expect(ready(buildPathView(sixUnits(SUBJECTS.slice(0, 5).map((s) => `${s}-101`)))).allComplete).toBe(false);
+    const done = ready(buildPathView(sixUnits(SUBJECTS.map((s) => `${s}-101`))));
+    expect(done.allComplete).toBe(true);
+    expect(done.recommendedLessonId).toBeNull();
+  });
+});
