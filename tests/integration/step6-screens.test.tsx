@@ -95,6 +95,13 @@ jest.mock('@/features/auth/AuthSessionProvider', () => ({
 jest.mock('@/hooks/usePendingReconciliation', () => ({ usePendingReconciliation: () => mockPending }));
 jest.mock('@/features/learning/useLearningPath', () => ({ useLearningPath: () => mockPath }));
 
+let mockXpTotal: number | null = null;
+const mockRefreshXp = jest.fn();
+jest.mock('@/features/account/useXpTotal', () => ({
+  useXpTotal: () => mockXpTotal,
+  useRefreshXpTotal: () => mockRefreshXp,
+}));
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 const LessonQuestionScreen = require('../../app/lesson/[id]/question').default as () => ReactElement;
 const LessonCompleteScreen = require('../../app/lesson/[id]/complete').default as () => ReactElement;
@@ -155,6 +162,8 @@ beforeEach(() => {
   mockLessonState = initialLessonState;
   mockPending = { status: 'clear', reconnecting: false, recheck: jest.fn() };
   mockPath = { data: null, error: null, isLoading: true, isRefreshing: false, refresh: jest.fn() };
+  mockXpTotal = null;
+  mockRefreshXp.mockClear();
   resetAnnouncements();
 });
 
@@ -614,6 +623,33 @@ describe('learning path (DQ-SCR-009)', () => {
     await view.rerender();
     expect(screen.getByTestId('path-up-to-date')).toBeTruthy();
     expect(screen.queryByTestId('path-updated')).toBeNull();
+  });
+
+  it('shows the server XP total compactly in the top bar, as one spoken phrase (DQ-DEC-024)', async () => {
+    mockXpTotal = 20;
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    await show(LearningPathScreen);
+    const xp = screen.getByTestId('path-xp');
+    expect(xp.props.accessibilityLabel).toBe('You have 20 XP');
+    expect(within(xp).getByText('20 XP', { includeHiddenElements: true })).toBeTruthy();
+    // The no-money-value line lives on Profile only.
+    expect(screen.queryByText(en('profile.xpNote'))).toBeNull();
+  });
+
+  it('shows no XP figure, not 0, while the total is not available (DQ-CAP-024 criterion 5)', async () => {
+    mockXpTotal = null;
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    await show(LearningPathScreen);
+    expect(screen.queryByTestId('path-xp')).toBeNull();
+    expect(screen.queryByText(/XP/)).toBeNull();
+  });
+
+  it('re-reads the XP total when the learner refreshes the path', async () => {
+    mockXpTotal = 10;
+    mockPath = { ...mockPath, data: pathData(false), isLoading: false };
+    await show(LearningPathScreen);
+    await fireEvent.press(screen.getByTestId('path-refresh'));
+    expect(mockRefreshXp).toHaveBeenCalledTimes(1);
   });
 
   it('a background refresh with no change says nothing (no noisy announcement)', async () => {

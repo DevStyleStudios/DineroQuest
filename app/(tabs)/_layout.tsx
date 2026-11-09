@@ -44,9 +44,9 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 /**
  * BETA (`DQ-DEC-022`/`023`, WP4): the bar is now shown with the two tabs `06` section 6.1
- * specifies, Learn and Profile. Settings lives in this group with no tab (`href: null`), so
- * this layout's guard covers it too. Lessons are outside the group, so no tab bar appears
- * inside a lesson. Tab labels are working copy pending the owner (`PENDING_COPY_KEYS`).
+ * specifies, Learn and Profile. Profile is a stack (`profile/_layout.tsx`) holding Edit
+ * profile, Settings, and Privacy and terms, so this layout's guard covers them too. Lessons
+ * are outside the group, so no tab bar appears inside a lesson. Tab labels are approved working copy (`DQ-DEC-024`).
  */
 export default function ProtectedLayout(): ReactNode {
   const { status, accountStateReady } = useAuthSession();
@@ -93,7 +93,6 @@ function ProtectedTabs(): ReactNode {
           tabBarIcon: ({ color }) => <Icon name="profile" size={24} color={asString(color, colors.textSecondary)} strokeWidth={2} />,
         }}
       />
-      <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }

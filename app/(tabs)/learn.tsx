@@ -17,8 +17,9 @@
  * reference before rendering the learning path"), so a completion whose reply was
  * lost appears as completed rather than as a lesson still to do.
  *
- * Not shown, deliberately: levels, streaks, XP, rankings, or social progress
- * (`DQ-FLOW-008` step 9; `DQ-DEC-006`).
+ * Not shown, deliberately: levels, streaks, rankings, or social progress (`DQ-FLOW-008`
+ * step 9). BETA (`DQ-DEC-024`): the server's XP total is shown, compactly, in the top bar's
+ * leading slot (`04` section 7 embeds it in `DQ-SCR-009`); see `XpTotal`.
  *
  * Energy (`DQ-DEC-015`) is shown: the server's balance (`DQ-STATE-195`), and at 0 the
  * notice with the time to the next unit (`DQ-STATE-196`). Lessons still open from
@@ -45,6 +46,8 @@ import { PathLessonRow } from '@/components/PathLessonRow';
 import { Screen } from '@/components/Screen';
 import { StatusMessage } from '@/components/StatusMessage';
 import { AppText } from '@/components/Text';
+import { XpTotal } from '@/components/XpTotal';
+import { useRefreshXpTotal, useXpTotal } from '@/features/account/useXpTotal';
 import { useAuthSession } from '@/features/auth/AuthSessionProvider';
 import { buildPathView, pathFingerprint, type PathLessonView } from '@/features/learning/pathModel';
 import { useLearningPath } from '@/features/learning/useLearningPath';
@@ -84,6 +87,8 @@ export default function LearningPathScreen(): ReactNode {
   const pending = usePendingReconciliation(userId);
   const path = useLearningPath(pending.status === 'checking' ? null : userId, language);
   const energy = useEnergy(userId);
+  const xpTotal = useXpTotal();
+  const refreshXpTotal = useRefreshXpTotal();
 
   const title = t('scr009.title');
   const view = path.data === null ? null : buildPathView(path.data);
@@ -100,6 +105,7 @@ export default function LearningPathScreen(): ReactNode {
   const requestRefresh = (): void => {
     refresh.markRequested();
     path.refresh();
+    refreshXpTotal();
   };
 
   // `DQ-STATE-003` / `DQ-STATE-109`: nothing account-bound is shown yet.
@@ -235,6 +241,7 @@ export default function LearningPathScreen(): ReactNode {
   // lesson start and the question; the title no longer shares (and wraps) its row.
   const appBar = (
     <AppBar
+      leading={xpTotal !== null ? <XpTotal xp={xpTotal} testID="path-xp" /> : undefined}
       trailing={
         energy.energy !== null ? (
           <EnergyChip

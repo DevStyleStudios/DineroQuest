@@ -1,17 +1,18 @@
 /**
- * The learner's own profile read.
+ * The learner's own profile: read, and the two edits the column grant allows.
  *
  * Authority: `06_ARCHITECTURE.md` section 9.2 (`getProfile`);
  * `08_DATA_FRESHNESS_CONTRACT.md` section 4 (`['profile', userId]`).
  *
- * SCOPE NOTE. This read exists in Slice 01 Step 3 to serve `DQ-CAP-001`
+ * SCOPE NOTE. The read was added in Slice 01 Step 3 to serve `DQ-CAP-001`
  * acceptance criterion 4 and `DQ-FLOW-005` step 9: after sign-in the account's
  * stored language preference becomes authoritative over the device-local one.
- * It is NOT the profile-management capability `DQ-CAP-008`, which is outside the
- * slice — there is no update path here, and no profile surface exists.
+ * BETA (`DQ-DEC-022`, WP4): profile management (`DQ-CAP-008`) adds the language and
+ * display-name updates below and the separate XP read; the client can update only
+ * `display_name` and `language` (`07` section 6 column grant).
  *
- * The projection is `id, display_name, language` and nothing else. The profile
- * table in this slice has no other learner-facing column, and selecting `*`
+ * The projection is `id, display_name, language` and nothing else. The XP total is
+ * read on its own (see `getOwnXpTotal`), and selecting `*`
  * would silently start returning any column a later migration adds.
  *
  * `userId` is passed in and used in the filter even though RLS already restricts
@@ -73,6 +74,23 @@ export async function updateOwnLanguage(userId: string, language: Language): Pro
     return ok(null);
   } catch (thrown) {
     return fail(mapThrownWrite(thrown, 'db:profiles:language'));
+  }
+}
+
+/**
+ * Save the learner's display name (`DQ-FLOW-016`, `DQ-SCR-018`). The caller validates
+ * first (`validateDisplayName`); the table's check constraint (1–50 characters) is the
+ * authority, and a rejection maps through the usual error taxonomy.
+ */
+export async function updateOwnDisplayName(userId: string, displayName: string): Promise<ServiceResult<null>> {
+  const client = getSupabaseClient();
+  if (client === null) return fail(errorFor('SERVER_UNAVAILABLE', { detail: 'db:profiles:display_name:unconfigured' }));
+  try {
+    const { error } = await client.from('profiles').update({ display_name: displayName }).eq('id', userId);
+    if (error !== null) return fail(mapPostgrestError(error, 'db:profiles:display_name'));
+    return ok(null);
+  } catch (thrown) {
+    return fail(mapThrownWrite(thrown, 'db:profiles:display_name'));
   }
 }
 

@@ -166,6 +166,16 @@ export function validateRegistration(input: RegistrationInput): ValidationOutcom
 }
 
 /**
+ * Validate a display-name edit (`DQ-SCR-018`, beta WP4). The same rules as registration,
+ * so a name that could be registered can be kept and one that could not cannot be saved.
+ */
+export function validateDisplayName(input: string): ValidationOutcome<string> {
+  const name = displayNameSchema.safeParse(input);
+  if (name.success) return { valid: true, value: name.data };
+  return { valid: false, errors: [{ field: 'displayName', messageKey: messageKeyFor('displayName', firstErrorCode(name)) }] };
+}
+
+/**
  * Validate sign-in input.
  *
  * `DQ-FLOW-005` step 3 asks only that both fields be present and the email

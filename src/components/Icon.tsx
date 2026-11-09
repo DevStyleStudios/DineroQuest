@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review' | 'info' | 'learn' | 'profile';
+export type IconName = 'check' | 'cross' | 'close' | 'bolt' | 'review' | 'info' | 'learn' | 'profile' | 'back';
 
 type IconProps = { name: IconName; size?: number; color: string; strokeWidth?: number };
 
@@ -62,6 +62,10 @@ export function Icon({ name, size = 24, color, strokeWidth = 3 }: IconProps): Re
           <Path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" {...common} />
           <Path d="M4.5 20c.8-3.5 3.8-5.5 7.5-5.5s6.7 2 7.5 5.5" {...common} />
         </>
+      ) : null}
+      {name === 'back' ? (
+        // WP4 back control on the account screens: a chevron pointing to the leading edge.
+        <Path d="M15 5l-7 7 7 7" {...common} />
       ) : null}
     </Svg>
   );

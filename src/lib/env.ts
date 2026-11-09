@@ -22,6 +22,8 @@ export type PolicyResourceEnv = {
   /** Null when the public URL is not yet published; see OWNER_ACTIONS OA-005. */
   privacyPolicyUrl: string | null;
   termsUrl: string | null;
+  /** The support address (`06` section 12, `EXPO_PUBLIC_SUPPORT_EMAIL`); null until OA-005 provides one. */
+  supportEmail: string | null;
 };
 
 function trimmedOrNull(value: string | undefined): string | null {
@@ -72,5 +74,11 @@ export function resolvePolicyResourceEnv(): PolicyResourceEnv {
   return {
     privacyPolicyUrl: trimmedOrNull(process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL),
     termsUrl: trimmedOrNull(process.env.EXPO_PUBLIC_TERMS_URL),
+    supportEmail: plausibleEmailOrNull(trimmedOrNull(process.env.EXPO_PUBLIC_SUPPORT_EMAIL)),
   };
+}
+
+/** A configured address that is not even shaped like one is treated as not configured. */
+function plausibleEmailOrNull(value: string | null): string | null {
+  return value !== null && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
 }

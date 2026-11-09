@@ -124,21 +124,32 @@ export type CopyKey =
   | 'scr013.stay'
   | 'scr014.title'
   | 'scr014.next'
-  // PENDING OWNER COPY APPROVAL (DQ-DEC-023 XP; see PENDING_COPY_KEYS)
+  // WORKING COPY, approved as such by the owner (DQ-DEC-024; see WORKING_COPY_KEYS)
   | 'scr014.xpEarned'
   | 'scr014.xpEarnedA11y'
-  // PENDING OWNER COPY APPROVAL (BETA_WP4_CHECKPOINT.md; see PENDING_COPY_KEYS)
+  // WORKING COPY, approved as such by the owner (DQ-DEC-024; BETA_WP4_CHECKPOINT.md)
   | 'tabs.learn'
   | 'tabs.profile'
   | 'profile.title'
+  | 'profile.edit'
   | 'profile.settings'
   | 'profile.xpTotal'
   | 'profile.xpTotalA11y'
   | 'profile.xpNote'
+  | 'profileEdit.title'
+  | 'profileEdit.nameLabel'
+  | 'profileEdit.save'
+  | 'profileEdit.saved'
   | 'settings.title'
   | 'settings.language'
+  | 'settings.policies'
   | 'settings.signOut'
   | 'settings.signingOut'
+  | 'resource.title'
+  | 'resource.privacy'
+  | 'resource.terms'
+  | 'resource.support'
+  | 'a11y.opensOutside'
   // Approved for DQ-SCR-015 and still used by DQ-SCR-016; DQ-SCR-015 itself is retired.
   | 'scr015.backToPath'
   | 'scr011.reasked'
@@ -212,7 +223,7 @@ const es: Record<CopyKey, string> = {
   'state.043.noSelection': 'Elige una respuesta para revisarla.',
   'state.056.duplicateEmail': 'Si ya tienes una cuenta con este correo, inicia sesión.',
   'state.057.consentMissing':
-    'Debes aceptar la Política de privacidad y los Términos para continuar.',
+    'Debes aceptar la Política de privacidad y los Términos de uso para continuar.',
   'state.059.submissionUnavailable': 'Completa los campos obligatorios para continuar.',
   'state.071.invalidCredentials':
     'No pudimos iniciar tu sesión con esos datos. Revísalos e inténtalo otra vez.',
@@ -263,7 +274,7 @@ const es: Record<CopyKey, string> = {
 
   'scr001.title': 'Bienvenido a DineroQuest',
   'scr002.title': 'Elige tu idioma',
-  'scr002.helper': 'Puedes cambiarlo al crear tu cuenta.',
+  'scr002.helper': 'Puedes cambiarlo después en Configuración.',
   'scr002.option.es': 'Español',
   'scr002.option.en': 'English',
   'scr003.title': 'Entiende el dinero en Estados Unidos, paso a paso.',
@@ -281,7 +292,7 @@ const es: Record<CopyKey, string> = {
   'scr005.email': 'Correo electrónico',
   'scr005.password': 'Contraseña',
   'scr005.consent':
-    'Al crear una cuenta, aceptas la Política de privacidad y los Términos.',
+    'Al crear una cuenta, aceptas la Política de privacidad y los Términos de uso.',
   'scr006.title': 'Inicia sesión',
   'scr009.title': 'Tu camino de aprendizaje',
   'scr009.next': 'Continúa con tu siguiente lección',
@@ -313,18 +324,29 @@ const es: Record<CopyKey, string> = {
   // PENDING OWNER COPY APPROVAL — not reviewed (PENDING_COPY_KEYS).
   'scr014.xpEarned': '+[xp] XP',
   'scr014.xpEarnedA11y': 'Ganaste [xp] XP',
-  // PENDING OWNER COPY APPROVAL — WP4 working copy (BETA_WP4_CHECKPOINT.md).
+  // WORKING COPY — approved as working copy (DQ-DEC-024; BETA_WP4_CHECKPOINT.md).
   'tabs.learn': 'Aprender',
   'tabs.profile': 'Perfil',
   'profile.title': 'Perfil',
+  'profile.edit': 'Editar perfil',
   'profile.settings': 'Configuración',
   'profile.xpTotal': '[xp] XP',
   'profile.xpTotalA11y': 'Tienes [xp] XP',
   'profile.xpNote': 'Los XP muestran tu progreso. No tienen valor en dinero.',
+  'profileEdit.title': 'Editar perfil',
+  'profileEdit.nameLabel': 'Tu nombre',
+  'profileEdit.save': 'Guardar',
+  'profileEdit.saved': 'Guardamos tus cambios.',
   'settings.title': 'Configuración',
   'settings.language': 'Idioma',
+  'settings.policies': 'Privacidad y términos',
   'settings.signOut': 'Cerrar sesión',
   'settings.signingOut': 'Cerrando sesión…',
+  'resource.title': 'Privacidad y términos',
+  'resource.privacy': 'Política de privacidad',
+  'resource.terms': 'Términos de uso',
+  'resource.support': 'Soporte',
+  'a11y.opensOutside': 'Se abre fuera de la app',
   'scr015.backToPath': 'Volver a mi camino',
   'scr011.reasked': 'Repasemos esta pregunta',
   'energy.a11y': 'Energía: [n] de [max]',
@@ -397,7 +419,7 @@ const en: Record<CopyKey, string> = {
   'state.040.firstTime': 'Your path starts here. Take your first step with this lesson.',
   'state.043.noSelection': 'Choose an answer to check it.',
   'state.056.duplicateEmail': 'If you already have an account with this email, sign in.',
-  'state.057.consentMissing': 'You need to accept the Privacy Policy and Terms to continue.',
+  'state.057.consentMissing': 'You need to accept the Privacy Policy and Terms of Use to continue.',
   'state.059.submissionUnavailable': 'Complete the required fields to continue.',
   'state.071.invalidCredentials':
     'We couldn’t sign you in with those details. Check them and try again.',
@@ -440,7 +462,7 @@ const en: Record<CopyKey, string> = {
 
   'scr001.title': 'Welcome to DineroQuest',
   'scr002.title': 'Choose your language',
-  'scr002.helper': 'You can change it when you create your account.',
+  'scr002.helper': 'You can change it later in Settings.',
   'scr002.option.es': 'Español',
   'scr002.option.en': 'English',
   'scr003.title': 'Understand money in the U.S., one step at a time.',
@@ -456,7 +478,7 @@ const en: Record<CopyKey, string> = {
   'scr005.name': 'Name',
   'scr005.email': 'Email',
   'scr005.password': 'Password',
-  'scr005.consent': 'By creating an account, you agree to the Privacy Policy and Terms.',
+  'scr005.consent': 'By creating an account, you agree to the Privacy Policy and Terms of Use.',
   'scr006.title': 'Sign in',
   'scr009.title': 'Your learning path',
   'scr009.next': 'Continue with your next lesson',
@@ -488,18 +510,29 @@ const en: Record<CopyKey, string> = {
   // PENDING OWNER COPY APPROVAL — not reviewed (PENDING_COPY_KEYS).
   'scr014.xpEarned': '+[xp] XP',
   'scr014.xpEarnedA11y': 'You earned [xp] XP',
-  // PENDING OWNER COPY APPROVAL — WP4 working copy (BETA_WP4_CHECKPOINT.md).
+  // WORKING COPY — approved as working copy (DQ-DEC-024; BETA_WP4_CHECKPOINT.md).
   'tabs.learn': 'Learn',
   'tabs.profile': 'Profile',
   'profile.title': 'Profile',
+  'profile.edit': 'Edit profile',
   'profile.settings': 'Settings',
   'profile.xpTotal': '[xp] XP',
   'profile.xpTotalA11y': 'You have [xp] XP',
   'profile.xpNote': 'XP shows your progress. It has no money value.',
+  'profileEdit.title': 'Edit profile',
+  'profileEdit.nameLabel': 'Your name',
+  'profileEdit.save': 'Save',
+  'profileEdit.saved': 'Your changes are saved.',
   'settings.title': 'Settings',
   'settings.language': 'Language',
+  'settings.policies': 'Privacy and terms',
   'settings.signOut': 'Sign out',
   'settings.signingOut': 'Signing out…',
+  'resource.title': 'Privacy and terms',
+  'resource.privacy': 'Privacy Policy',
+  'resource.terms': 'Terms of Use',
+  'resource.support': 'Support',
+  'a11y.opensOutside': 'Opens outside the app',
   'scr015.backToPath': 'Back to my path',
   'scr011.reasked': 'Let’s review this one',
   'energy.a11y': 'Energy: [n] of [max]',
@@ -561,25 +594,55 @@ const en: Record<CopyKey, string> = {
 export const copyBundles: Record<Language, Record<CopyKey, string>> = { es, en };
 
 /**
- * Strings in the build that the owner has NOT approved yet. They are working text, not
- * placeholders the learner should never see, but they are not reviewed copy either: a
- * build for external testers may not ship while this list is non-empty
- * (`tests/unit/pending-copy.test.ts`; `docs/supporting/BETA_FAST_TRACK_PLAN.md`).
+ * Strings in the build that the owner has NOT approved, even as working copy. A build for
+ * external testers may not ship while this list is non-empty (`tests/unit/pending-copy.test.ts`).
+ * Empty since `DQ-DEC-024`; a new learner-facing string joins it until the owner approves it.
  */
-export const PENDING_COPY_KEYS: readonly CopyKey[] = [
+export const PENDING_COPY_KEYS: readonly CopyKey[] = [];
+
+/**
+ * Strings the owner approved as WORKING copy (`DQ-DEC-024`, 2026-11-09). They may ship to
+ * internal builds; before external beta they still pass the bilingual copy review with the
+ * lessons (`BETA_FAST_TRACK_PLAN.md` WP3c) and localization QA.
+ */
+export const WORKING_COPY_KEYS: readonly CopyKey[] = [
   'scr014.xpEarned',
   'scr014.xpEarnedA11y',
   'tabs.learn',
   'tabs.profile',
   'profile.title',
+  'profile.edit',
   'profile.settings',
   'profile.xpTotal',
   'profile.xpTotalA11y',
   'profile.xpNote',
+  'profileEdit.title',
+  'profileEdit.nameLabel',
+  'profileEdit.save',
+  'profileEdit.saved',
   'settings.title',
   'settings.language',
+  'settings.policies',
   'settings.signOut',
   'settings.signingOut',
+  'resource.title',
+  'resource.privacy',
+  'resource.terms',
+  'resource.support',
+  'a11y.opensOutside',
+  'scr002.helper',
+];
+
+/**
+ * Consent and policy wording to review against the FINAL privacy policy and terms before
+ * external beta (`DQ-DEC-024`; legal/privacy review OA-003, WP12). Working copy until then.
+ */
+export const LEGAL_REVIEW_COPY_KEYS: readonly CopyKey[] = [
+  'scr005.consent',
+  'state.057.consentMissing',
+  'state.145.policyResourceUnavailable',
+  'resource.privacy',
+  'resource.terms',
 ];
 
 /**

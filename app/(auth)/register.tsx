@@ -350,7 +350,8 @@ export default function RegisterScreen(): ReactNode {
         <View style={{ marginBottom: space.lg }}>
           {policy.privacyPolicyUrl === null ? null : (
             <Button
-              label={t('scr005.consent')}
+              label={t('resource.privacy')}
+              accessibilityHint={t('a11y.opensOutside')}
               onPress={() => void openPolicy(policy.privacyPolicyUrl)}
               variant="tertiary"
               testID="register-policy-link"
@@ -358,7 +359,8 @@ export default function RegisterScreen(): ReactNode {
           )}
           {policy.termsUrl === null ? null : (
             <Button
-              label={t('scr005.consent')}
+              label={t('resource.terms')}
+              accessibilityHint={t('a11y.opensOutside')}
               onPress={() => void openPolicy(policy.termsUrl)}
               variant="tertiary"
               testID="register-terms-link"

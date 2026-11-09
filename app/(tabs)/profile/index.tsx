@@ -1,16 +1,24 @@
 /**
- * `DQ-SCR-017` — Profile (beta, WP4; `DQ-DEC-022`/`023`).
+ * `DQ-SCR-017` — Profile (beta, WP4; `DQ-DEC-022`/`023`/`024`).
  *
  * Authority: `03_USER_FLOWS.md` `DQ-FLOW-016`; `04` (`DQ-SCR-017`, ScrollView);
  * `10_DESIGN_HANDOFF.md` `DQ-SCR-017`; `BETA_WP4_CHECKPOINT.md` section L;
  * `BETA_XP_SPEC.md` section 2.
  *
- * Shows the display name, the server's XP total with the line that XP has no money value
- * (`DQ-CAP-024` criterion 4), and the way to Settings. The total is read on its own: if it
- * is not available, no figure is shown rather than 0 (criterion 5). No streak (deferred,
- * `DQ-DEC-023`). Editing the name (`DQ-SCR-018`) comes in a later WP4 pass.
+ * Shows the display name, the server's XP total with the line that XP has no money value,
+ * and the ways to Edit profile and Settings. The total is read on its own: if it is not
+ * available, no figure is shown rather than 0 (`DQ-CAP-024` criterion 5). No streak
+ * (deferred, `DQ-DEC-023`).
  *
- * COPY: every string here is working copy pending the owner (`PENDING_COPY_KEYS`).
+ * WHY THE "NO MONEY VALUE" LINE IS HERE (`DQ-DEC-024`). `03` `DQ-FLOW-013` requires that
+ * "XP must be identified as nonredeemable and must not imply financial value where
+ * clarification is needed"; `05` `DQ-CAP-024` criterion 4 and `04` `DQ-STATE-162` require
+ * it be presented as a nonredeemable progress signal. In a money-education app a bare
+ * number beside the learner's name is where that clarification is needed, so the line
+ * stays on Profile, and only here: Learn's compact total and the completion screen do not
+ * repeat it.
+ *
+ * COPY: approved as working copy (`DQ-DEC-024`, `WORKING_COPY_KEYS`).
  */
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -53,12 +61,20 @@ export default function ProfileScreen(): ReactNode {
         </View>
       ) : null}
 
-      <Button
-        label={t('profile.settings')}
-        variant="secondary"
-        onPress={() => router.push('/(tabs)/settings')}
-        testID="profile-settings"
-      />
+      <View style={{ gap: space.sm }}>
+        <Button
+          label={t('profile.edit')}
+          variant="secondary"
+          onPress={() => router.push('/(tabs)/profile/edit')}
+          testID="profile-edit"
+        />
+        <Button
+          label={t('profile.settings')}
+          variant="secondary"
+          onPress={() => router.push('/(tabs)/profile/settings')}
+          testID="profile-settings"
+        />
+      </View>
     </Screen>
   );
 }
