@@ -5,32 +5,34 @@
 approves no beta, and changes no capability status.
 **Prepared by:** Claude Code (`DQ-AI-025`), from the repository at `b6a09a6` and the canonical documents.
 
-## 0. Status — 2026-11-09, end of `DQ-AI-026`
+## 0. Status — 2026-11-09, end of `DQ-AI-027`
 
 | WP | State | Evidence (newly run this session unless marked) |
 | --- | --- | --- |
-| WP0 governance | Done: `DQ-DEC-022`, `DQ-DEC-023` | — |
+| WP0 governance | Done: `DQ-DEC-022`, `023`, `024` | — |
 | WP1 Pass 03 closure | **Waiting on the owner** (Part 11, gate C) | Historical: emulator matrix at `1a7faa9` (`DQ-AI-024`) |
-| WP3a/b lesson drafts | Done: all six, 27 questions, unreviewed | — |
+| WP3a/b lesson drafts | Done: all six, 27 questions, **unreviewed**; answer positions balanced (`DQ-AI-027`); reviewer briefs drafted (`BETA_REVIEWER_BRIEFS.md`, not sent) | — |
 | WP3c/d reviews | **Waiting on the owner and a reviewer** | — |
-| WP4 account surfaces | First pass built: tabs, Profile, Settings (language, sign-out). Remaining: Edit profile, privacy/terms/support rows, approved copy, E2E for the tab bar | `npm run check` 571/571; `bundle:check` |
-| WP5 path + content migrations | Not started; content waits on reviews, path can start next | — |
-| WP6 XP | Server and completion display built; Profile total built; copy pending | pgTAP 243/243 on the isolated stack (also from zero); `npm run check` |
-| WP10 analytics/diagnostics | Proposal written (`BETA_ANALYTICS_DIAGNOSTICS.md`); nothing built or enabled | — |
+| WP4 account surfaces | **Built** with approved working copy: tabs, Profile, Edit profile, Settings (language, Privacy and terms, sign-out), Privacy and terms. Needs: policy URLs and support address (configuration), legal review of consent wording, device evidence | `npm run check` 623/623; E2E flow 12 and tour 19–22 (see the `DQ-AI-027` report) |
+| WP5 path + content | Path model verified for six units (unit tests). Content migrations wait on reviews | Unit tests |
+| WP6 XP | Built: server, completion, Profile, **Learn** (`DQ-DEC-024`) | pgTAP 243/243 (`DQ-AI-026`, beta stack); component tests; E2E flow 12 database check (total 10 = sum of awards) |
+| WP7 account deletion | **Blocked on a decision**: how consent records survive deletion (`07` section 10.3, legal review) | — |
+| WP10 analytics/diagnostics | Diagnostics direction accepted (`DQ-DEC-024`); nothing built or enabled | — |
 | WP13 beta test plan | Draft 0.2 | — |
-| Dev environment | Isolated stack `dineroquest-beta` (ports 55320–55324) verified separate from the QA stack | Container, volume, port, and data checks |
+| Dev environment | Isolated stack verified separate; CLI pinned to 2.119.0 on the beta branch; E2E runner refuses a mixed stack | Container, volume, port, and data checks; QA stack unchanged (8 accounts, head `202610010002`) |
 
 **Next concrete milestones.**
 
 | Date | Milestone | Owner | Depends on |
 | --- | --- | --- | --- |
 | Fri Nov 13 | Part 11 and gate C recorded; Pass 03 closed or residuals accepted | Hector; Claude records | iPhone session |
-| Fri Nov 13 | WP4 copy table approved (C1, C3) | Hector | — |
-| Mon Nov 16 | Reviewer briefs sent (both reviewers) | Hector | Reviewer information below |
-| Wed Nov 18 | WP4 complete with approved copy; E2E flows updated and the matrix run | Claude | C1/C3 approval |
-| Fri Nov 20 | WP5 path for six units (published lessons only); WP7 deletion started | Claude | — |
+| Fri Nov 13 | Decision on consent records at deletion (or an interim rule for beta) | Hector, ideally with the reviewer | OA-003 contact |
+| Mon Nov 16 | Reviewer briefs sent (`BETA_REVIEWER_BRIEFS.md`) | Hector | Reviewers chosen; fees approved |
+| Wed Nov 18 | QA checkout reconciled to the beta branch and pinned CLI (after Part 11) | Claude, with Hector's go-ahead | Part 11 recorded |
+| Fri Nov 20 | WP7 deletion built (if decided); WP8 password-recovery decision | Claude; Hector decides `06` open item 5 | Deletion decision |
 | Fri Nov 20 | Bilingual review of Budgeting, Banking, Credit | Hector | — |
-| Tue Dec 1 | Feature freeze | Claude | WP4–WP9 |
+| Fri Nov 27 | Financial review of the first three lessons | Reviewer | Brief sent Nov 16 |
+| Tue Dec 1 | Feature freeze | Claude | WP4–WP10 |
 
 ## 1. Targets
 
@@ -169,33 +171,23 @@ Recommend A for beta and revisit B before public launch if A proves too thin.
 5. Approve each outward step of WP11: un-pausing or creating a hosted Supabase project (`dineroquest-dev` exists
    and is paused), `eas init` on the Expo account, the first internal builds.
 
-## 10. Owner actions, prioritized (2026-11-09, `DQ-AI-026`)
+## 10. Owner actions, prioritized (2026-11-09, `DQ-AI-027`)
 
-1. **iPhone Part 11 and gate C** (about 60 minutes). The QA stack is already running; do not stop or reset it.
-   In `B:\Projects\DineroQuest` (still at `b6a09a6`): `npx expo start --clear`, scan the QR code in Expo Go on the
-   same Wi-Fi, then follow `DEVICE_QA_CHECKLIST.md` 11.1–11.16 and the gate C tables. Record the commit as
-   `b6a09a6`. If Expo Go reports an incompatible SDK, stop and report it (do not update Expo Go first).
-2. **Approve the WP4 copy** (`BETA_WP4_CHECKPOINT.md` section C, questions C1 and C3).
-3. **Check the developer accounts.** Apple: sign in at developer.apple.com › Account; the Membership details page
-   shows the program, team name, and expiry; App Store Connect › Users and Access shows your role. Google: sign in
-   at play.google.com/console; the home page shows whether identity verification is complete and whether you can
-   create an app; Settings › Developer account shows the account type. Send a screenshot or the status text.
-4. **Android device testing.** A physical Android phone (any phone from the last 3–4 years on Android 13 or later;
-   a mid-range Pixel or Samsung is ideal) for: the device checklist in Spanish and English, TalkBack through the
-   whole lesson loop, the largest font and display size, dark mode, and the two-account checks with the iPhone as
-   the second device. The emulator does not count as device evidence (`11` section 2.1). Buying one is spending:
-   your call.
-5. **Prepare to engage the two reviewers** (engagement and fees need your approval):
-   - *Financial-content reviewer:* needs U.S. consumer-finance knowledge (for example a CFP, an accredited
-     financial counselor, or a nonprofit financial educator), ideally fluent in Spanish. Send: the six drafts
-     (`BETA_LESSON_DRAFTS.md`), the education-not-advice boundary (`01` section 5), the audience (`01` section 3),
-     the "for the reviewer" notes in each lesson, the review record to fill in, and the deadline (first three
-     lessons by Nov 27, all six by Dec 18).
-   - *Legal/privacy reviewer:* needs U.S. consumer privacy and app-store disclosure experience. Send: what is
-     collected (`07` section 13), `DQ-DEC-003` and `BETA_ANALYTICS_DIAGNOSTICS.md`, the privacy-policy and terms
-     drafts (to be written, WP12), the beta plan's consent section, the no-separate-consent question, and where
-     the policies will be hosted.
-   - *You decide:* budget, whether one person can cover both Spanish and accuracy, and the policy-hosting place.
-6. **Support mailbox and policy hosting** (OA-005): an address such as support@dineroquest.com and where the
-   privacy, terms, and deletion pages will live. Publishing waits for your approval.
-
+1. **iPhone Part 11 and gate C** (about 60 minutes). The QA stack is running; **do not stop it, and do not run a
+   bare `npx supabase` command there** (it would now fetch CLI 3.x). If you find it stopped, tell Claude before
+   starting it. In `B:\Projects\DineroQuest` (still at `b6a09a6`): `npx expo start --clear` (Metro on 8081; the
+   beta work uses 8082, so they do not collide), scan the QR code in Expo Go, follow `DEVICE_QA_CHECKLIST.md`
+   11.1–11.16 and the gate C tables, and record the commit as `b6a09a6`.
+2. **Decide how consent records survive account deletion** (blocks WP7). Options: (a) delete them with the account
+   (simplest; loses evidence of consent); (b) keep version and time with a one-way hashed account reference (what
+   `07` section 10.3 intends; the form needs legal sign-off); (c) keep them unchanged until the reviewer decides,
+   with deletion otherwise complete (an interim for beta). Recommendation: (b) as the target, with (c) only if the
+   reviewer cannot answer before Nov 20.
+3. **Engage the reviewers** with `BETA_REVIEWER_BRIEFS.md` (fees need your approval).
+4. **Check the developer accounts** (Apple: developer.apple.com › Account › Membership details; Google:
+   play.google.com/console home and Settings › Developer account) and send the status text or a screenshot.
+5. **Android phone** (Android 13+; your call to buy) for device, TalkBack, and two-account QA.
+6. **Support mailbox and policy hosting** (OA-005). When decided, the addresses go into `EXPO_PUBLIC_SUPPORT_EMAIL`,
+   `EXPO_PUBLIC_PRIVACY_POLICY_URL`, and `EXPO_PUBLIC_TERMS_URL`; publishing waits for your approval.
+7. **Password recovery** (`06` open item 5): reset in the app, or through a web page from the email link. Either
+   needs email sending on the hosted project (WP11).
