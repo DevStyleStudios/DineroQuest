@@ -88,11 +88,23 @@ npm run check    # all three
 The database suites need the local Supabase stack, which CI does not have:
 
 ```bash
-npx supabase start
-npx supabase db reset      # apply every migration and the seed from zero
-npx supabase test db       # the pgTAP suites
+npx --yes supabase@2.119.0 start
+npx --yes supabase@2.119.0 db reset      # apply every migration and the seed from zero
+npx --yes supabase@2.119.0 test db       # the pgTAP suites
 npm run db:types           # regenerate src/types/database.ts after a migration
 ```
+
+The Supabase CLI is pinned to **2.119.0** (`DQ-DEC-024`): always name the version, because
+a bare `npx supabase` resolves to whatever is newest and a new major can change the local
+images. It is invoked through `npx` rather than installed as a dependency, so the pin is the
+version written in each command (`tests/unit/supabase-cli-pin.test.ts` enforces it).
+
+**Beta development uses an isolated stack** (`DQ-DEC-023` item 8), never the owner's QA
+stack: `node scripts/dev/isolated-db.mjs` writes `../DineroQuest-betadb` with its own
+`project_id` (`dineroquest-beta`) and ports (55320–55324); run the commands above from that
+folder. **Postgres versions differ**: the QA stack runs `17.6.1.171` (images from an earlier
+2.x CLI) and the beta stack `17.11.0.002` (CLI 2.119.0). See
+`docs/supporting/MIGRATION_LEDGER.md`, "Local stack versions", for what that means for evidence.
 
 `npm run lint` enforces the Supabase client boundary: only `src/services/` may
 import the Supabase client (`docs/06_ARCHITECTURE.md` section 5 rule 2).
@@ -111,7 +123,7 @@ is never committed. The Supabase service-role key is never stored in this
 repository in any form.
 
 To run the app against the local stack, set `EXPO_PUBLIC_SUPABASE_URL` and
-`EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env` to the values `npx supabase status`
+`EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env` to the values `npx --yes supabase@2.119.0 status`
 prints, then `npx expo start`. On a physical phone the URL must use the
 computer's LAN address rather than `127.0.0.1`. Without them the
 product presents the approved `DQ-STATE-090` treatment rather than crashing, and
@@ -142,7 +154,7 @@ in `DQ-DEC-008` (2026-09-30). The suite runs locally; it is not a CI job.
 - Maestro CLI, from its release zip, unzipped to `%USERPROFILE%\.maestro\maestro`
   (or set `MAESTRO_HOME`). Nothing else is installed, and nothing is added to the
   system `PATH`.
-- Docker Desktop and the local Supabase stack (`npx supabase start`). Never
+- Docker Desktop and the local Supabase stack (`npx --yes supabase@2.119.0 start`). Never
   `supabase db reset`: the runner deletes only its own scratch accounts.
 
 **Each run:**

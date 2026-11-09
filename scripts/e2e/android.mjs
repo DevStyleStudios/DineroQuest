@@ -8,8 +8,11 @@
  *
  * What it does, in order:
  *   1. Preflight: an emulator is attached and booted, Expo Go is installed, Metro
- *      answers on :8081, and the local Supabase API answers. Nothing is started or
- *      installed here; a missing prerequisite is reported and the run stops.
+ *      answers on its port (`E2E_METRO_PORT`, default 8081), the local Supabase API
+ *      answers, and the API, the database container, and the gateway container all
+ *      belong to ONE stack (beta, `DQ-DEC-023` item 8: a run pointed at the beta stack
+ *      must never clean or pause the owner's QA stack). Nothing is started or installed
+ *      here; a missing prerequisite is reported and the run stops.
  *   2. For each device condition (language, largest text, dark mode, reduced motion,
  *      and one combination), applies the condition over `adb`, runs the flows in
  *      `tests/e2e/maestro/flows/`, optionally runs the accessibility tour with a view
@@ -32,6 +35,10 @@
  *   node scripts/e2e/android.mjs --matrix             every condition, with the tour
  *   node scripts/e2e/android.mjs --conditions dark,largest-text --flows 02,04
  *   node scripts/e2e/android.mjs --matrix --report docs/supporting/E2E_ANDROID_EMULATOR_REPORT.md
+ *
+ * Against the isolated beta stack (beta worktree; never the owner's QA stack):
+ *   E2E_DB_CONTAINER=supabase_db_dineroquest-beta E2E_GATEWAY_CONTAINER=supabase_kong_dineroquest-beta
+ *   E2E_METRO_PORT=8082, and `.env` pointing at the beta API (port 55321) with the beta anon key.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -146,7 +153,8 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? DOT_ENV.EXPO_PUBLIC
 // address in `.env`, the same one the iPhone uses — while Expo Go keeps its link to
 // Metro and never raises its "Cannot connect to Expo CLI" overlay. `.env` is not
 // changed. `E2E_APP_URL` overrides the project URL.
-const APP_URL = process.env.E2E_APP_URL ?? 'exp://127.0.0.1:8081';
+const METRO_PORT = Number(process.env.E2E_METRO_PORT ?? 8081);
+const APP_URL = process.env.E2E_APP_URL ?? `exp://127.0.0.1:${METRO_PORT}`;
 
 const CONDITIONS = {
   'baseline-es': { lang: 'es', label: 'Baseline, Spanish' },
@@ -773,16 +781,36 @@ async function preflight() {
         }
       }
       if (device.expoGo === null) problems.push('Expo Go is not installed on the emulator (start Metro and press "a" once).');
-      if (!process.env.E2E_APP_URL) adb('reverse', 'tcp:8081', 'tcp:8081');
+      if (!process.env.E2E_APP_URL) adb('reverse', `tcp:${METRO_PORT}`, `tcp:${METRO_PORT}`);
     }
   } catch (error) {
     problems.push(`adb failed: ${error.message}`);
   }
   try {
-    const status = await (await fetch('http://localhost:8081/status')).text();
-    if (!/running/.test(status)) problems.push('Metro did not report "packager-status:running" on :8081.');
+    const status = await (await fetch(`http://localhost:${METRO_PORT}/status`)).text();
+    if (!/running/.test(status)) problems.push(`Metro did not report "packager-status:running" on :${METRO_PORT}.`);
   } catch {
-    problems.push('Metro is not running on :8081 (npx expo start).');
+    problems.push(`Metro is not running on :${METRO_PORT} (npx expo start --port ${METRO_PORT}).`);
+  }
+  // One stack only. The runner deletes scratch accounts in DB_CONTAINER and flow 8 pauses
+  // GATEWAY_CONTAINER, while the app talks to SUPABASE_URL: if these name different stacks,
+  // a run would clean or pause a stack the app is not using (the owner's QA stack).
+  try {
+    const dbProject = DB_CONTAINER.replace(/^supabase_db_/, '');
+    const gatewayProject = GATEWAY_CONTAINER.replace(/^supabase_kong_/, '');
+    if (dbProject !== gatewayProject) {
+      problems.push(`E2E_DB_CONTAINER (${DB_CONTAINER}) and E2E_GATEWAY_CONTAINER (${GATEWAY_CONTAINER}) are different stacks.`);
+    }
+    const apiPort = new URL(SUPABASE_URL).port;
+    const published = execFileSync(DOCKER, ['port', GATEWAY_CONTAINER, '8000/tcp'], { encoding: 'utf8' });
+    const gatewayPorts = [...published.matchAll(/:(\d+)\s*$/gm)].map((match) => match[1]);
+    if (!gatewayPorts.includes(apiPort)) {
+      problems.push(
+        `EXPO_PUBLIC_SUPABASE_URL uses port ${apiPort || '(none)'}, but ${GATEWAY_CONTAINER} publishes ${gatewayPorts.join(', ') || 'nothing'}: the app and the runner would use different stacks.`,
+      );
+    }
+  } catch (error) {
+    problems.push(`Could not confirm the API and containers are one stack: ${error.message}`);
   }
   try {
     const health = await fetch(`${SUPABASE_URL}/auth/v1/health`);
