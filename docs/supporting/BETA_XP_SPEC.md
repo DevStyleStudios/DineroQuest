@@ -1,8 +1,8 @@
 # XP — Beta Specification (`DQ-CAP-024`)
 
-**Status:** rule APPROVED (`DQ-DEC-023`); server and completion-screen display IMPLEMENTED — UNVERIFIED on
-`slice-01/beta-critical` (`98fba9f`, `DQ-AI-026`); copy pending (`PENDING_COPY_KEYS`). Not device-verified. No
-`05` status changed.
+**Status:** rule APPROVED (`DQ-DEC-023`); placement on Learn and Profile APPROVED (`DQ-DEC-024`). Server,
+completion, Profile, and Learn displays IMPLEMENTED — UNVERIFIED on `slice-01/beta-critical` (`DQ-AI-026`,
+`DQ-AI-027`); copy approved as working copy (`WORKING_COPY_KEYS`). Not device-verified. No `05` status changed.
 
 ## 1. Rule
 
@@ -14,9 +14,16 @@ value and nothing can be bought or exchanged with it (criterion 4). Energy is un
 
 | Surface | What it shows | State |
 | --- | --- | --- |
-| Completion, `DQ-SCR-014` | "+10 XP" under the title, read as "Ganaste 10 XP" / "You earned 10 XP", **only** when the server recorded an award above 0. A repeat completion (0) shows nothing about XP | Implemented; copy pending |
-| Profile, `DQ-SCR-017` | The account's total, with one line saying XP shows progress and has no money value | WP4; not built |
-| Learning path, `DQ-SCR-009` | `04` lists the XP total as an embedded component of the path | **Open question for the owner** (below); not built |
+| Completion, `DQ-SCR-014` | "+10 XP" under the title, read as "Ganaste 10 XP" / "You earned 10 XP", **only** when the server recorded an award above 0. A repeat completion (0) shows nothing about XP | Implemented |
+| Profile, `DQ-SCR-017` | The account's total, with one line saying XP shows progress and has no money value ("Los XP muestran tu progreso. No tienen valor en dinero.") | Implemented |
+| Learning path, `DQ-SCR-009` | The total, compactly: "20 XP" in a quiet pill in the **leading slot of the top bar**, opposite the energy chip; read as one phrase, "Tienes 20 XP" / "You have 20 XP"; not a control. No coin, gem, or currency-like glyph and no money colour. Re-read when the learner refreshes the path and after any completion | Implemented (`DQ-DEC-024`) |
+
+**Why the "no money value" line is on Profile only.** `03` `DQ-FLOW-013` requires that XP "be identified as
+nonredeemable and must not imply financial value **where clarification is needed**"; `05` `DQ-CAP-024` criterion 4
+and `04` `DQ-STATE-162` require XP to be presented as a nonredeemable progress signal. The requirement exists, so
+the line is kept (`DQ-DEC-024`). It is placed once, on Profile, where the total sits beside the learner's name and
+reads most like a balance; the Learn pill and the completion line avoid any money-like treatment instead of
+repeating the sentence.
 
 No XP appears during a lesson, on the feedback sheet, or in any notification (there are none).
 
@@ -48,13 +55,17 @@ to the account, deleted with it. No client role can write either column or call 
 
 ## 6. Verification
 
+`DQ-AI-027` (2026-11-09): Learn and Profile totals covered by component tests (shown with its spoken label; no
+figure, not 0, while unavailable; re-read on refresh). The emulator matrix result for this build is recorded in
+the `DQ-AI-027` report when run.
+
 Newly run 2026-11-09 on the isolated beta stack: pgTAP 243/243 (29 XP assertions), also after a from-zero reset;
 `npm run check` 550/550 (controller and screen XP tests). Not run: the emulator matrix with XP, any device, the
 owner's QA stack (deliberately not migrated). `DQ-CAP-024` stays `SPECIFIED` in `05` until evidence for every
 criterion is recorded by the owner.
 
-## 7. Open question
+## 7. Decided
 
-- **Path XP total.** Show the total on the learning path as `04` lists, or only on the Profile tab for beta?
-  Recommendation: Profile only for beta. The path is already the weakest surface (Part 10) and is being
-  restructured for six units; one place for the total keeps it simple. That would be a recorded `04` deviation.
+- **Path XP total** — DECIDED (`DQ-DEC-024`): shown on both Learn and Profile. This matches `04` section 7, which
+  already embeds the XP total in `DQ-SCR-009`, so no `04` deviation is needed. `09` (top bar, v1.0) and `10`
+  (`DQ-SCR-009`) record the leading-slot placement. Schedule effect: none material (about half a day, done).

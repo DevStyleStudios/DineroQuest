@@ -1,8 +1,10 @@
 # Analytics and Diagnostics — Beta Proposal
 
-**Status:** PROPOSAL (`DQ-DEC-023` item 7). **No collection is enabled, and none may be** until the owner's
-approval and the legal/privacy review that `DQ-DEC-003` requires (OA-003) are recorded. Claude Code may prepare
-the analytics implementation with collection disabled; diagnostics are proposal only.
+**Status:** PROPOSAL (`DQ-DEC-023` item 7); diagnostics **direction ACCEPTED** (`DQ-DEC-024`): platform crash
+reports plus the `error_shown` event, no separate custom error record (section B4). **No collection is enabled,
+and none may be** until the required configuration, the legal/privacy review that `DQ-DEC-003` requires
+(OA-003), and the owner's approval are recorded. Claude Code may prepare the analytics implementation with
+collection disabled.
 **Prepared by:** Claude Code (`DQ-AI-026`). **Governing:** `DQ-DEC-003` (nine events, 13-month retention, no
 separate consent screen, legal review before beta); `02` `DQ-CAP-033`, `040`, `041`, `044`; `07` section 3;
 `12` section 3.
@@ -106,3 +108,22 @@ with no screen); revisit a third-party SDK (for example Sentry) before public la
 
 Nothing in B is enabled: B1 starts only when builds reach TestFlight and Play testing; `error_shown` is off with
 the rest of analytics.
+
+### B4. Accepted direction (`DQ-DEC-024`, 2026-11-09) — what each part collects, who sees it, what controls it
+
+The owner accepted **B1 + `error_shown`** as the initial direction instead of the B2 custom record. Collection
+stays off until configuration, the OA-003 review, and the owner's approval are complete.
+
+| | Platform crash reports — iOS | Platform crash reports — Android | `error_shown` (first-party event) |
+| --- | --- | --- | --- |
+| **Collects** | For a native crash: the crashing thread's stack frames, device model, iOS version, app version and build, crash time; with TestFlight feedback, the tester's optional comment and screenshot | For a crash or "app not responding": stack trace, device model, Android version, app version and build, time | `error_code` and `screen_id`, plus the common fields in A3: pseudonymous account UUID, server time, language, app version, platform, environment. Never message text, input, content, name, email, IP-derived location, or device or advertising identifiers |
+| **Does not collect** | App content, answers, names, emails (none are in a stack frame) | Same | Everything not listed; the server refuses any other property |
+| **Who can access** | People on the Apple Developer team with an App Store Connect role that includes app analytics or TestFlight (today: the owner only) | Play Console users with "View app information" / Android vitals access (today: the owner only) | Whoever can query the Supabase project's database: the project owner through the dashboard (no client role can read the table; RLS forced, no select grant) |
+| **Stored and retained** | By Apple, under Apple's terms and retention | By Google, under Google's terms and retention | `analytics_events` in DineroQuest's Supabase project; purged after 13 months (`DQ-DEC-003`); deleted with the account |
+| **Settings that control collection** | On the device: Settings › Privacy & Security › Analytics & Improvements › "Share With App Developers" (the tester's choice). For TestFlight crash feedback, the tester's prompt choice. DineroQuest adds no SDK and no code | On the device: the "Usage & diagnostics" sharing setting (the tester's choice). DineroQuest adds no SDK and no code | **Two switches, both off by default:** a server-side setting that makes `record_event` write nothing, and a build-time client flag that makes `track()` a no-op. Both must be on for anything to be stored |
+| **Starts when** | Only once builds are distributed through TestFlight (WP11, owner-approved) | Only once builds are distributed through Play testing (WP11, owner-approved) | Only after the three conditions in A4 and the owner turning both switches on |
+| **Cost** | None beyond the developer membership | None beyond the developer account | None within the existing Supabase plan |
+| **Still to do before beta** | Describe in the privacy policy and the App Store privacy label (`DQ-CAP-044`) | Describe in the privacy policy and the Play data-safety form | Build it switched off (WP10), test it, have OA-003 review it, and then decide to switch it on |
+
+**Not chosen for now:** the B2 custom error record (revisit only if the beta shows unhandled errors that
+`error_shown` cannot place) and any third-party SDK such as Sentry (revisit before public launch).

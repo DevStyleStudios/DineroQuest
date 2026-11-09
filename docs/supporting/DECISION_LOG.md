@@ -2,6 +2,26 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-024 — Account copy approved as working copy; XP on Learn and Profile; diagnostics direction; CLI pin
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-024` |
+| Date | 2026-11-09 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `BETA_WP4_CHECKPOINT.md` section C; `BETA_XP_SPEC.md`; `04` section 7; `09` v0.10; `10` v0.9; `BETA_ANALYTICS_DIAGNOSTICS.md` section B4; `MIGRATION_LEDGER.md` "Local stack versions" |
+| 1. Push | APPROVED and done: the six commits `5917c90`…`0a90ca5` pushed to `origin/slice-01/beta-critical` (normal push, after checking the branch, remote, commits, tree, diff, and for secrets). `main` and `slice-01/step-1-environment` untouched. |
+| 2. Account copy | The WP4 copy table is **approved as working copy**, with: **"Términos de uso"** in Spanish and **"Terms of Use"** in English when the named document is meant (C3; amends the English casing in `DQ-DEC-023` item 3); the shorter navigation labels **"Privacidad y términos" / "Privacy and terms"** kept. The consent wording must be reviewed against the final privacy policy and terms before external beta. Claude Code, for consistency, also capitalised the English row label "Privacy Policy" (it names the document, as in the consent sentence); flagged for the owner. |
+| 3. XP "no money value" line | Checked: **required.** `03` `DQ-FLOW-013` ("XP must be identified as nonredeemable and must not imply financial value where clarification is needed"), `05` `DQ-CAP-024` criterion 4, and `04` `DQ-STATE-162`. Retained on Profile only. |
+| 4. XP placement | **XP total on both Learn and Profile**; the Learn display compact and accessible. Consistent with `04` section 7 (no deviation); `09` and `10` record the leading-slot placement. |
+| 5. Diagnostics | **Platform crash reports plus the `error_shown` event** accepted as the initial direction, instead of a separate custom error record. Collection stays disabled until configuration, the privacy review (OA-003), and the owner's approval are complete. |
+| 6. Supabase CLI | **Pinned to 2.119.0 on the beta branch** (every documented and scripted invocation names the version; a unit test enforces it). The QA checkout, its tooling, containers, and database are untouched and reconciled after Part 11. The Postgres difference (QA 17.6.1.171, beta 17.11.0.002) and its effect on evidence are documented. |
+| 7. Continue building | In the isolated worktree and database: finish the account screens, update the E2E flows for the tab bar and run the emulator suite, build the six-unit path and other unblocked beta requirements, continue preparing the lesson drafts. Push completed work to the beta branch after verification; no merge to `main`. |
+| Limits | Unchanged from `DQ-DEC-022` item 9: no analytics enabled, no policy published, no testers invited, no spending, no release; lesson content stays marked unreviewed; device QA and reviews are recorded only with evidence. |
+| Documents changed | This log; `BETA_WP4_CHECKPOINT.md`; `BETA_XP_SPEC.md`; `09` (v0.10); `10` (v0.9); `BETA_ANALYTICS_DIAGNOSTICS.md`; `MIGRATION_LEDGER.md`; `README.md`; `CLAUDE.md`; `BETA_FAST_TRACK_PLAN.md`; `AI_EXECUTION_LOG.md` (`DQ-AI-027`). |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-11-09 (items 1–6 of the third follow-up directive). |
+
 ## DQ-DEC-023 — Navigation, terms naming, curriculum target, XP rule, streaks deferred, analytics preparation
 
 | Field | Record |

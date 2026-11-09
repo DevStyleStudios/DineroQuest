@@ -1,7 +1,11 @@
 # WP4 Checkpoint — Account surfaces (navigation, layout, copy)
 
-**Status:** N and C2 DECIDED (`DQ-DEC-023`): two tabs, and "Términos de uso" / "Terms of use". The copy table (C1) is **not yet approved**; working copy may be built only as listed in `PENDING_COPY_KEYS`. Earlier status: PROPOSED — Prepared by Claude Code (`DQ-AI-025`) under `DQ-DEC-022`.
-Nothing here is implemented; learner-facing copy goes through this checkpoint first, as in Polish Passes 02–03.
+**Status:** DECIDED. N and C2 (`DQ-DEC-023`); **C1 approved as working copy and C3 decided (`DQ-DEC-024`,
+2026-11-09)**: "Términos de uso" in Spanish and **"Terms of Use"** in English wherever the named document is meant;
+the shorter navigation labels "Privacidad y términos" / "Privacy and terms" stay. Working copy is final enough for
+internal builds; before external beta it passes the bilingual review, and the consent and policy wording
+(`LEGAL_REVIEW_COPY_KEYS`) is checked against the final privacy policy and terms. Implemented in `DQ-AI-027`.
+Earlier status: PROPOSED — Prepared by Claude Code (`DQ-AI-025`) under `DQ-DEC-022`.
 **Scope:** `BETA_FAST_TRACK_PLAN.md` WP4 — `DQ-FLOW-007` sign-out, `DQ-FLOW-016` profile, `DQ-FLOW-017` policies and
 support; `DQ-SCR-017` Profile, `018` Edit profile, `019` Settings, `020` Resource, `022` Sign-out. Account deletion
 (`DQ-SCR-021`), password recovery, and the support form come in WP7–WP9 with their own copy.
@@ -44,19 +48,19 @@ support; `DQ-SCR-017` Profile, `018` Edit profile, `019` Settings, `020` Resourc
 | `settings.title` | Configuración | Settings | |
 | `settings.language` | Idioma | Language | Value shown as `scr002.option.es` / `.en` |
 | `settings.policies` | Privacidad y términos | Privacy and terms | |
-| `settings.support` | Ayuda y comentarios | Help and feedback | Shown from WP9 |
+| `settings.support` | Ayuda y comentarios | Help and feedback | Shown from WP9; not in the build yet |
 | `settings.signOut` | Cerrar sesión | Sign out | |
 | `settings.signingOut` | Cerrando sesión… | Signing out… | Pending state |
 | `resource.title` | Privacidad y términos | Privacy and terms | |
-| `resource.privacy` | Política de privacidad | Privacy policy | Matches the registration wording |
-| `resource.terms` | Términos de uso | Terms of use | C2 decided |
+| `resource.privacy` | Política de privacidad | Privacy Policy | Named document; English capitalised to match "Terms of Use" and the consent sentence (`DQ-DEC-024`). Legal review |
+| `resource.terms` | Términos de uso | Terms of Use | Named document (`DQ-DEC-024`). Legal review |
 | `resource.support` | Soporte | Support | |
 | `a11y.opensOutside` | Se abre fuera de la app | Opens outside the app | Screen-reader hint on each resource row |
-| `state.057.consentMissing` (revised, C2) | Debes aceptar la Política de privacidad y los Términos de uso para continuar. | You need to accept the Privacy Policy and Terms of use to continue. | Was "…y los Términos…" / "…and Terms…" |
-| `scr005.consent` (revised, C2) | Al crear una cuenta, aceptas la Política de privacidad y los Términos de uso. | By creating an account, you agree to the Privacy Policy and Terms of use. | Was "…y los Términos." / "…and Terms."; see question C3 |
-| `profile.xpTotal` | [xp] XP | [xp] XP | Added with the XP decision (`DQ-DEC-023`); number and unit |
-| `profile.xpTotalA11y` | Tienes [xp] XP | You have [xp] XP | Spoken form |
-| `profile.xpNote` | Los XP muestran tu progreso. No tienen valor en dinero. | XP shows your progress. It has no money value. | `DQ-CAP-024` criterion 4 |
+| `state.057.consentMissing` (revised, C2) | Debes aceptar la Política de privacidad y los Términos de uso para continuar. | You need to accept the Privacy Policy and Terms of Use to continue. | Was "…y los Términos…" / "…and Terms…". Legal review |
+| `scr005.consent` (revised, C2) | Al crear una cuenta, aceptas la Política de privacidad y los Términos de uso. | By creating an account, you agree to the Privacy Policy and Terms of Use. | Was "…y los Términos." / "…and Terms.". Legal review |
+| `profile.xpTotal` | [xp] XP | [xp] XP | Added with the XP decision (`DQ-DEC-023`); number and unit. Also the Learn top bar (`DQ-DEC-024`) |
+| `profile.xpTotalA11y` | Tienes [xp] XP | You have [xp] XP | Spoken form, Profile and Learn |
+| `profile.xpNote` | Los XP muestran tu progreso. No tienen valor en dinero. | XP shows your progress. It has no money value. | Required: `03` `DQ-FLOW-013` notes, `05` `DQ-CAP-024` criterion 4, `04` `DQ-STATE-162` (`DQ-DEC-024`). Profile only |
 | `scr014.xpEarned` | +[xp] XP | +[xp] XP | Completion screen (`BETA_XP_SPEC.md`) |
 | `scr014.xpEarnedA11y` | Ganaste [xp] XP | You earned [xp] XP | Spoken form |
 | `scr002.helper` (revised) | Puedes cambiarlo después en Configuración. | You can change it later in Settings. | Currently "…al crear tu cuenta" / "…when you create your account", which stops being true |
@@ -64,10 +68,21 @@ support; `DQ-SCR-017` Profile, `018` Edit profile, `019` Settings, `020` Resourc
 ## Questions for the owner
 
 - ~~**N.**~~ Decided: N1, two tabs (`DQ-DEC-023`).
-- **C1.** Approve the copy table as written, or edit it.
+- ~~**C1.**~~ Approved as working copy with the C3 change (`DQ-DEC-024`).
 - ~~**C2.**~~ Decided: "Términos de uso" / "Terms of use" everywhere (`DQ-DEC-023`).
-- **C3.** In running English text, "the Privacy Policy and Terms of use" mixes capitalisation. Keep "Terms of use"
-  exactly as decided, or capitalise it as a title in sentences ("Terms of Use")?
+- ~~**C3.**~~ Decided: "Terms of Use" in English whenever the named document is meant; "Términos de uso" in
+  Spanish; navigation labels stay "Privacidad y términos" / "Privacy and terms" (`DQ-DEC-024`).
+
+## Still needed before these screens are beta-ready
+
+| Item | Needs | Owner |
+| --- | --- | --- |
+| Privacy Policy and Terms of Use rows open real documents | The documents written (WP12), reviewed (OA-003), published, and their URLs set in `EXPO_PUBLIC_PRIVACY_POLICY_URL` / `EXPO_PUBLIC_TERMS_URL`; until then each row shows the `DQ-STATE-145` line | Claude drafts; reviewer; owner publishes |
+| Support row | A support address (OA-005) in `EXPO_PUBLIC_SUPPORT_EMAIL`; the row is hidden until then | Owner |
+| Help and feedback, Delete account | WP9 (support channel decision) and WP7 (a server-side deletion function with reauthentication) | Claude, after owner decisions |
+| Consent and policy wording | Review against the final documents (`LEGAL_REVIEW_COPY_KEYS`) | Legal/privacy reviewer |
+| Final copy | Bilingual review of the working copy with the lessons (WP3c) | Owner |
+| Device evidence | Device, VoiceOver, TalkBack, and two-account checks of sign-out and the account screens | Owner |
 
 ## Acceptance (gate A, automated)
 
