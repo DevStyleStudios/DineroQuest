@@ -28,6 +28,7 @@ This is the chronological operational record for AI-assisted implementation sess
 | `DQ-AI-022` | 2026-10-02 – 2026-10-03 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | After the owner approved the reconciliation push and the Polish Pass 02 copy: push the four reconciled commits; implement Polish Pass 02 on the approved proposal and copy; then provide the minimum targeted iPhone QA. Explicitly not authorized: account management; `main`; widening the pass; changing the mascot brief or the backups. | Completed within scope. Pushed `badf9f8..af79498` (fast-forward). Polish Pass 02 implemented in `09f18c8`; one recorded deviation (the explanation opens in the bottom sheet, to keep the top bar fixed under `DQ-DEC-010`). Documents: `09` v0.8, `10` v0.7, Copy Deck v1.2, Asset Registry, checklist Part 10, proposal and checkpoints, E2E report. | `09f18c8` and the documents commit, with `Assisted-by: Claude Code`. `jest` **497/497** in 29 suites; `bundle:check` pass; E2E at `09f18c8`: every flow and tour screen passed in all six conditions after tooling reruns — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-022.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-023` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Transcribe the owner's Part 10 iPhone QA (tranches 1–3, gate C ratings); fix the 10.13 Reduce Motion failure narrowly (the energy explainer to behave as the "Why?" sheet already does), with automated coverage, the affected tests, typecheck and lint, the emulator reduced-motion condition only, and a minimal iPhone recheck for 10.13. Explicitly not authorized: fixing any other Part 10 finding; answer or question remixing in Review; account management; the full Part 10 matrix unless shared sheet behaviour changed; `main`; device results. | Completed within scope. Part 10 transcribed as reported; 10.13 fixed in `useReducedMotion` (re-read on becoming active), owner recheck 10.13R pass; Review analysed, no change; `POLISH_PASS_03_PROPOSAL.md` (PROPOSED, no implementation). Not pushed. | `cda0331` and the documents commit, with `Assisted-by: Claude Code`. `npm run check`: `tsc`, `eslint`, `jest` **502/502** in 30 suites. E2E reduced-motion condition at `cda0331`: flows 7/7, tour 19/19 — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-023.md`. Emulator-verified, not physical-device-verified. |
 | `DQ-AI-024` | 2026-10-05 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` | Polish Pass 03 under `DQ-DEC-021` after the copy checkpoint: the email descenders; the progress bar to 16 dp; "¿Por qué?" to the right; the visible correct-answer line removed with visual and screen-reader clarity kept; a shorter zero-energy state; motion for the correct answer, energy refill, entering Review, and completion; Review set apart without changing content, scoring, wording, or answer order; a provisional shape celebration. Explicitly not authorized: path/home redesign; account management and sign-out; mascot; answer shuffling; question rewording; server or database changes. | Completed within scope, with deviations recorded below. Not pushed. | `19997e2`, `1a7faa9`, and this record, with `Assisted-by: Claude Code`. `jest` **542/542** in 32 suites; `bundle:check` pass; `supabase test db` **212/212**; E2E matrix at `1a7faa9`: every flow in all six conditions, tours 19/19 (reduced motion on a rerun) — `E2E_ANDROID_EMULATOR_REPORT_DQ-AI-024.md`. Emulator-verified, not physical-device-verified. |
+| `DQ-AI-025` | 2026-11-09 | Claude Code (Opus 5.5) | `slice-01/step-1-environment` (push); `slice-01/beta-critical` (new work, separate worktree) | After the owner's fast-track directive (`DQ-DEC-022`): recheck and push the four Polish Pass 03 commits; record the decisions and the beta-critical authorization; retire `energy.nextA11y`; verify developer-account status where possible; plan the beta in dependency order; start beta-critical work that does not depend on the iPhone QA. Explicitly not authorized: force push; `main`; spending; publishing policies; inviting testers; public deployment; enabling analytics or diagnostics collection; recording device or gate C results. | Completed within scope. Pushed `a9ebf82..b6a09a6` (fast-forward, after a recheck and dry run); `main` untouched. New work on `slice-01/beta-critical` in a separate worktree so the owner's QA checkout stays at `b6a09a6`; not pushed. Developer accounts: Expo login found; Apple and Google membership not confirmable from here. | `bb9db40`, `e75ce4d`, and the checkpoint/record commit, with `Assisted-by: Claude Code`. `npm run check`: `tsc`, `eslint`, `jest` **542/542** in 32 suites (one earlier run in the new worktree had 2 transient failures that did not reproduce in four reruns; details below). No E2E, database, or device run: no application behaviour changed. |
 
 ## Session notes
 
@@ -1407,3 +1408,43 @@ finding is the known `register-consent` false positive at the largest sizes.
 Every E2E result is **emulator-verified, not physical-device-verified**. **Not verified, and not claimed:** anything
 on the iPhone (descenders, the bar's look, the feel of the motion, VoiceOver, dark + largest in full); gates B and C.
 **Ledger:** no status in `05_FEATURE_LEDGER.md` changed.
+
+### `DQ-AI-025` — Push, `DQ-DEC-022`, beta fast-track plan, lesson drafts
+
+**Authority.** The owner's directive of 2026-11-09, recorded as `DQ-DEC-022`.
+
+**Push.** Rechecked before pushing: branch `slice-01/step-1-environment`, `HEAD` `b6a09a6`, remote
+`DevStyleStudios/DineroQuest`, 0 behind and 4 ahead of `origin`, `main` and `origin/main` both `d06058f`, only the
+owner's untracked `DINEROQUEST_MASCOT_BRIEF.md` in the tree. `git push origin slice-01/step-1-environment`:
+`a9ebf82..b6a09a6`. Remote refs confirmed afterwards with `git ls-remote`.
+
+**Isolation.** The owner's iPhone QA runs Metro from `B:\Projects\DineroQuest`, so all new work is on branch
+`slice-01/beta-critical` in the worktree `B:\Projects\DineroQuest-beta` (a `node_modules` junction to the main
+checkout; remove it with `cmd /c rmdir` before `git worktree remove`). The local database was not touched.
+
+**Done.**
+
+| Item | Result |
+| --- | --- |
+| `DQ-DEC-022` | Recorded: push, `DQ-AI-024` items accepted subject to Part 11 and gate C, beta-critical authorization, targets, XP kept, streaks deferred for beta (the `02`/`05` classification and status edits not applied, pending the owner), analytics and diagnostics recommendations only, curriculum floor unchanged, limits |
+| Index and adapter | `00` section 3 gate note; `CLAUDE.md` rewritten for the new authorization (the Step 7 text was stale) |
+| `energy.nextA11y` | Reference check: only its own definitions in `copy.ts`. Removed, Copy Deck v1.4 marks it RETIRED, a test asserts it absent |
+| `BETA_FAST_TRACK_PLAN.md` | Targets; why external testers cannot start on 2026-12-11; WP0–WP15 in dependency order with owners and estimates; curriculum options A/B/C (recommend A, six lessons, with a 2026-12-18 fallback trigger); XP, analytics, and diagnostics recommendations; schedule; owner-only actions |
+| `BETA_LESSON_DRAFTS.md` | Unreviewed drafts: `budgeting-101` Q4–Q5, `credit-101` and `banking-101` (five questions each), both languages, with reviewer notes. Not in any migration or seed |
+| `BETA_WP4_CHECKPOINT.md` | Navigation options (recommend two tabs, as `06` section 6.1 specifies), layout, and proposed copy for the account surfaces; awaiting the owner |
+| `OWNER_ACTIONS.md` | OA-002 findings; OA-009 Android phone; OA-010 reviewer engagement |
+
+**Account status, as found (not membership evidence).** `eas whoami`: `devstylestudios`, accounts
+`devstylestudios` and `dev-style-studios` (Owner); no EAS project for this app. An EAS-cached Apple ID session was
+last used 2026-09-28; whether the Apple Developer Program membership is active cannot be seen without an
+interactive Apple sign-in. Nothing on this PC shows Google Play Console status, and the Gmail connector failed to
+authenticate, so no confirmation email could be checked. Supabase: `dineroquest-dev` exists, paused. A read of the
+cached Apple auth files was refused by the permission system and not pursued.
+
+**Verification.** `npm run check` in the worktree: `tsc` and `eslint` clean; `jest` 542/542 in 32 suites. The
+first `jest` run in the new worktree reported 2 failures (one in `accessibility-components.test.tsx`), consistent
+with a cold transform cache under the new path; four further runs passed 542/542. Recorded as a possible
+flake to watch, not a defect. No E2E matrix (no application behaviour changed), no database test, no device run.
+
+**Not done, and not claimed.** Part 11 and gate C (the owner's). No `05` status changed. Nothing pushed after
+`b6a09a6`.
