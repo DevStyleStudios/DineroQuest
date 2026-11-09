@@ -1,0 +1,97 @@
+# Flow 4 — lesson start -> select -> deliberate check -> correct feedback x3 ->
+# perfect-score completion -> path reconciled, and still completed after a restart.
+# Continues from flow 2: signed in, on the path, lesson not yet completed.
+# DQ-FLOW-009-011, 013; DQ-SCR-010-012, 014, 009; DQ-CAP-016-018, 020-022, 030;
+# DQ-STATE-043, 026, 155, 160, 025.
+appId: host.exp.exponent
+name: 04 perfect completion
+tags:
+  - core
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- extendedWaitUntil:
+    visible:
+      id: lesson-start
+    timeout: 30000
+# The perfect-score rule is stated before it matters (DQ-CAP-030).
+- assertVisible:
+    id: lesson-start-rule
+- takeScreenshot: 04-1-lesson-start
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+# DQ-STATE-043: nothing selected, submit unavailable with a visible reason.
+- assertVisible:
+    id: question-submit
+    enabled: false
+- assertVisible: ${MAESTRO_T_NO_SELECTION}
+- assertVisible: ".*1.*3.*"
+- takeScreenshot: 04-2-question-1
+# Question 1: correct option 1.
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "1"
+- assertVisible: ${MAESTRO_T_PRAISE}
+- takeScreenshot: 04-3-correct
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+# Question 2: correct option 2.
+- extendedWaitUntil:
+    visible: ".*2.*3.*"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "2"
+- assertVisible: ${MAESTRO_T_PRAISE}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+# Question 3: correct option 0.
+- extendedWaitUntil:
+    visible: ".*3.*3.*"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "0"
+- assertVisible: ${MAESTRO_T_PRAISE}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+# Completion is shown only once the server has accepted it (DQ-STATE-160).
+- extendedWaitUntil:
+    visible:
+      id: complete-title
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_COMPLETE_TITLE}
+- takeScreenshot: 04-4-complete
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: complete-next
+- extendedWaitUntil:
+    visible: ".*${MAESTRO_T_STATUS_COMPLETED}"
+    timeout: 30000
+- assertVisible:
+    id: path-all-complete
+- takeScreenshot: 04-5-path-completed
+# Restart: the completion is the server's, so it survives (DQ-CAP-021).
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible: ".*${MAESTRO_T_STATUS_COMPLETED}"
+    timeout: 60000
+- takeScreenshot: 04-6-after-restart

@@ -1,0 +1,14 @@
+# Force-stop and reopen without clearing anything: the session and the device
+# preferences survive, exactly as after a process kill.
+#
+# Expo Go is started explicitly before the project link is opened. Opening the
+# link straight after the force-stop occasionally raced it on the emulator and
+# brought another app's task to the front.
+appId: host.exp.exponent
+---
+- stopApp
+- launchApp:
+    appId: host.exp.exponent
+    stopApp: false
+- openLink: ${APP_URL}
+- runFlow: dismiss-expo-go.yaml

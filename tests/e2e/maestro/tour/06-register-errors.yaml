@@ -1,0 +1,34 @@
+# Accessibility tour, step 06-register-errors: registration with field errors (DQ-STATE-056)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 06-register-errors
+---
+- tapOn:
+    id: register-name
+- inputText: ${NAME}
+- tapOn:
+    id: register-email
+- inputText: "not-an-email"
+- tapOn:
+    id: register-password
+- inputText: "short"
+- pressKey: Enter
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-language-${LANG}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-consent
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-submit
+# At the largest text size the messages can be above or below the fold after the
+# submit, so each is scrolled into view before it is checked.
+- scrollUntilVisible:
+    element:
+      text: ${MAESTRO_T_INVALID_EMAIL}
+    direction: UP
+    timeout: 20000

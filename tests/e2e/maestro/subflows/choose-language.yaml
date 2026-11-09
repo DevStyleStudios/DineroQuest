@@ -1,0 +1,28 @@
+# DQ-SCR-002 then DQ-SCR-003: choose ${LANG} ("es" or "en"), continue through
+# onboarding, arrive at account entry (DQ-SCR-004).
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible:
+      id: language-continue
+    timeout: 60000
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: language-option-${LANG}
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: language-continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding-continue
+    timeout: 30000
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: onboarding-continue
+- extendedWaitUntil:
+    visible:
+      id: welcome-register
+    timeout: 30000

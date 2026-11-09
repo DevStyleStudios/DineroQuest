@@ -1,0 +1,13 @@
+# Accessibility tour, step 04-sign-in: sign-in, empty (DQ-SCR-006)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 04-sign-in
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: welcome-signin
+- extendedWaitUntil:
+    visible:
+      id: signin-email
+    timeout: 30000

@@ -1,0 +1,90 @@
+# Flow 2 — register a fresh scratch account -> the path shows the first lesson.
+# DQ-FLOW-004, DQ-FLOW-008; DQ-SCR-005, DQ-SCR-009; DQ-CAP-004;
+# DQ-STATE-042, 056, 059, 005, 040, 027.
+appId: host.exp.exponent
+name: 02 register
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: welcome-register
+- extendedWaitUntil:
+    visible:
+      id: register-name
+    timeout: 30000
+# DQ-STATE-042/059: no error before an attempt; submit unavailable with a visible reason.
+- assertNotVisible: ${MAESTRO_T_REQUIRED}
+- assertVisible:
+    id: register-submit
+    enabled: false
+- takeScreenshot: 02-1-register-empty
+# DQ-STATE-056: an invalid email and a short password are reported by field.
+- tapOn:
+    id: register-name
+- inputText: ${NAME}
+- tapOn:
+    id: register-email
+- inputText: "not-an-email"
+- tapOn:
+    id: register-password
+- inputText: "short"
+- pressKey: Enter
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-consent
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-submit
+# At the largest text size the messages can be above or below the fold after the
+# submit, so each is scrolled into view before it is checked.
+- scrollUntilVisible:
+    element:
+      text: ${MAESTRO_T_INVALID_EMAIL}
+    direction: UP
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ${MAESTRO_T_PASSWORD_SHORT}
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 02-2-register-errors
+# Correct both fields and register. After scrolling down to the password message the
+# email field can be above the viewport at the largest text size (found in DQ-AI-015,
+# dark + largest), so each field is scrolled to before it is tapped.
+- runFlow:
+    file: ../subflows/tap-up.yaml
+    env:
+      TARGET: register-email
+- eraseText: 40
+- inputText: ${EMAIL}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-password
+- eraseText: 40
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-language-${LANG}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: register-submit
+- extendedWaitUntil:
+    visible:
+      id: path-lesson-budgeting-101
+    timeout: 60000
+# DQ-STATE-040/027: a first-time path, one recommended lesson, stated in text.
+- assertVisible:
+    id: path-lead
+- assertVisible: ${MAESTRO_T_FIRST_TIME}
+- assertVisible: ".*${MAESTRO_T_STATUS_RECOMMENDED}.*"
+- takeScreenshot: 02-3-path-first-time

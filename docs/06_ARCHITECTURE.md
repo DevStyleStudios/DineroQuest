@@ -2,8 +2,8 @@
 Document: 06_ARCHITECTURE.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.2
-Last updated: 2026-09-10
+Version: 0.3
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -17,6 +17,16 @@ Implementation gate: OPEN (controlled Slice 01 only)
 ## Controlled Slice 01 interpretation — 2026-09-10
 
 `DQ-DEC-006` supersedes stale references in this document to XP, streaks, an account-level mistake allowance, refill, profile/sign-out surfaces, and a multi-unit fixture. Slice 01 uses one terminal-on-first-wrong attempt with immediate retry, one bilingual Budgeting lesson, hidden single-tab navigation, and the approved offline/session/root-error carriers. No XP field or logic is permitted in this slice.
+
+## Energy — `DQ-DEC-015`, 2026-10-01
+
+`DQ-DEC-015` supersedes the terminal-on-first-wrong attempt above. Slice 01 has account-level energy (maximum 25; 1 per answer and 1 more for a wrong answer; +1 per 30 minutes of server time), and a wrong answer no longer ends the attempt: the server returns a missed question after the first pass until it is answered correctly. For this document:
+
+- **Server authority (principle 1).** The server owns the balance, the refill clock, and the question queue. Every attempt reply names the `next` item — a question and its round — and the client asks exactly that. No client function computes a balance, a refill, or what comes next.
+- **Operations (section 9.2).** `getEnergy` (read) is added. `submitAnswer` takes the round and returns `next` and the energy after the answer instead of a remaining allowance. `startLessonAttempt`, `getAttemptStatus` return `next` and energy. `restoreMistakeAllowance` is not created: no client action refills energy.
+- **State ownership (section 8).** Energy lives in the query cache under `['energy', userId]`, read by the path and the lesson through a shared hook and seeded from write replies. It is never persisted locally and never mutated optimistically. The lesson reducer holds the current question and round from the server's `next`.
+- **Errors (section 10.2).** A start or answer refused at 0 energy is `ALLOWANCE_EXHAUSTED` → `DQ-STATE-196` (not `158`): the selection is kept and energy is re-read for the time to the next unit. A submission for anything other than the server's `next` item reconciles through `getAttemptStatus`.
+- **Routes (section 5).** `attempt-ended` (`DQ-SCR-015`) is removed. An attempt ended under the superseded rule returns the learner to the lesson start.
 
 # 1. Purpose and authority
 
@@ -346,14 +356,15 @@ Names are intended. Signatures are defined here; behavior and authorization are 
 | `completePasswordReset` | Auth | Complete recovery from a valid link | `DQ-CAP-007` |
 | `reauthenticate` | Auth | Prove identity before a destructive action | `DQ-CAP-009` |
 | `getProfile` | Read | Own profile, including language, XP, streak, allowance | `DQ-CAP-008`, `DQ-CAP-015` |
+| `getEnergy` | RPC (read) | The learner's energy settled at server time: balance, maximum, next refill time, server time (`DQ-DEC-015`) | `DQ-CAP-026`, `DQ-CAP-027` |
 | `updateProfile` | Write | Update display name and language only | `DQ-CAP-008` |
 | `getLearningPath` | Read | Published units and lessons with the learner's progress, for a language and content version | `DQ-CAP-012`–`DQ-CAP-015` |
 | `startLessonAttempt` | RPC | Create an authoritative attempt, returning the attempt identifier and content version | `DQ-CAP-016`, `DQ-CAP-023` |
 | `getLessonContent` | RPC | Return question prompts, options, and ordering **without correct answers** | `DQ-CAP-016`, `DQ-CAP-034` |
-| `submitAnswer` | RPC | Evaluate a submitted option server-side and return result, explanation, and remaining allowance | `DQ-CAP-017`, `DQ-CAP-018`, `DQ-CAP-026` |
+| `submitAnswer` | RPC | Evaluate a submitted option server-side for the server's `next` (question, round) and return result, explanation, the correct option after recording (`DQ-DEC-013`), the next item, and energy (`DQ-DEC-015`) | `DQ-CAP-017`, `DQ-CAP-018`, `DQ-CAP-026` |
 | `completeLessonAttempt` | RPC | Apply the completion rule, record completion, award XP, all idempotently | `DQ-CAP-020`, `DQ-CAP-021`, `DQ-CAP-024`, `DQ-CAP-030` |
 | `getAttemptStatus` | RPC | Resolve an uncertain outcome by authoritative read | `DQ-CAP-021`, `DQ-CAP-022` |
-| `restoreMistakeAllowance` | RPC | The approved refill operation | `DQ-CAP-027` — **blocked** |
+| `restoreMistakeAllowance` | RPC | Not created: under `DQ-DEC-015` energy refills by server time only | `DQ-CAP-027` |
 | `deleteOwnAccount` | RPC | Delete the account after reauthentication | `DQ-CAP-009` |
 | `submitSupportRequest` | Write | Submit beta feedback or a support request | `DQ-CAP-042` |
 
@@ -426,7 +437,7 @@ type AppError = {
 | `LESSON_UNAVAILABLE` | `DQ-STATE-140` | No |
 | `CONTENT_VERSION_MISMATCH` | `DQ-STATE-141` | Restart under the current version |
 | `TRANSLATION_MISSING` | `DQ-STATE-142` | No |
-| `ALLOWANCE_EXHAUSTED` | `DQ-STATE-158` | Through the approved refill path |
+| `ALLOWANCE_EXHAUSTED` | `DQ-STATE-196` (`DQ-DEC-015`) | When energy refills; the selection and place are kept |
 | `ATTEMPT_ALREADY_COMPLETED` | `DQ-STATE-073` | Not a failure; reconcile and continue |
 | `SERVER_UNAVAILABLE` | `DQ-STATE-090` | Yes |
 | `UNKNOWN` | `DQ-STATE-094` | Yes, when no write was attempted |

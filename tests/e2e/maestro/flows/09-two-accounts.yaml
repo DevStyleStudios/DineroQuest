@@ -1,0 +1,37 @@
+# Flow 9 — two accounts on one emulator. A (${EMAIL_A}) completed the lesson in
+# flow 4; B (${EMAIL_B}) has not. B never sees A's completion, and A still sees it
+# afterwards. The runner cross-checks the rows in the database.
+# DQ-CAP-032; DQ-STATE-128, 132. Not two-device evidence (11 section 5.2).
+appId: host.exp.exponent
+name: 09 two accounts
+tags:
+  - two-account
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL_B}
+- assertNotVisible: ".*${MAESTRO_T_STATUS_COMPLETED}"
+- assertNotVisible:
+    id: path-all-complete
+- takeScreenshot: 09-1-account-b
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL_A}
+- extendedWaitUntil:
+    visible: ".*${MAESTRO_T_STATUS_COMPLETED}"
+    timeout: 30000
+- takeScreenshot: 09-2-account-a
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL_B}
+- assertNotVisible: ".*${MAESTRO_T_STATUS_COMPLETED}"
+- takeScreenshot: 09-3-account-b-again

@@ -6,9 +6,9 @@ Product: DineroQuest
 
 Status: ACTIVE — CANONICAL
 
-Version: 0.3
+Version: 0.4
 
-Last updated: 2026-09-10
+Last updated: 2026-10-01
 
 Governing index: 00\_PROJECT\_INDEX.md
 
@@ -19,6 +19,8 @@ Canonical status source after creation: 05\_FEATURE\_LEDGER.md
 Implementation gate: OPEN (controlled Slice 01 only)
 
 Intended authority after approval: ACTIVE — CANONICAL
+
+> **2026-10-01 amendment (v0.4):** `DQ-DEC-015` (energy) approved through the section 12 procedure (`docs/supporting/SCOPE_CHANGE_DQ-DEC-015_ENERGY.md`). `DQ-CAP-026`, `DQ-CAP-027`, and `DQ-CAP-030` are restated in section 5, and sections 14.2, 14.3, and 14.6 record the decision. `DQ-DEC-001` and `DQ-DEC-002` are superseded. Advertising, paid subscriptions, and any paid or ad-based refill remain PROHIBITED IN MVP (section 7).
 
 ## **1\. Purpose and authority**
 
@@ -149,11 +151,11 @@ The capability is within the MVP boundary, but the condition that would make it 
 | DQ-CAP-023 | Content-version compatibility | Progress and attempts remain interpretable when published lesson content changes. | BETA REQUIRED | Includes detection and safe handling of incompatible lesson versions. Excludes a full content-management system. | DQ-CAP-013, DQ-CAP-020, DQ-CAP-022 | Prevents invalid progress and misleading results during curriculum revisions. |
 | DQ-CAP-024 | XP reward | Valid learning activity may produce a simple server-authoritative XP reward. | CORE MVP | Includes a transparent, nonredeemable progress signal. Excludes cash value, purchasing power, or user-controlled awards. | DQ-CAP-020, DQ-CAP-021, DQ-CAP-034 | Provides a minimal game-based reinforcement mechanism. |
 | DQ-CAP-025 | Level progression | Accumulated XP produces a visible derived level. | DEFERRED | Excluded from initial implementation unless later evidence shows it improves comprehension or return without distraction. | DQ-CAP-024 | Not necessary to test the core learning promise. |
-| DQ-CAP-026 | Hearts and lesson gating | Wrong answers reduce a mistake allowance that may restrict lesson access. | APPROVED — MECHANISM DECISION REQUIRED | ALLOWANCE SIZE, SCOPE, AND RESET RULE NOT YET APPROVED. The capability is in scope, but no numeric allowance, no scope (per attempt, per lesson, or per account), and no reset rule has been decided, so no heart deduction or gating may be implemented. See section 14.2 and `docs/supporting/DECISION_MEMO_2026-08-01.md` decision 1. | DQ-CAP-017, DQ-CAP-018 | Requires resolution because it may conflict with achievable, nonpunitive learning. |
-| DQ-CAP-027 | No-hearts refill | A learner with no remaining hearts can restore access through an approved refill mechanism. | APPROVED — MECHANISM DECISION REQUIRED | Depends entirely on the resolution of DQ-CAP-026. No waiting, payment, ad-viewing, or coercive refill is approved, and NO PERMITTED MECHANISM HAS YET BEEN NAMED, so no refill may be implemented. If DQ-CAP-026 is resolved as a per-attempt allowance, retry is the recovery and this capability should be reclassified DEFERRED. See section 14.2 and `docs/supporting/DECISION_MEMO_2026-08-01.md` decision 2. | DQ-CAP-026 | Prevents an unresolved gating mechanic from silently generating additional scope. |
+| DQ-CAP-026 | Hearts and lesson gating | Wrong answers reduce a mistake allowance that may restrict lesson access. Resolved as account-level **energy** (`DQ-DEC-015`). | APPROVED | Energy is per account, server-authoritative, maximum 25; a new account starts full. Each answer recorded uses 1, and a wrong answer uses 1 more; the balance never goes below 0 (a wrong answer with 1 left takes it to 0 and is not refused). With 0 energy no lesson attempt can be started or resumed and no answer submitted; an attempt with nothing left to answer can still be completed, and completing costs nothing. A wrong answer does not end the attempt. Energy never shames, warns of loss, sends a reminder, or withdraws earned progress (Charter v0.4). See section 14.2. | DQ-CAP-017, DQ-CAP-018 | Tests whether learners keep learning when mistakes do not end a lesson and whether a time-paced pool is accepted. |
+| DQ-CAP-027 | No-hearts refill | A learner with no remaining hearts can restore access through an approved refill mechanism. Resolved as **time-based energy refill** (`DQ-DEC-015`). | APPROVED | The only permitted mechanism is time: +1 energy per 30 minutes of server time, up to 25, the remainder carried over; the time until the next unit is shown while energy is 0. No client action refills energy, and the client clock cannot speed it. Payment, advertisement-viewing, gems, and subscriptions are excluded (section 7) and require a separate commercial and legal decision. See section 14.2. | DQ-CAP-026 | Gives energy a non-commercial recovery path. |
 | DQ-CAP-028 | Streaks | Consecutive-day activity may be represented as a motivational streak. | APPROVED — DAY-BOUNDARY DECISION REQUIRED | No streak loss, urgency messaging, or reminders are approved. The exclusion of time-zone dependency and the existence of DQ-CAP-045 are in conflict, because a streak requires a definition of a day. No streak calculation may be implemented until the day boundary is decided. See section 14.4 and `docs/supporting/DECISION_MEMO_2026-08-01.md` decision 4. | DQ-CAP-022, DQ-CAP-045 | Requires evaluation against voluntary-return and noncoercion principles. |
 | DQ-CAP-029 | Badges | Learners may receive collectible milestone acknowledgements. | DEFERRED | Excludes badge rules, badge inventory, badge screens, and badge-specific assets from initial MVP. | DQ-CAP-020 | Adds reward breadth without being necessary for core validation. |
-| DQ-CAP-030 | Perfect-score completion rule | A lesson is marked complete only when every answer is correct. | APPROVED | The perfect-score rule governs completion. The rule remains a beta hypothesis and its learner-frustration and learning consequences must be measured during beta and reported against the validation criteria in `01_PRODUCT_CHARTER.md` section 8. Note that this rule constrains DQ-CAP-026: once any answer is incorrect the attempt can no longer complete, so a multi-mistake allowance has no function. See section 14.2. | DQ-CAP-018, DQ-CAP-020 | Materially affects completion, trust, and validation data. |
+| DQ-CAP-030 | Perfect-score completion rule | A lesson is marked complete only when every answer is correct. Restated by `DQ-DEC-015`: complete when every question has been answered correctly once. | APPROVED | A missed question returns after the first pass, and again, until it is answered correctly; the lesson completes when every question has been answered correctly once, re-asked answers included. Completion still requires every question correct; it no longer requires them correct on the first try. Evaluated server-side. The rule remains a beta hypothesis and its frustration and learning consequences must be measured during beta against `01_PRODUCT_CHARTER.md` section 8. See sections 14.2 and 14.3. | DQ-CAP-018, DQ-CAP-020 | Materially affects completion, trust, and validation data. |
 | DQ-CAP-031 | Leaderboard | Learners may opt into comparison based on approved public progress fields. | DEFERRED | No leaderboard, podium, public ranking, or profile exposure belongs in initial MVP. | DQ-CAP-024 | Adds privacy and social-comparison complexity without proving learning value. |
 | DQ-CAP-032 | Private-by-default progress and account isolation | Each learner can access only their own private account and progress. | BETA REQUIRED | Excludes linked-account access and public progress by default. | DQ-CAP-004, DQ-CAP-005 | Tests and protects the Charter’s privacy promise. |
 | DQ-CAP-033 | Minimal data collection | Core learning operates without bank credentials, balances, transactions, credit reports, SSNs, contacts, or precise location. | BETA REQUIRED | Collection is limited to approved account, learning, consent, and minimal diagnostic data. | DQ-CAP-004, DQ-CAP-032 | Protects trust and keeps education independent of sensitive financial data. |
@@ -575,7 +577,7 @@ A decision recorded here is not final project truth until it also appears as an 
 
 **Consequence while unresolved:** Public-launch readiness cannot be evaluated. The beta floor of one complete lesson per unit is unaffected and remains in force.
 
-### **14.2 Mistake allowance, gating, and refill — APPROVED IN PRINCIPLE; MECHANISM UNRESOLVED**
+### **14.2 Mistake allowance, gating, and refill — DECIDED (`DQ-DEC-015`, 2026-10-01)**
 
 **Affected capabilities:** DQ-CAP-026, DQ-CAP-027, and by interaction DQ-CAP-030
 
@@ -587,6 +589,8 @@ A decision recorded here is not final project truth until it also appears as an 
 
 **Consequence while unresolved:** No heart deduction, no gating, and no refill may be implemented. `DQ-SCR-015` may not be designed. `restore_mistake_allowance` may not be written. `profiles.mistake_allowance_remaining` has no approved default and cannot be initialized.
 
+**Decided 2026-10-01 (`DQ-DEC-015`; supersedes `DQ-DEC-001` and `DQ-DEC-002`).** The text above is kept as history. The allowance is account-level energy: maximum 25, a new account starts full, 1 per answer and 1 more for a wrong answer, never below 0. The only refill is time: +1 per 30 minutes of server time up to 25, the remainder carried. At 0 no attempt can be started or resumed and no answer submitted; the time until the next unit is shown. A wrong answer no longer ends the attempt, which resolves the interaction with `DQ-CAP-030` described above: the question returns until it is answered correctly. Energy lives in `learner_energy`, not `profiles`; there is no `restore_mistake_allowance` operation, because no client action refills energy. `DQ-SCR-015` is retired for Slice 01. Advertising, gems, and paid refills remain prohibited (section 7). Full record: `docs/supporting/SCOPE_CHANGE_DQ-DEC-015_ENERGY.md`.
+
 ### **14.3 Perfect-score completion — DECIDED**
 
 **Affected capability:** DQ-CAP-030
@@ -596,6 +600,8 @@ A decision recorded here is not final project truth until it also appears as an 
 **Recorded as a beta hypothesis.** The Foundation identified this rule as a potential source of unnecessary frustration, and the Charter prioritises explanation, confidence, and achievable progress. The rule's frustration and learning consequences must be measured during beta and reported against the validation criteria in `01_PRODUCT_CHARTER.md` section 8. If beta evidence shows repeated restarts on the same lesson, a change to a threshold rule may be proposed through the scope-change procedure in section 12.
 
 **Consequence:** DQ-FLOW-013 is no longer blocked by this decision. `03_USER_FLOWS.md` must describe the threshold-met and threshold-not-met paths, and `04_SCREEN_STATE_MATRIX.md` specifies them as `DQ-STATE-160` and `DQ-STATE-161`.
+
+**Restated 2026-10-01 (`DQ-DEC-015`).** A lesson is complete when every question has been answered correctly once, re-asked answers included. Missed questions return in the same attempt, so an attempt no longer ends with the threshold unmet; `DQ-STATE-161` is reached only by an attempt ended under the superseded `DQ-DEC-001` rule. The beta-hypothesis measurement above still applies, now to repeated re-asks and to time spent blocked at 0 energy.
 
 ### **14.4 Streaks and the day boundary — APPROVED IN PRINCIPLE; DAY BOUNDARY UNRESOLVED**
 
@@ -622,8 +628,8 @@ A decision recorded here is not final project truth until it also appears as an 
 | Subsection | Subject | State | Blocks |
 | ----- | ----- | ----- | ----- |
 | 14.1 | Public-launch curriculum floor | UNRESOLVED | Launch-entry evaluation |
-| 14.2 | Mistake allowance, gating, refill | Approved in principle; mechanism unresolved | DQ-CAP-026, DQ-CAP-027; design of DQ-SCR-015 |
-| 14.3 | Perfect-score completion | **DECIDED** | Nothing; DQ-FLOW-013 is unblocked |
+| 14.2 | Mistake allowance, gating, refill | **DECIDED** — energy (`DQ-DEC-015`) | Nothing; `DQ-SCR-015` retired |
+| 14.3 | Perfect-score completion | **DECIDED**; restated by `DQ-DEC-015` | Nothing; DQ-FLOW-013 is unblocked |
 | 14.4 | Streaks and day boundary | Approved in principle; day boundary unresolved | DQ-CAP-028, DQ-CAP-045 |
 | 14.5 | Validation analytics | Approved in principle; event set unresolved | DQ-CAP-041, DQ-CAP-044, external beta |
 

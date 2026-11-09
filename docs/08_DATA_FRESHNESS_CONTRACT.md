@@ -2,8 +2,8 @@
 Document: 08_DATA_FRESHNESS_CONTRACT.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.2
-Last updated: 2026-09-10
+Version: 0.3
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 01_PRODUCT_CHARTER.md
@@ -19,6 +19,10 @@ Implementation gate: OPEN (controlled Slice 01 only)
 ## Controlled Slice 01 interpretation — 2026-09-10
 
 For Slice 01, `DQ-DEC-006` supersedes stale XP, streak, profile-allowance, and refill cache references. Protected cache keys remain account-bound. Pending reconciliation persists only an attempt/idempotency reference; there is no automatic support escalation.
+
+## Energy — `DQ-DEC-015`, 2026-10-01
+
+Energy is server-authoritative and never optimistically updated. Its cache key is `['energy', userId]`, account-bound like every protected key. It is read on entry to `DQ-SCR-009`, `010`, and `011`, on foreground return, and when the next unit is due; every attempt write that returns energy (`start_lesson_attempt`, `submit_answer`, and `get_attempt_status`) replaces the cached value directly, and a write refused at 0 invalidates it so the time to the next unit is re-read. The time to the next unit is computed from the server's `next_refill_at` and `server_now`, correcting for the device's clock offset; the device clock never decides when energy refills. If energy cannot be read and nothing is cached, it is unknown (`DQ-STATE-199`): no block is claimed and the server's answer to a write decides. The rows below that name the `profile` allowance read, for Slice 01, as `energy`.
 
 # 1. Purpose and authority
 
@@ -76,6 +80,7 @@ The authoritative system controls the following. Nothing else in the product may
 | Lesson completion | `lesson_progress` | Yes | **Never** |
 | XP total and award | `profiles`, `lesson_attempts` | Yes | **Never** |
 | Mistake allowance remaining | `profiles` | Yes | **Never** |
+| Energy balance and next refill time (`DQ-DEC-015`) | `learner_energy` via the attempt operations and `get_energy` | Yes, as returned | **Never** |
 | Streak value | `profiles` | Yes | **Never** |
 | Policy acceptance | `policy_acceptances` | Yes | No |
 | Account deletion status | `auth.users` | No | No |
@@ -125,7 +130,7 @@ Rules:
 | `DQ-SCR-012` Answer feedback | Result returned by `submit_answer` | Immediate | Never refetched; the returned result is the record |
 | `DQ-SCR-013` Exit confirmation | `attempt` | On open | Must reflect what was actually accepted |
 | `DQ-SCR-014` Lesson completion | Result of `complete_lesson_attempt`, `profile` | Immediate, then `profile` and `progress` refetch | See section 7.3 |
-| `DQ-SCR-015` Allowance exhausted | `profile` allowance | On entry | Blocked pending `DQ-CAP-026` |
+| `DQ-SCR-015` Allowance exhausted | — | — | Retired for Slice 01 (`DQ-DEC-015`); the out-of-energy state is shown on `DQ-SCR-009`–`011` from `energy` |
 | `DQ-SCR-016` Completion reconciliation | `attempt-status`, `progress`, `profile` | On entry — always a fresh authoritative read | Never served from cache; see section 8 |
 | `DQ-SCR-017` Profile | `profile`, `progress` | Entry, foreground return | |
 | `DQ-SCR-018` Profile edit | `profile` | On open | Unsaved local edits are never cached |
@@ -155,6 +160,7 @@ Therefore `DQ-SCR-010` performs a fresh authoritative read on entry regardless o
 | Session validity | 0 — always re-resolved on launch and foreground return | Re-resolve | Privacy; a stale session decision exposes protected content |
 | `profile` (display name, language) | 5 minutes | Background refetch, no visual disruption | Changes rarely and only by the learner's own action |
 | `profile` (XP, allowance, streak) | 60 seconds when a lesson is in progress; 5 minutes otherwise | Background refetch | These change as a direct result of learner action |
+| `energy` (`DQ-DEC-015`) | Until the server's next refill time, or the next write | Refetch when the next unit is due; on entry and foreground return | Changes by the learner's answers and by server time |
 | `learning-path` | 5 minutes | Background refetch; disclose `DQ-STATE-115` if the refetch fails | The learner's primary surface |
 | `progress` | 5 minutes | Background refetch | Bound to the path |
 | `units`, `lessons`, `lesson-content` | Until `contentVersion` changes | New key | Curriculum is static between publications |
@@ -180,8 +186,9 @@ This is the core of the contract: which mutation makes which read untrue.
 | Sign-out | Entire cache | n/a | Belt and braces; the key structure is the guarantee |
 | Language change | `units`, `lessons`, `learning-path`, `lesson-content` for the old language | Immediate for the visible surface | New keys; old entries expire naturally |
 | Profile update | `profile` | Immediate | |
-| `start_lesson_attempt` accepted | `attempt`, `profile` (allowance) | Immediate | |
-| `submit_answer` accepted | `attempt`, `profile` (allowance) | Immediate from the returned result — no extra request | The response carries the new values |
+| `start_lesson_attempt` accepted | `attempt`, `energy` (from the reply) | Immediate | |
+| A start or answer refused at 0 energy | `energy` | Immediate refetch | For the time to the next unit (`DQ-STATE-196`) |
+| `submit_answer` accepted | `attempt`, `energy` | Immediate from the returned result — no extra request | The response carries the new values, including the server's `next` item |
 | `complete_lesson_attempt` accepted | `progress`, `learning-path`, `profile` (XP, streak), `attempt` | Immediate | See section 7.3 |
 | Completion **not** meeting the threshold | `progress` (attempt count, best score), `learning-path`, `attempt` | Immediate | XP and completion are unchanged |
 | Account deletion confirmed | Entire cache; local storage | n/a | Navigation resets |
@@ -200,7 +207,7 @@ That specific bug is the reason this section exists.
 | --- | --- |
 | Lesson completion | A completion that appears and then vanishes is worse than a completion that appears one second later |
 | XP total | The award is server-computed; a guessed value that differs from the confirmed one is a visible correction |
-| Mistake allowance | The allowance is a gate; a client-guessed gate is not a gate |
+| Mistake allowance, energy | A gate; a client-guessed gate is not a gate. The client never subtracts or refills energy, even for display |
 | Streak | Server-computed against a day boundary the client does not own |
 | Answer correctness | The client does not know the answer |
 
@@ -321,7 +328,7 @@ DineroQuest has no inter-account data flow, so cross-user propagation is not a c
 | --- | --- | --- | --- |
 | 1 | Whether the fresh windows in section 6 are correct | The windows are unmeasured estimates and must be reviewed against beta data | This document, after beta |
 | 2 | The bound on reconciliation attempts before escalating to support | Section 8.3 has no number | This document, on approval |
-| 3 | Whether the mistake allowance refreshes on a schedule, and against which clock | No allowance refresh rule can be specified | `02_MVP_SCOPE.md` 14.2 — `DQ-CAP-026` |
+| 3 | Whether the mistake allowance refreshes on a schedule, and against which clock | **Resolved by `DQ-DEC-015`**: +1 per 30 minutes against the server's clock | `02_MVP_SCOPE.md` 14.2 — `DQ-CAP-026` |
 | 4 | The streak day boundary | No `activity_days` write rule; no streak invalidation trigger | `02_MVP_SCOPE.md` 14.4 — `DQ-CAP-028` |
 | 5 | How long an offline read-only cache remains displayable before it must be withheld entirely | Section 10 permits it indefinitely while labelled | This document, on approval |
 | 6 | Whether analytics events are queued offline, and if so with what bound | No analytics exist yet | `02_MVP_SCOPE.md` 14.5 — `DQ-CAP-041` |

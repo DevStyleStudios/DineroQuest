@@ -1,0 +1,13 @@
+# Accessibility tour, step 08-lesson-start: lesson start (DQ-SCR-010)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 08-lesson-start
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- extendedWaitUntil:
+    visible:
+      id: lesson-start
+    timeout: 30000

@@ -84,6 +84,12 @@ export default tseslint.config(
   },
 
   // Node-context tooling files.
+  //
+  // `jest` is declared because `jest.setup.js` is plain JavaScript, so `no-undef`
+  // applies to it (typescript-eslint disables that rule for .ts/.tsx files, which is
+  // why the suites under tests/ do not need it). Declaring a global that genuinely
+  // exists is not the same as suppressing a rule, which 06_ARCHITECTURE.md section 19
+  // rule 15 forbids.
   {
     files: ['*.config.{js,mjs,cjs,ts}', 'jest.setup.js', 'tests/**/*.{ts,tsx}'],
     languageOptions: {
@@ -93,6 +99,21 @@ export default tseslint.config(
         process: 'readonly',
         __dirname: 'readonly',
         console: 'readonly',
+        jest: 'readonly',
+      },
+    },
+  },
+
+  // Node-run tooling scripts (the E2E runner). These globals exist in Node; declaring
+  // them is not suppressing a rule.
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
       },
     },
   },

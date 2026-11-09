@@ -4,11 +4,15 @@
 Document: 01_PRODUCT_CHARTER.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.2
-Last updated: 2026-09-10
+Version: 0.4
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Implementation gate: OPEN (controlled Slice 01 only)
 ```
+
+> **2026-09-11 amendment:** Public product positioning updated to “bilingual by design” under `DQ-DEC-007` (sections 3, 4, and 5). The primary user, problem, core loop, and validation definition are unchanged.
+
+> **2026-10-01 amendment (v0.4):** Energy added as a principle in section 5 under `DQ-DEC-015`, in the wording the Product Owner approved. It qualifies “Gamification must reinforce learning and must not manipulate engagement” (section 5) and “without coercive engagement patterns” (section 8) for energy; both still hold for every other mechanic. The primary user, problem, value proposition, and core loop are unchanged.
 
 ## 1. Charter purpose
 
@@ -24,20 +28,20 @@ Existing education may be intimidating, generic, overly technical, culturally di
 
 DineroQuest’s primary user is a Spanish-dominant or Spanish-preferring adult learning to navigate everyday financial life in the United States who wants practical, respectful explanations without disclosing private financial-account information.
 
-This user may be an immigrant, a first-generation household member, a bilingual adult who prefers financial explanations in Spanish, an adult helping their household, or a learner with any level of prior knowledge. DineroQuest is Spanish-first but not Spanish-exclusive; a complete English experience supports bilingual learning and broader access.
+This user may be an immigrant, a first-generation household member, a bilingual adult who prefers financial explanations in Spanish, an adult helping their household, or a learner with any level of prior knowledge. DineroQuest is bilingual by design and built for English and Spanish: it is available in both languages, and neither is positioned as secondary. Spanish and English are each complete, peer-quality experiences that support bilingual learning and broader access (`DQ-DEC-007`).
 
 Secondary stakeholders may include family members, community educators, financial-literacy organizations, and trusted financial institutions. They may support awareness or learning, but they are not the primary user. This charter does not commit DineroQuest to linked accounts, administrative tools, institutional deployments, or household sharing.
 
 ## 4. Core value proposition
 
-**DineroQuest gives Spanish-first learners a practical and encouraging way to understand everyday U.S. financial concepts through short, bilingual, game-based lessons without requiring access to their private financial accounts.**
+**DineroQuest gives adults learning to navigate everyday U.S. financial life a practical and encouraging way to understand financial concepts through short, game-based lessons built for English and Spanish, without requiring access to their private financial accounts.**
 
 The product is intended to make financial learning understandable, relevant, respectful, and achievable through practical explanations, participation, progress, and a privacy-respecting environment. It does not promise wealth, improved credit, product approval, debt elimination, investment returns, or guaranteed outcomes.
 
 ## 5. Product principles
 
-### Spanish-first, not translated afterward
-Spanish is a first-class product language. Content must be written or adapted for natural comprehension rather than mechanically translated from English, while useful English financial terminology may be shown to help learners function in the U.S. system.
+### Bilingual by design, not translated afterward
+Spanish and English are both first-class product languages, and each must be a complete, peer-quality experience. Product, content, and design work support both languages from inception; Spanish is never a later translation layer, and neither language is positioned as secondary (`DQ-DEC-007`). Content must be written or adapted for natural comprehension in each language rather than mechanically translated, while useful English financial terminology may be shown in Spanish content to help learners function in the U.S. system.
 
 ### Practical before encyclopedic
 Teach concepts users are likely to encounter in real financial life. Prefer useful understanding, decision context, and common consequences over exhaustive academic coverage.
@@ -53,6 +57,9 @@ Core education must not depend on bank credentials, balances, transaction histor
 
 ### Confidence through active learning
 Use practice, scenarios, repetition, feedback, and visible progress rather than passive reading alone. Gamification must reinforce learning and must not manipulate engagement.
+
+### Energy (v0.4)
+DineroQuest paces learning with energy: each answer uses energy, a mistake uses more, and energy refills over time. Energy never shames a learner, never sends a reminder or notification, never warns of loss, and never hides or withdraws progress already earned. Any paid or advertising-based refill requires a separate commercial and legal decision before it is built.
 
 ### Accuracy over false simplicity
 Use plain language without becoming misleading. Clearly identify when a topic varies by state, institution, household, tax status, or individual circumstance.

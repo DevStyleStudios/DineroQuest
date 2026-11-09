@@ -3,13 +3,25 @@
 # Authority: 06_ARCHITECTURE.md section 15; 11_TEST_STRATEGY.md section 4.4;
 # 12_RELEASE_AND_OPERATIONS.md section 2.
 #
-# CHECKS REQUIRED BY 06 SECTION 15 THAT ARE DELIBERATELY ABSENT HERE, because
-# the code they would check does not exist yet:
-#   4. Database migration validation from a clean state  -> arrives with Step 2
-#   5. RLS negative tests (07 section 6.3, all twenty)   -> arrives with Step 2
-#   6. A build that compiles                             -> arrives once routes exist
-# This workflow must be extended in the step that introduces each of them. A
-# green run here proves only that typecheck, lint, and the Jest suite passed.
+# CHECKS REQUIRED BY 06 SECTION 15.
+#   1. TypeScript type check   -> present
+#   2. Lint, incl. the Supabase client boundary -> present
+#   3. Unit tests              -> present
+#   4. Database migration validation from a clean state -> STILL ABSENT, see below
+#   5. RLS negative tests (07 section 6.3)              -> STILL ABSENT, see below
+#   6. A build that compiles   -> present, added in Step 3 with the first routes
+#
+# Checks 4 and 5 exist and pass locally: `supabase db reset` applies all four
+# migrations and the seed, and `supabase test db` runs the three pgTAP suites.
+# They are absent HERE because running them in CI means standing a Postgres
+# service up in the workflow, which is a change to the CI contract rather than a
+# side effect of a feature step. Wiring them in remains an owner decision; until
+# then a green run here does NOT cover the database or RLS.
+#
+# A green run proves only that the type checker, the linter, the Jest suite, and
+# the bundler succeeded at this commit. It is not evidence of any capability, and
+# 11_TEST_STRATEGY.md section 3 requires a named human for device, two-account,
+# accessibility, localization, content-review, and privacy-review evidence.
 #
 # This workflow never prints a secret (06 section 15 rule 5) and requires no
 # repository secret to run.
@@ -75,3 +87,11 @@ jobs:
 
       - name: Jest
         run: npm test
+
+      # 06 section 15 check 6. The bundler resolves the whole module graph, so this
+      # catches a broken import, a missing route export, or a native module that
+      # cannot be bundled — none of which `tsc` sees. It needs no Supabase
+      # configuration: the client is created lazily and an unconfigured environment
+      # is a runtime state, not a build failure.
+      - name: Bundle must compile
+        run: npm run bundle:check

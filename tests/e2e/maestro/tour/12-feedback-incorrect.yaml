@@ -1,0 +1,20 @@
+# Accessibility tour, step 12-feedback-incorrect: incorrect feedback (DQ-SCR-012, DQ-STATE-156)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 12-feedback-incorrect
+---
+- tapOn:
+    id: exit-dialog-cancel
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-submit
+# The result renders below the options; at the largest text it is below the
+# fold and can be taller than the screen, so it is scrolled to, and partial
+# visibility is enough.
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000

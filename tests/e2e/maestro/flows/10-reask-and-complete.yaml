@@ -1,0 +1,97 @@
+# Flow 10 — a missed question returns after the first pass, marked as a review, and
+# the lesson completes once it is answered correctly, in the same attempt.
+# Signs in as ${EMAIL} (account B), whose attempt has question 1 wrong (flow 5) and
+# is resumed at question 2 (core conditions) or question 3 (after flow 8).
+# DQ-DEC-015; DQ-FLOW-011, 013; DQ-SCR-011, 012, 014; DQ-CAP-030; DQ-STATE-160, 198.
+appId: host.exp.exponent
+name: 10 re-ask and complete
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/choose-language.yaml
+- runFlow: ../subflows/sign-in.yaml
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: path-lesson-budgeting-101
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-resumed
+    timeout: 30000
+# Question 2, if it is still to be answered: correct option 2.
+- runFlow:
+    when:
+      visible: ".*2.*3.*"
+    commands:
+      - runFlow:
+          file: ../subflows/answer.yaml
+          env:
+            OPTION: "2"
+      - assertVisible: ${MAESTRO_T_PRAISE}
+      - runFlow:
+          file: ../subflows/tap.yaml
+          env:
+            TARGET: question-continue
+# Question 3: correct option 0. Not the last item: question 1 is still owed.
+- extendedWaitUntil:
+    visible: ".*3.*3.*"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "0"
+- assertVisible: ${MAESTRO_T_PRAISE}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+# The review card introduces the returning question (Polish Pass 01).
+- extendedWaitUntil:
+    visible:
+      id: review-card
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_REVIEW_TITLE}
+# Polish Pass 02 (DQ-DEC-019): review has its own label, never the ordinary counter.
+- assertVisible:
+    id: question-reasked
+- assertNotVisible:
+    id: question-progress
+- takeScreenshot: 10-0-review-card
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: review-card-start
+# Question 1 returns, marked as a review (DQ-STATE-198), with no "1 of 3" counter.
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+- assertVisible:
+    id: question-reasked
+- assertVisible: ${MAESTRO_T_REVIEW_TAG}
+- assertNotVisible:
+    id: question-progress
+- assertVisible:
+    id: question-submit
+    enabled: false
+- takeScreenshot: 10-1-reasked
+- runFlow:
+    file: ../subflows/answer.yaml
+    env:
+      OPTION: "1"
+- assertVisible: ${MAESTRO_T_PRAISE}
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible:
+      id: complete-title
+    timeout: 30000
+- assertVisible: ${MAESTRO_T_COMPLETE_TITLE}
+- takeScreenshot: 10-2-complete

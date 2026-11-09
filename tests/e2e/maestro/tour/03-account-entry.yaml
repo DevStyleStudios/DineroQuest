@@ -1,0 +1,13 @@
+# Accessibility tour, step 03-account-entry: account entry (DQ-SCR-004)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 03-account-entry
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: onboarding-continue
+- extendedWaitUntil:
+    visible:
+      id: welcome-register
+    timeout: 30000

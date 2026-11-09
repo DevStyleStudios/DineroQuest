@@ -1,0 +1,15 @@
+# Accessibility tour, step 16-reasked: a missed question returns (DQ-STATE-198)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 16-reasked
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: review-card-start
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000
+- assertVisible:
+    id: question-reasked

@@ -1,0 +1,22 @@
+# Close Expo Go's "Cannot connect to Expo CLI" notice if it appears. Expo Go shows
+# it when the device loses its connection to Metro. The runner routes Metro through
+# `adb reverse` so airplane mode should not cause it; this is a safety net. It is
+# Expo Go chrome, not DineroQuest. The toast's close control has no label, so it is
+# found as the element to the right of the toast's text; the expanded log screen
+# has a "Dismiss" button.
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      visible: "Console Warning"
+    commands:
+      - tapOn: "Dismiss"
+- runFlow:
+    when:
+      visible: "Cannot connect to Expo CLI.*"
+    commands:
+      - tapOn:
+          rightOf: "Cannot connect to Expo CLI.*"
+      - extendedWaitUntil:
+          notVisible: "Cannot connect to Expo CLI.*"
+          timeout: 10000

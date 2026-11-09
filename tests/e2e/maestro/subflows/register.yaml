@@ -1,0 +1,39 @@
+# DQ-SCR-005: register ${EMAIL} with ${NAME}/${PASSWORD} in ${LANG}, from account
+# entry, and arrive at the learning path. Consent is ticked deliberately; it is
+# never pre-ticked (DQ-STATE-057).
+appId: host.exp.exponent
+---
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: welcome-register
+- extendedWaitUntil:
+    visible:
+      id: register-name
+    timeout: 30000
+- tapOn:
+    id: register-name
+- inputText: ${NAME}
+- tapOn:
+    id: register-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: register-password
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: register-language-${LANG}
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: register-consent
+- runFlow:
+    file: tap.yaml
+    env:
+      TARGET: register-submit
+- extendedWaitUntil:
+    visible:
+      id: path-lesson-budgeting-101
+    timeout: 60000

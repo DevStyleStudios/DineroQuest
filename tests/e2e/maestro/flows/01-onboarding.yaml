@@ -1,0 +1,35 @@
+# Flow 1 — cold launch -> session resolution -> language -> onboarding -> account entry.
+# DQ-FLOW-001/002/003; DQ-SCR-001-004; DQ-CAP-001 criteria 2 and 3;
+# DQ-STATE-001, 007, 020, 022, 143.
+appId: host.exp.exponent
+name: 01 onboarding
+tags:
+  - core
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- takeScreenshot: 01-1-language
+# Spanish is the first-launch default (DQ-CAP-001 criterion 2).
+- assertVisible:
+    id: language-option-es
+    checked: true
+# Selecting does not advance the flow (criterion 3); the surface re-renders in the
+# pending language (DQ-STATE-007).
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: language-option-en
+- assertVisible: "Choose your language"
+- assertVisible:
+    id: language-continue
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: language-option-es
+- assertVisible: "Elige tu idioma"
+- runFlow:
+    file: ../subflows/choose-language.yaml
+- takeScreenshot: 01-2-account-entry
+- assertVisible:
+    id: welcome-signin
+# The educational boundary is on account entry in the chosen language (DQ-STATE-143).
+- assertVisible: ${MAESTRO_T_BOUNDARY}

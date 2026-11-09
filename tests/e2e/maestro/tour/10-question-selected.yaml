@@ -1,0 +1,9 @@
+# Accessibility tour, step 10-question-selected: question, answer selected (DQ-STATE-026)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 10-question-selected
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-0

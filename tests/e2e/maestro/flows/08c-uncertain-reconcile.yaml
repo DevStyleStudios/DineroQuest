@@ -1,0 +1,45 @@
+# Flow 8, part C — with the gateway back, reconciliation resolves the unknown
+# outcome by a READ. Depending on timing, the app's own pending check may already
+# have resolved it before this part starts; otherwise "Check again" is tapped.
+# Either the answer was never recorded (then "Check answer" is available again and a
+# deliberate resubmission is recorded once), or it arrived late and was recorded
+# (then the saved result is shown). The runner then counts the rows in the database.
+appId: host.exp.exponent
+name: 08c uncertain outcome reconcile
+tags:
+  - uncertain
+---
+- extendedWaitUntil:
+    visible:
+      id: "(question-check|question-not-recorded|question-result)"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: question-check
+    commands:
+      - tapOn:
+          id: question-check
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible:
+            id: "(question-not-recorded|question-result)"
+          timeout: 60000
+- takeScreenshot: 08-2-reconciled
+- runFlow:
+    when:
+      visible:
+        id: question-not-recorded
+    commands:
+      # Never automatic: the learner re-sends deliberately (DQ-STATE-071).
+      - assertNotVisible:
+          id: question-result
+      - tapOn:
+          id: question-submit
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible:
+            id: question-result
+          timeout: 30000
+- assertVisible: ${MAESTRO_T_PRAISE}
+- takeScreenshot: 08-3-result

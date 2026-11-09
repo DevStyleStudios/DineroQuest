@@ -1,0 +1,28 @@
+# Accessibility tour, step 17-complete: lesson complete (DQ-SCR-014)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 17-complete
+---
+# Continues from step 16, on the re-asked question 1: correct option 1.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-1
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-submit
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible:
+      id: complete-title
+    timeout: 30000

@@ -1,0 +1,11 @@
+# Accessibility tour, step 11-exit-dialog: exit confirmation (DQ-SCR-013)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 11-exit-dialog
+---
+- tapOn:
+    id: question-exit
+- extendedWaitUntil:
+    visible:
+      id: exit-dialog
+    timeout: 10000

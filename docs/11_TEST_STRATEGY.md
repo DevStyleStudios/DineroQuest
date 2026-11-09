@@ -2,8 +2,8 @@
 Document: 11_TEST_STRATEGY.md
 Product: DineroQuest
 Status: ACTIVE — CANONICAL
-Version: 0.2
-Last updated: 2026-09-10
+Version: 0.4
+Last updated: 2026-10-01
 Governing index: 00_PROJECT_INDEX.md
 Governed by:
 - 02_MVP_SCOPE.md
@@ -19,6 +19,19 @@ Implementation gate: OPEN (controlled Slice 01 only)
 ## Controlled Slice 01 interpretation — 2026-09-10
 
 Tests must cover the approved single-lesson Budgeting slice, terminal first-wrong behavior, no-XP/no-refill boundary, account-bound cache clearing, create-own-profile flow, and the approved global carriers. Automated results are evidence only for the suites actually run. Device, two-device/two-account, accessibility, localization, content, privacy, beta, and release claims still require their defined human evidence.
+
+## Energy — `DQ-DEC-015`, 2026-10-01
+
+"Terminal first-wrong behavior" and "no-refill boundary" above are superseded by energy. Required coverage, in addition to sections 4–8:
+
+| Level | Cases |
+| --- | --- |
+| Database (pgTAP) | Refill arithmetic at its boundaries through the private function that takes the time as a parameter — under 30 minutes, exactly 30, a carried remainder, 12.5 hours from empty, the cap at 25, a clock earlier than the last settlement; cost 1 and 2; never below 0 (a wrong answer with 1 left is recorded); the gate on start, resume, and submit, recording nothing; a repeat of a recorded round spends nothing, at 0 included; completion at 0; refill lifting the gate; the re-ask queue and its rounds; completion only when every question is answered correctly; `learner_energy` RLS (own rows only; no client write); no client role can use the `private` schema; another learner's energy unreadable. |
+| Unit | The reducer follows the server's `next` item and computes no balance, refill, or queue; the selection survives a refusal at 0; the countdown is computed from the server's time with device-clock skew and never reads 0 while a unit is due; energy copy wording. |
+| Integration | Wrong answer → continue → missed question returns → completion in one attempt; refusal at 0 at start and at submit; finishing at 0; a lost reply for a re-asked question resolving by its round; following the server when its queue moved on; an attempt ended under the superseded rule returning to the lesson start. |
+| Screen | Meter and its label; out-of-energy notice with the minutes, announced once; start and check unavailable with the reason; refilled notice; re-ask marker; unknown energy showing nothing. |
+| E2E (emulator) | A wrong answer continues the lesson; re-ask then completion (database cross-check: one attempt, no duplicate `(attempt, question, round)`); out of energy on the path and lesson start with start refused, then energy back by server time and start working — the runner sets a scratch account's balance by SQL, the only write it makes. |
+| Device | `DEVICE_QA_CHECKLIST.md` energy steps: the feel of the block and the countdown, screen readers on the notice and the re-ask marker. |
 
 # 1. Purpose and authority
 
@@ -127,7 +140,7 @@ Prohibited: a unit test that asserts a computation the client must not perform. 
 | Sign-in | Success; invalid credentials; rate limited; server unavailable distinguished from unauthenticated; protected-destination restoration |
 | Session | Expiry mid-flow; corrupted session cleared without data loss; wrong-account local state cleared before render |
 | Lesson start | Success; unpublished; not found; content-version mismatch; existing incomplete attempt resumed; missing translation |
-| Answer submission | Correct; incorrect; repeat submission of the same question returning the stored result; stale question; version mismatch |
+| Answer submission | Correct; incorrect; repeat submission of the same question and round returning the stored result; stale question; version mismatch; refused at 0 energy; a question other than the server's next item |
 | Completion | Threshold met; threshold not met; repeat with the same idempotency key returning the original result; uncertain outcome then reconciliation |
 | Reconciliation | `get_attempt_status` resolving to accepted, not accepted, and unresolvable |
 | Profile | Update success; validation failure; unsaved-changes prompt; language change re-resolving content |
@@ -259,6 +272,7 @@ Run before every beta promotion and every release candidate. Any failure blocks 
 1. Register a new account, reach the path, complete a lesson, see the completion reflected.
 2. Sign out, sign back in, confirm progress persisted.
 3. Force-kill mid-attempt, relaunch, confirm the attempt state is accurate.
+3a. Answer a question incorrectly, confirm the lesson continues and the question returns; run out of energy, confirm nothing can be answered and the time to the next unit is shown; confirm energy returns on its own (`DQ-DEC-015`).
 4. Interrupt a completion submission, confirm exactly one completion and one XP award.
 5. Retry a completion, confirm the original result is returned.
 6. Go offline on the path, confirm read-only and labelled; confirm lesson start is blocked.
@@ -337,6 +351,18 @@ Falling short of any of these leaves the capability at `IMPLEMENTED — UNVERIFI
 
 A change is done when: the code is merged; automated tests covering it pass; any schema change has a migration verified from clean; the affected capability's ledger entry is updated; evidence is recorded for any criterion the change satisfies; affected canonical documents are updated in the same pull request; and no P0 or P1 was introduced.
 
+## 11.2 Completion standard for user-facing interaction work (`DQ-DEC-017`, `DQ-DEC-018` D12)
+
+A user-facing feature or interaction change is **not complete solely because automated tests pass**. It is complete only when it passes all three:
+
+| Gate | Meaning | Evidence |
+| --- | --- | --- |
+| **A. Functional correctness** | It does what its flows, states, and acceptance criteria say, with no regression | The automated suites in section 4, and the E2E matrix where the change is reachable |
+| **B. Real-device QA** | It works on a physical device in the conditions of section 6 — languages, text sizes, appearances, Reduce Motion, screen readers where applicable | The device checklist steps for the change, run by a person, recorded per section 3.1 |
+| **C. Experiential QA** | It feels as intended: state changes are unmistakable, feedback is immediate, and the interaction meets the owner's quality bar | The Product Owner's ratings against the targets set for the change, recorded in the owner's words |
+
+Claude Code produces A and prepares B and C; it never records B or C itself (section 3.2 rule 6). A failed C is a defect in the change, not a matter of taste to be argued away: it is recorded and the change returns to work.
+
 ---
 
 # 12. Testability requirements on the product
@@ -372,7 +398,7 @@ None currently exists.
 
 | # | Decision | Effect until resolved | Governing document |
 | --- | --- | --- | --- |
-| 1 | Whether an end-to-end automated suite is used in addition to manual device QA | Section 4 assumes unit, integration, database, and RLS automation only | This document, on approval |
+| 1 | Whether an end-to-end automated suite is used in addition to manual device QA | **Resolved 2026-09-30 by `DQ-DEC-008` (APPROVED):** yes, as development evidence. Maestro drives Expo Go on an Android emulator (`tests/e2e/maestro/`, `npm run e2e:android`). Results are recorded as emulator-verified and never substitute for Device, Two-account, or Accessibility verification on physical hardware (section 2.1). The suite runs locally; it is not a CI job. | `DECISION_LOG.md` `DQ-DEC-008` |
 | 2 | Coverage thresholds, if any, and whether they gate CI | No threshold is defined; coverage is not currently a gate | This document, on approval |
 | 3 | The exact device models in the section 6 matrix | The matrix names classes, not models | `12_RELEASE_AND_OPERATIONS.md` |
 | 4 | Who performs content review and bilingual review | Section 5.4 requires a named human; none is named | Owner action |

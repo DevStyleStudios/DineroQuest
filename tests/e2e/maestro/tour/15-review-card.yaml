@@ -1,0 +1,36 @@
+# Accessibility tour, step 15-review-card: the review card before missed questions return (DQ-STATE-198, Polish Pass 01)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 15-review-card
+---
+# From the correct result for question 2 (step 14): on to question 3, correct option 0.
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+- extendedWaitUntil:
+    visible: ".*3.*3.*"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-option-0
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-submit
+- scrollUntilVisible:
+    element:
+      id: question-result
+    direction: DOWN
+    visibilityPercentage: 10
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-continue
+# The review card introduces the returning question.
+- extendedWaitUntil:
+    visible:
+      id: review-card
+    timeout: 30000

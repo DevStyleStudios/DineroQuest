@@ -1,0 +1,16 @@
+# Accessibility tour, step 12a-explanation: the explanation, opened from the incorrect
+# result's "Why?" control (DQ-SCR-012, DQ-DEC-020).
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 12a-explanation
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: question-details
+- extendedWaitUntil:
+    visible:
+      id: question-details-explanation
+    timeout: 10000
+- assertVisible:
+    id: question-details-close

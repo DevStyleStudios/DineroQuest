@@ -1,0 +1,13 @@
+# Accessibility tour, step 09-question: question, nothing selected (DQ-SCR-011)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 09-question
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: lesson-start
+- extendedWaitUntil:
+    visible:
+      id: question-prompt
+    timeout: 30000

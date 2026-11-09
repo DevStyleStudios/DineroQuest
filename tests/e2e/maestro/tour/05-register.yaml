@@ -1,0 +1,13 @@
+# Accessibility tour, step 05-register: registration, empty (DQ-SCR-005)
+# Ends on one screen; the runner then dumps and checks its view hierarchy.
+appId: host.exp.exponent
+name: tour 05-register
+---
+- runFlow:
+    file: ../subflows/tap.yaml
+    env:
+      TARGET: signin-go-register
+- extendedWaitUntil:
+    visible:
+      id: register-name
+    timeout: 30000
