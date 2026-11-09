@@ -1433,6 +1433,7 @@ checkout; remove it with `cmd /c rmdir` before `git worktree remove`). The local
 | `BETA_LESSON_DRAFTS.md` | Unreviewed drafts: `budgeting-101` Q4–Q5, `credit-101` and `banking-101` (five questions each), both languages, with reviewer notes. Not in any migration or seed |
 | `BETA_WP4_CHECKPOINT.md` | Navigation options (recommend two tabs, as `06` section 6.1 specifies), layout, and proposed copy for the account surfaces; awaiting the owner |
 | `OWNER_ACTIONS.md` | OA-002 findings; OA-009 Android phone; OA-010 reviewer engagement |
+| `BETA_TEST_PLAN.md` | Draft 0.2 (WP13): purpose, entry conditions, cohort, consent, scenarios S1–S8, measures, thresholds, triage, stop and exit; every number marked PROPOSED; the original status paragraph kept and still governing |
 
 **Account status, as found (not membership evidence).** `eas whoami`: `devstylestudios`, accounts
 `devstylestudios` and `dev-style-studios` (Owner); no EAS project for this app. An EAS-cached Apple ID session was
