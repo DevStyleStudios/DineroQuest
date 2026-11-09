@@ -47,6 +47,10 @@ describe('owner-supplied wording, verbatim', () => {
     // `energy.refilled` is retired: the banner and its announcement use `energy.refilledMessage`.
     expect(Object.keys(es)).not.toContain('energy.refilled');
     expect(Object.keys(en)).not.toContain('energy.refilled');
+    // `energy.nextA11y` is retired (DQ-DEC-022): not drawn since Copy Deck v1.3; the
+    // zero-energy state reads `energy.emptyNextA11y`.
+    expect(Object.keys(es)).not.toContain('energy.nextA11y');
+    expect(Object.keys(en)).not.toContain('energy.nextA11y');
     expect(es['scr011.reasked']).toBe('Repasemos esta pregunta');
     expect(en['scr011.reasked']).toBe('Let’s review this one');
   });

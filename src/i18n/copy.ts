@@ -140,7 +140,6 @@ export type CopyKey =
   | 'energy.emptyTitle'
   | 'energy.emptyNext'
   | 'energy.emptyNextA11y'
-  | 'energy.nextA11y'
   | 'energy.emptyAction'
   | 'energyInfo.title'
   | 'energyInfo.status'
@@ -311,7 +310,6 @@ const es: Record<CopyKey, string> = {
   'energy.emptyTitle': 'Sin energía por ahora',
   'energy.emptyNext': 'Podrás seguir en [minutes] min',
   'energy.emptyNextA11y': 'Podrás seguir en [minutes] minutos',
-  'energy.nextA11y': 'Siguiente energía en [minutes] minutos',
   'energy.emptyAction': 'Volver a mi camino',
   'energyInfo.title': 'Cómo funciona la energía',
   'energyInfo.status': 'Tienes [n] de 25.',
@@ -472,7 +470,6 @@ const en: Record<CopyKey, string> = {
   'energy.emptyTitle': 'Out of Energy for now',
   'energy.emptyNext': 'You can keep going in [minutes] min',
   'energy.emptyNextA11y': 'You can keep going in [minutes] minutes',
-  'energy.nextA11y': 'Next energy in [minutes] minutes',
   'energy.emptyAction': 'Back to my path',
   'energyInfo.title': 'How Energy works',
   'energyInfo.status': 'You have [n] of 25.',

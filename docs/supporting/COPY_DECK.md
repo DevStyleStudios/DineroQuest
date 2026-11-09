@@ -1,6 +1,6 @@
 # DineroQuest Copy Deck
 
-**Version:** 1.3 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-10-05 (Polish Pass 03 checkpoint, `DQ-DEC-021`)  
+**Version:** 1.4 · **Status:** DRAFT — NOT YET AUTHORITATIVE · **Updated:** 2026-11-09 (`energy.nextA11y` retired, `DQ-DEC-022`; previously 1.3, Polish Pass 03 checkpoint, `DQ-DEC-021`)  
 DineroQuest is bilingual by design (`DQ-DEC-007`). Spanish and English are peer languages, written together from inception; neither is positioned as secondary, and Spanish is never a later translation layer. Each entry conveys the same learner meaning naturally in its own language, not as a literal phrase-by-phrase translation of the other. Bracketed values are runtime variables.
 
 ## Shared system copy
@@ -260,7 +260,7 @@ Drafted in `POLISH_PASS_01_CHECKPOINTS.md` Part 2; the owner's edits are applied
 | `energy.lowAnnounce` — announced once on crossing into low | Te queda poca energía: [n] de 25. | You’re running low on energy: [n] of 25 remaining. |
 | `energy.emptyTitle` — zero-energy state; replaces `energy.outTitle` as the visible title (revised in v1.3, checkpoint C1) | Sin energía por ahora | Out of Energy for now |
 | `energy.emptyBody` — **RETIRED** in v1.3 (`DQ-DEC-021` D1); the rule is `energyInfo.point3`, the reassurance `energyInfo.point5` | ~~Recuperas 1 punto de energía cada 30 minutos. Tu progreso está guardado.~~ | ~~You regain 1 Energy every 30 minutes. Your progress is saved.~~ |
-| `energy.nextA11y` — the ring's screen-reader text (`energy.next` stays the visible caption). Not drawn since v1.3: the zero-energy state uses `energy.emptyNextA11y`; kept in the table, not retired by the checkpoint | Siguiente energía en [minutes] minutos | Next energy in [minutes] minutes |
+| `energy.nextA11y` — **RETIRED** in v1.4 (`DQ-DEC-022`); not drawn since v1.3, the zero-energy state reads `energy.emptyNextA11y` | ~~Siguiente energía en [minutes] minutos~~ | ~~Next energy in [minutes] minutes~~ |
 | `energy.emptyAction` | Volver a mi camino | Back to my path |
 | `energyInfo.title` — explainer sheet (D7) | Cómo funciona la energía | How Energy works |
 | `energyInfo.status` | Tienes [n] de 25. | You have [n] of 25. |
