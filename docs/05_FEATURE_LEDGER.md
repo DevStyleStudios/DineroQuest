@@ -189,7 +189,7 @@ Every capability has an accountable discipline. Named human owners must be assig
 | `DQ-CAP-025` | Level progression | DEFERRED | — | DEFERRED | — | None | Never | UNASSIGNED | — |
 | `DQ-CAP-026` | Hearts and lesson gating (energy) | APPROVED | P1 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
 | `DQ-CAP-027` | No-hearts refill (time-based energy refill) | APPROVED | P1 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
-| `DQ-CAP-028` | Streaks | APPROVED — DAY-BOUNDARY DECISION REQUIRED | P2 | BLOCKED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
+| `DQ-CAP-028` | Streaks | DEFERRED | — | DEFERRED | — | None | Never | UNASSIGNED | — |
 | `DQ-CAP-029` | Badges | DEFERRED | — | DEFERRED | — | None | Never | UNASSIGNED | — |
 | `DQ-CAP-030` | Perfect-score completion rule | APPROVED | P0 | SPECIFIED | NOT VERIFIED | None | Never | UNASSIGNED | Product; Engineering |
 | `DQ-CAP-031` | Leaderboard | DEFERRED | — | DEFERRED | — | None | Never | UNASSIGNED | — |
@@ -213,8 +213,8 @@ Every capability has an accountable discipline. Named human owners must be assig
 | Status | Count |
 | --- | --- |
 | `SPECIFIED` | 39 |
-| `BLOCKED` | 3 |
-| `DEFERRED` | 3 |
+| `BLOCKED` | 2 |
+| `DEFERRED` | 4 |
 | `IN PROGRESS` | 0 |
 | `IMPLEMENTED — UNVERIFIED` | 0 |
 | `VERIFIED COMPLETE` | 0 |
@@ -984,10 +984,12 @@ Each record below states the acceptance criteria that must all be satisfied, wit
 
 ## DQ-CAP-028 — Streaks
 
+> **2026-11-09 (`DQ-DEC-023`):** deferred beyond the first external beta. Classification and implementation status changed to `DEFERRED` under the owner's explicit authority in that record, as a scope decision; nothing was implemented or verified. The text below is kept as the history of the block.
+
 | Field | Value |
 | --- | --- |
-| Scope classification | APPROVED — DAY-BOUNDARY DECISION REQUIRED |
-| Implementation status | `BLOCKED` |
+| Scope classification | DEFERRED (was APPROVED — DAY-BOUNDARY DECISION REQUIRED) |
+| Implementation status | `DEFERRED` (was `BLOCKED`) |
 | Verification status | NOT VERIFIED |
 | Priority | P2 |
 | Accountable discipline | Product; Engineering |
@@ -1463,7 +1465,7 @@ External beta requires every `CORE MVP` and `BETA REQUIRED` capability to be `VE
 | Beta-entry condition | Current state | Blocking capabilities |
 | --- | --- | --- |
 | Every Core MVP and Beta Required capability has an approved capability ID | Met | — |
-| All unresolved capabilities affecting the beta build are resolved or excluded | **Not met** | `DQ-CAP-028`, `DQ-CAP-041`, `DQ-CAP-045` (`DQ-CAP-026` and `027` resolved by `DQ-DEC-015`) |
+| All unresolved capabilities affecting the beta build are resolved or excluded | **Not met** | `DQ-CAP-041`, `DQ-CAP-045` (`DQ-CAP-028` deferred by `DQ-DEC-023`; `DQ-CAP-026` and `027` resolved by `DQ-DEC-015`) |
 | Required user flows are approved | **Not met** | `03_USER_FLOWS.md` v0.2 is `DRAFT`; DQ-FLOW-013 is unblocked but the allowance-dependent flows remain incomplete |
 | Required screen states are approved | **Not met** | `04_SCREEN_STATE_MATRIX.md` v0.2 is `DRAFT` |
 | The implementation gate has been explicitly opened | **Not met** | Gate is `CLOSED` |
@@ -1551,11 +1553,10 @@ Additional launch blockers not attached to a single capability:
 
 | Capability ID | Capability | Blocking reason | Document that must change | Resolution required before |
 | --- | --- | --- | --- | --- |
-| `DQ-CAP-028` | Streaks | The day boundary is undecided; the capability's exclusion of time-zone dependency conflicts with `DQ-CAP-045`'s purpose | `02_MVP_SCOPE.md` section 14.4 | Any streak calculation, and any write to `activity_days` |
 | `DQ-CAP-041` | Validation analytics | The minimum event set, properties, retention period, and consent treatment are undecided | `02_MVP_SCOPE.md` section 14.5 | External beta, and store disclosure under `DQ-CAP-044` |
 | `DQ-CAP-045` | Time-zone preference | No approved product rule requires local-day behavior, and `DQ-CAP-028`'s boundary excludes time-zone dependency | `02_MVP_SCOPE.md` section 14.4 | Any collection of a time-zone field |
 
-`DQ-CAP-026` and `DQ-CAP-027` left this register on 2026-10-01 (`DQ-DEC-015`). `docs/supporting/DECISION_MEMO_2026-08-01.md` sets out options and a recommendation for each of the remaining decisions. No decision is recorded until it is approved and logged in `docs/supporting/DECISION_LOG.md`.
+`DQ-CAP-026` and `DQ-CAP-027` left this register on 2026-10-01 (`DQ-DEC-015`). `DQ-CAP-028` left it on 2026-11-09, deferred by `DQ-DEC-023` (section 14). `docs/supporting/DECISION_MEMO_2026-08-01.md` sets out options and a recommendation for each of the remaining decisions. No decision is recorded until it is approved and logged in `docs/supporting/DECISION_LOG.md`.
 
 A blocked capability must not be implemented, designed, or included in a build. Removing a block requires a decision recorded in `docs/supporting/DECISION_LOG.md` and reflected in the governing document.
 
@@ -1568,6 +1569,7 @@ A blocked capability must not be implemented, designed, or included in a build. 
 | `DQ-CAP-025` | Level progression | Not necessary to test the core learning promise | No level logic, display, or asset may appear in any build |
 | `DQ-CAP-029` | Badges | Adds reward breadth without proving learning value | No badge rules, inventory, screens, or assets may appear in any build |
 | `DQ-CAP-031` | Leaderboard | Adds privacy and social-comparison complexity without proving learning value | No leaderboard, ranking, or public profile exposure may appear in any build |
+| `DQ-CAP-028` | Streaks | Deferred beyond the first external beta (`DQ-DEC-023`, 2026-11-09) | No streak calculation, display, `activity_days` write, or time-zone input in any build |
 
 The Product and Engineering Foundation screen map still shows a Leaderboard tab, level-up surfaces, and badge surfaces. Those are historical references. Their presence in the Foundation does not authorize implementation, and `00_PROJECT_INDEX.md` must narrow the Foundation's authority over the screen map when `04_SCREEN_STATE_MATRIX.md` is approved.
 

@@ -2,6 +2,27 @@
 
 **Purpose:** Permanent record of material, human-approved DineroQuest decisions. This log is authoritative only for an entry that is `APPROVED` and linked by its governing canonical document. It does not open the implementation gate.
 
+## DQ-DEC-023 — Navigation, terms naming, curriculum target, XP rule, streaks deferred, analytics preparation
+
+| Field | Record |
+| --- | --- |
+| Decision ID | `DQ-DEC-023` |
+| Date | 2026-11-09 |
+| Status | APPROVED |
+| Decision owner | Hector Davila — Product Owner |
+| Governing documents | `02_MVP_SCOPE.md` sections 5, 6, 12, 14.4; `05_FEATURE_LEDGER.md` `DQ-CAP-024`, `DQ-CAP-028`; `06_ARCHITECTURE.md` section 6.1; `BETA_WP4_CHECKPOINT.md`; `BETA_FAST_TRACK_PLAN.md` sections 4–7 |
+| 1. Beta branch push | APPROVED and done: `slice-01/beta-critical` pushed as a new remote branch (`55d8155`), after checking the branch, commits, files, and for secrets. `main` untouched. |
+| 2. Navigation | **Two tabs, Learn and Profile**, as `06` section 6.1 specifies (checkpoint option N1). |
+| 3. Terms naming | **"Términos de uso" / "Terms of use"**, used consistently, including the existing registration and consent strings. The rest of the WP4 copy table is **not yet approved**; the owner reviews it in full first. Account-screen work may proceed with working copy clearly marked pending. |
+| 4. Curriculum | **Six lessons remain the working beta target.** Taxes, Investing, and Remittances are drafted for human financial and language review and stay drafts, never presented to testers as reviewed. The smaller beta (`BETA_FAST_TRACK_PLAN.md` section 4, option B) stays documented as a contingency; any change follows `02` section 12. |
+| 5. XP rule | **10 XP for the first accepted completion of a lesson; 0 for any later completion**, decided server-side with duplicate protection, in the simplest form consistent with `DQ-CAP-024`. |
+| 6. Streaks | **`DQ-CAP-028` is deferred beyond the first external beta.** This is a scope decision through `02` section 12: the `02` classification and the `05` implementation status become `DEFERRED` under this record's explicit authority. It records no implementation or verification. `DQ-DEC-004` stays the recorded mechanism should streaks return; `DQ-CAP-045` stays bound to it and is unchanged. |
+| 7. Analytics and diagnostics | Claude Code may prepare the minimal analytics implementation **with collection disabled**, and documents each event or derived measure, its purpose, fields, and the outstanding review. Diagnostics: proposal only; neither the custom error record nor any third-party collection is enabled. |
+| 8. Isolated development database | Beta development may use a separate local Supabase stack, verified isolated before any migration; the QA stack and database are not reset or altered. |
+| Limits | Unchanged from `DQ-DEC-022` item 9. |
+| Documents changed | This log; `02` section 5 (`DQ-CAP-028` row) and 14.4; `05` (`DQ-CAP-028` row and record, sections 9.1, 11, 13, 14); `CLAUDE.md`; `MIGRATION_LEDGER.md`; `BETA_FAST_TRACK_PLAN.md`; `BETA_XP_SPEC.md`; `AI_EXECUTION_LOG.md` (`DQ-AI-026`). |
+| Approval record | Hector Davila, explicit instruction in this project session, 2026-11-09 (items 1–8 of the follow-up directive). |
+
 ## DQ-DEC-022 — Beta-critical work authorized; fast-track targets; DQ-AI-024 items accepted
 
 | Field | Record |
