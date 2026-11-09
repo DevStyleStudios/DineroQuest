@@ -10,8 +10,9 @@ appear in Spanish where a learner will meet them in the U.S. system.
 Format matches the schema (`supabase/seed.sql`): four options, one correct (index from 0), one explanation per
 question in each language. Lessons are about 5 minutes.
 
-Remaining: Taxes, Investing, and Remittances are drafted after the owner's curriculum decision
-(`BETA_FAST_TRACK_PLAN.md` section 4).
+All six lessons are drafted (Taxes, Investing, and Remittances added under `DQ-DEC-023`, `DQ-AI-026`). Six lessons
+remain the working target; the smaller beta (`BETA_FAST_TRACK_PLAN.md` section 4, option B) is the documented
+contingency. **None of this content is reviewed, and none may be presented to testers as reviewed.**
 
 ---
 
@@ -187,7 +188,223 @@ overdraft opt-in statement for ATM and one-time debit card transactions, and the
 
 ---
 
-## 4. Review record
+## 4. `taxes-101` — Taxes
+
+| | Español | English |
+| --- | --- | --- |
+| Unit | Impuestos | Taxes |
+| Unit description | Entiende lo básico de los impuestos sobre el ingreso en EE. UU. | Understand the basics of U.S. income taxes. |
+| Lesson title | Impuestos: lo básico de tu declaración | Taxes: the basics of your tax return |
+| Lesson description | Los formularios W-2 y 1099, el ITIN, qué significa un reembolso y dónde encontrar ayuda gratis. | W-2 and 1099 forms, the ITIN, what a refund means, and where to find free help. |
+
+**Variation to name:** state income taxes differ by state (some have none); whether you must file depends on
+income, filing status, and situation. **Education, not tax advice.**
+**For the reviewer:** confirm the 1099-NEC description (withholding, self-employment tax, estimated payments), the
+ITIN statements (tax purposes only; no work authorization or Social Security benefits; Form W-7), the refund
+wording including refundable credits, and the VITA eligibility wording (no dollar figure on purpose; it changes
+yearly).
+
+### Q1 — the W-2. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Trabajas como empleado para una empresa. ¿Qué formulario te da tu empleador para tu declaración de impuestos? | You work as an employee for a company. What form does your employer give you for your tax return? |
+| Option 0 ✓ | El formulario W-2 | Form W-2 |
+| Option 1 | El formulario W-4 | Form W-4 |
+| Option 2 | Un recibo de pago de renta | A rent receipt |
+| Option 3 | El formulario 1099-NEC | Form 1099-NEC |
+| Explanation | El W-2 muestra cuánto ganaste en el año y cuántos impuestos te retuvieron de tu sueldo. Tu empleador te lo envía a principios de año para que hagas tu declaración. El W-4 es otro formulario: lo llenas tú para decirle a tu empleador cuánto retener. Si trabajas por tu cuenta como contratista, podrías recibir un 1099-NEC en lugar de un W-2. | Form W-2 shows how much you earned during the year and how much tax was withheld from your pay. Your employer sends it early in the year so you can file your return. Form W-4 is different: you fill it out to tell your employer how much to withhold. If you work for yourself as a contractor, you might receive a 1099-NEC instead of a W-2. |
+
+### Q2 — the 1099-NEC. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Recibes un formulario 1099-NEC por trabajos que hiciste por tu cuenta. ¿Qué suele significar? | You receive a Form 1099-NEC for work you did on your own. What does it usually mean? |
+| Option 0 ✓ | Que nadie retuvo impuestos de esos pagos y te toca a ti pagarlos | That no one withheld taxes from those payments, and paying them is up to you |
+| Option 1 | Que ya pagaste todos tus impuestos | That you already paid all your taxes |
+| Option 2 | Que no tienes que declarar ese dinero | That you don’t have to report that money |
+| Option 3 | Que eres empleado de esa empresa | That you are that company’s employee |
+| Explanation | El 1099-NEC reporta pagos por trabajo independiente, y normalmente nadie retiene impuestos de esos pagos. Por eso podrías deber impuesto sobre el ingreso y también el impuesto de trabajo por cuenta propia (self-employment tax), que cubre el Seguro Social y Medicare. Muchas personas que trabajan por su cuenta hacen pagos estimados durante el año para no deber todo junto. | Form 1099-NEC reports payments for independent work, and usually no one withholds taxes from them. That means you may owe income tax and also self-employment tax, which covers Social Security and Medicare. Many people who work for themselves make estimated payments during the year so they don’t owe it all at once. |
+
+### Q3 — the ITIN. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | No puedes obtener un número de Seguro Social. ¿Qué número puedes pedirle al IRS para declarar impuestos? | You can’t get a Social Security number. What number can you request from the IRS to file taxes? |
+| Option 0 ✓ | Un ITIN (Número de Identificación Personal del Contribuyente) | An ITIN (Individual Taxpayer Identification Number) |
+| Option 1 | Un número de cuenta bancaria | A bank account number |
+| Option 2 | Un número de licencia de manejar | A driver’s license number |
+| Option 3 | Ninguno: sin Seguro Social no se puede declarar | None: you can’t file without a Social Security number |
+| Explanation | El IRS da el ITIN a personas que necesitan declarar impuestos pero no pueden obtener un número de Seguro Social, sin importar su estatus migratorio. Se solicita con el formulario W-7. El ITIN sirve solo para impuestos: no te autoriza a trabajar ni te da beneficios del Seguro Social. | The IRS issues ITINs to people who need to file taxes but can’t get a Social Security number, regardless of immigration status. You apply with Form W-7. An ITIN is for taxes only: it doesn’t authorize you to work or give you Social Security benefits. |
+
+### Q4 — what a refund means. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | ¿Qué suele significar recibir un reembolso (refund) de impuestos? | What does getting a tax refund usually mean? |
+| Option 0 ✓ | Que durante el año pagaste más impuestos de los que debías | That you paid more tax during the year than you owed |
+| Option 1 | Que el gobierno te regala dinero extra sin ninguna razón | That the government gives you extra money for no reason |
+| Option 2 | Que cometiste un error en tu declaración | That you made a mistake on your return |
+| Option 3 | Que no tienes que declarar el próximo año | That you don’t have to file next year |
+| Explanation | Muchas veces, un reembolso significa que te retuvieron o pagaste más impuestos de los que debías, y el IRS te devuelve la diferencia. También puede venir de ciertos créditos reembolsables, como el Crédito por Ingreso del Trabajo (EITC), si calificas. Un reembolso grande no es dinero extra: en gran parte es tu propio dinero que se quedó retenido durante el año. | Often, a refund means more tax was withheld or paid than you owed, and the IRS returns the difference. It can also come from certain refundable credits, like the Earned Income Tax Credit (EITC), if you qualify. A large refund isn’t extra money: much of it is your own money that was held during the year. |
+
+### Q5 — free help and red flags. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | ¿Cuál es una forma de recibir ayuda gratis para preparar tu declaración? | What is one way to get free help preparing your tax return? |
+| Option 0 ✓ | El programa VITA del IRS, si calificas | The IRS VITA program, if you qualify |
+| Option 1 | Un preparador que te cobra un porcentaje de tu reembolso | A preparer who charges a percentage of your refund |
+| Option 2 | Alguien que te pide firmar una declaración en blanco | Someone who asks you to sign a blank return |
+| Option 3 | Una persona que promete un reembolso más grande sin ver tus documentos | A person who promises a bigger refund without seeing your documents |
+| Explanation | El programa VITA (Volunteer Income Tax Assistance) prepara declaraciones gratis para personas que califican, por ejemplo si tus ingresos están por debajo de un límite que cambia cada año; muchos sitios ofrecen ayuda en español. Nunca firmes una declaración en blanco, y desconfía de quien cobra según el tamaño de tu reembolso o te promete más dinero sin ver tus documentos: tú eres responsable de lo que dice tu declaración. | The VITA (Volunteer Income Tax Assistance) program prepares returns for free for people who qualify, for example if your income is below a limit that changes each year; many sites offer help in Spanish. Never sign a blank return, and be wary of anyone who charges based on the size of your refund or promises you more money without seeing your documents: you are responsible for what your return says. |
+
+---
+
+## 5. `investing-101` — Investing
+
+| | Español | English |
+| --- | --- | --- |
+| Unit | Inversiones | Investing |
+| Unit description | Conoce cómo funcionan las inversiones y sus riesgos. | Learn how investments work and what their risks are. |
+| Lesson title | Inversiones: riesgo y diversificación | Investing: risk and diversification |
+| Lesson description | Qué es una acción, por qué más ganancia suele traer más riesgo, cómo repartir tu dinero y qué es el “match” de un 401(k). | What a stock is, why higher returns usually mean more risk, how to spread your money, and what a 401(k) “match” is. |
+
+**Variation to name:** what suits a person depends on goals, timeline, and tolerance for risk; 401(k) rules and
+matches vary by employer. **Education, not investment advice:** no question recommends a product.
+**For the reviewer:** confirm Q4 reads as a general principle, not advice; the 401(k) vesting and early-withdrawal
+wording; and the fraud warning in Q2.
+
+### Q1 — what a stock is. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Si compras una acción (stock) de una empresa, ¿qué tienes? | If you buy a share of a company’s stock, what do you have? |
+| Option 0 ✓ | Una pequeña parte de la empresa | A small piece of the company |
+| Option 1 | Un préstamo que le hiciste a la empresa | A loan you made to the company |
+| Option 2 | Una cuenta de ahorros asegurada | An insured savings account |
+| Option 3 | Un pago garantizado cada mes | A guaranteed monthly payment |
+| Explanation | Una acción te hace dueño de una pequeña parte de la empresa. Su valor puede subir o bajar, y puedes perder dinero. Un bono (bond), en cambio, es como un préstamo a una empresa o a un gobierno que paga intereses, y también tiene riesgos. Ni las acciones ni los bonos están asegurados por la FDIC. | A share of stock makes you an owner of a small piece of the company. Its value can go up or down, and you can lose money. A bond, on the other hand, is like a loan to a company or a government that pays interest, and it has risks too. Neither stocks nor bonds are insured by the FDIC. |
+
+### Q2 — risk and return. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | En general, ¿qué pasa con las inversiones que pueden dar ganancias más altas? | In general, what is true of investments that can earn higher returns? |
+| Option 0 ✓ | Suelen tener más riesgo de perder dinero | They usually carry more risk of losing money |
+| Option 1 | No tienen ningún riesgo | They have no risk at all |
+| Option 2 | Siempre están garantizadas por el gobierno | They are always guaranteed by the government |
+| Option 3 | Pagan lo mismo que una cuenta de ahorros | They pay the same as a savings account |
+| Explanation | Por lo general, mientras más alta es la ganancia posible, más alto es el riesgo de perder dinero. Ninguna inversión puede prometer ganancias altas sin riesgo. Si alguien te garantiza ganancias altas y rápidas, es una señal común de fraude. | Generally, the higher the possible return, the higher the risk of losing money. No investment can promise high returns with no risk. If someone guarantees you high, fast returns, that is a common sign of fraud. |
+
+### Q3 — diversification. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | ¿Qué significa diversificar tus inversiones? | What does it mean to diversify your investments? |
+| Option 0 ✓ | Repartir tu dinero entre muchas inversiones distintas | Spreading your money across many different investments |
+| Option 1 | Poner todo tu dinero en una sola empresa | Putting all your money in one company |
+| Option 2 | Cambiar de inversión cada semana | Switching investments every week |
+| Option 3 | Guardar todo el dinero en efectivo en casa | Keeping all your money in cash at home |
+| Explanation | Diversificar es repartir tu dinero entre muchas inversiones, para que si a una le va mal no pierdas todo. Una forma común es usar fondos, como los fondos indexados (index funds), que incluyen acciones de muchas empresas a la vez. Diversificar reduce el riesgo, pero no lo elimina. | Diversifying means spreading your money across many investments, so that if one does badly you don’t lose everything. A common way is through funds, like index funds, that hold stock in many companies at once. Diversifying reduces risk, but it doesn’t eliminate it. |
+
+### Q4 — money you need soon. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Vas a necesitar un dinero en unos meses para pagar la renta. En general, ¿dónde se suele guardar el dinero que vas a usar pronto? | You’ll need some money in a few months to pay rent. In general, where is money you’ll use soon usually kept? |
+| Option 0 ✓ | En una cuenta de ahorros asegurada | In an insured savings account |
+| Option 1 | En acciones de una sola empresa | In one company’s stock |
+| Option 2 | En una inversión que sube y baja mucho de valor | In an investment whose value goes up and down a lot |
+| Option 3 | En una inversión que alguien te prometió que se duplicaría | In an investment someone promised would double |
+| Explanation | El dinero que vas a necesitar pronto se suele guardar donde su valor no baje, como una cuenta de ahorros asegurada. Las inversiones que suben y bajan de valor se usan más para metas a largo plazo, porque si necesitas el dinero en un mal momento podrías tener que venderlas con pérdida. | Money you’ll need soon is usually kept where its value won’t drop, like an insured savings account. Investments that rise and fall in value are used more for long-term goals, because if you need the money at a bad moment you might have to sell at a loss. |
+
+### Q5 — the 401(k) match. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Tu empleador ofrece un plan 401(k) y pone dinero extra, un “match”, si tú también aportas. ¿Qué es ese “match”? | Your employer offers a 401(k) plan and adds extra money, a “match,” if you contribute too. What is that “match”? |
+| Option 0 ✓ | Dinero que tu empleador agrega a tu cuenta de retiro cuando tú aportas | Money your employer adds to your retirement account when you contribute |
+| Option 1 | Un préstamo que tienes que devolver | A loan you have to pay back |
+| Option 2 | Un cargo por usar el plan | A fee for using the plan |
+| Option 3 | Un impuesto adicional sobre tu sueldo | An extra tax on your pay |
+| Explanation | El “match” es dinero que tu empleador agrega a tu cuenta 401(k) según lo que tú aportas, hasta un límite. Las reglas cambian de un empleador a otro: a veces tienes que trabajar cierto tiempo para quedarte con ese dinero (vesting). El dinero del 401(k) se invierte, así que su valor puede subir o bajar, y sacarlo antes de la edad de retiro normalmente tiene impuestos y penalidades. | The “match” is money your employer adds to your 401(k) based on what you contribute, up to a limit. The rules vary by employer: sometimes you have to work there a certain time to keep that money (vesting). 401(k) money is invested, so its value can go up or down, and taking it out before retirement age usually brings taxes and penalties. |
+
+---
+
+## 6. `remittances-101` — Remittances
+
+| | Español | English |
+| --- | --- | --- |
+| Unit | Remesas | Remittances |
+| Unit description | Envía dinero a otro país sabiendo cuánto cuesta y cuáles son tus derechos. | Send money abroad knowing what it costs and what your rights are. |
+| Lesson title | Remesas: envía dinero sin pagar de más | Remittances: send money without overpaying |
+| Lesson description | El costo total de un envío, lo que la empresa debe decirte antes de pagar, cómo cancelar y cómo evitar estafas. | The total cost of a transfer, what the company must tell you before you pay, how to cancel, and how to avoid scams. |
+
+**Variation to name:** fees and exchange rates vary by provider, destination, amount, and how you pay; the federal
+rule’s protections have conditions (for example, a minimum amount and providers above a certain size).
+**For the reviewer:** confirm the remittance-rule statements (prepayment disclosure and receipt; cancellation
+generally within 30 minutes if the money has not been picked up; 180 days to report an error), and the FTC
+reporting site.
+
+### Q1 — the total cost. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Al enviar dinero a otro país, ¿qué debes comparar para saber cuánto te cuesta en total? | When you send money to another country, what should you compare to know the total cost? |
+| Option 0 ✓ | La tarifa de envío y el tipo de cambio | The transfer fee and the exchange rate |
+| Option 1 | Solo la tarifa de envío | Only the transfer fee |
+| Option 2 | Solo qué tan rápido llega | Only how fast it arrives |
+| Option 3 | Solo lo que dice la publicidad | Only what the ads say |
+| Explanation | El costo de una remesa tiene dos partes: la tarifa de envío y el tipo de cambio (exchange rate). Muchas empresas dan un tipo de cambio menos favorable que el del mercado y se quedan con la diferencia. Por eso, lo más útil es comparar cuánto dinero recibirá la otra persona en su moneda. | A remittance costs you in two ways: the transfer fee and the exchange rate. Many companies give a less favorable rate than the market rate and keep the difference. That’s why the most useful comparison is how much money the other person will receive in their currency. |
+
+### Q2 — what you must be told before paying. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Por regla federal, ¿qué debe darte generalmente una empresa de remesas antes de que pagues? | Under a federal rule, what must a remittance company generally give you before you pay? |
+| Option 0 ✓ | Un aviso con la tarifa, el tipo de cambio y cuánto recibirá la otra persona | A notice with the fee, the exchange rate, and how much the other person will receive |
+| Option 1 | Nada; solo el recibo al final | Nothing; just a receipt at the end |
+| Option 2 | Una promesa de que el dinero llega en una hora | A promise that the money arrives within an hour |
+| Option 3 | Un descuento obligatorio | A required discount |
+| Explanation | Una regla federal de protección al consumidor pide que, antes de que pagues, la empresa te informe la tarifa, el tipo de cambio y cuánto recibirá la otra persona. Después de pagar, debes recibir un recibo que dice cuándo estará disponible el dinero y cómo cancelar o reportar un problema. Guarda ese recibo. | A federal consumer protection rule requires that, before you pay, the company tell you the fee, the exchange rate, and how much the other person will receive. After you pay, you should get a receipt that says when the money will be available and how to cancel or report a problem. Keep that receipt. |
+
+### Q3 — cancelling. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Acabas de pagar una remesa y ves un error en el nombre de quien la recibe. En general, ¿cuánto tiempo tienes para cancelarla y recuperar tu dinero? | You just paid for a remittance and notice a mistake in the recipient’s name. In general, how long do you have to cancel it and get your money back? |
+| Option 0 ✓ | Generalmente 30 minutos, si el dinero todavía no se ha recogido | Generally 30 minutes, if the money hasn’t been picked up yet |
+| Option 1 | No se puede cancelar nunca | It can never be cancelled |
+| Option 2 | Un año completo | A full year |
+| Option 3 | Solo si pagas una multa | Only if you pay a fine |
+| Explanation | En general, puedes cancelar una remesa dentro de los 30 minutos después de pagarla y recibir todo tu dinero de vuelta, si todavía no se ha recogido. Si después encuentras un error, como una cantidad equivocada, generalmente tienes 180 días para reportarlo a la empresa. Tu recibo explica cómo hacerlo. | In general, you can cancel a remittance within 30 minutes after paying and get all your money back, if it hasn’t been picked up yet. If you find an error later, like a wrong amount, you generally have 180 days to report it to the company. Your receipt explains how. |
+
+### Q4 — scams. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Alguien que conociste en internet te pide que le envíes dinero por una remesa para una emergencia. ¿Qué es lo más seguro? | Someone you met online asks you to send them money by remittance for an emergency. What is the safest thing to do? |
+| Option 0 ✓ | Desconfiar y no enviarlo: es una señal común de estafa | Be suspicious and don’t send it: it’s a common sign of a scam |
+| Option 1 | Enviarlo rápido para ayudar | Send it quickly to help |
+| Option 2 | Enviarlo, porque una remesa siempre se puede recuperar | Send it, because a remittance can always be recovered |
+| Option 3 | Pedirle primero sus datos bancarios | Ask for their bank details first |
+| Explanation | Los estafadores suelen pedir remesas porque, una vez que alguien recoge el dinero, normalmente no se puede recuperar. Envía dinero solo a personas que conoces en persona. Si crees que te quisieron estafar, puedes reportarlo a la Comisión Federal de Comercio (FTC) en ReportFraud.ftc.gov. | Scammers often ask for remittances because once someone picks up the money, it usually can’t be recovered. Only send money to people you know in person. If you think someone tried to scam you, you can report it to the Federal Trade Commission (FTC) at ReportFraud.ftc.gov. |
+
+### Q5 — comparing two services. Correct: 0
+
+| | Español | English |
+| --- | --- | --- |
+| Prompt | Quieres enviar $200. El servicio A no cobra tarifa, pero da un tipo de cambio peor. El servicio B cobra $5, pero da un tipo de cambio mejor. ¿Cómo sabes cuál te cuesta menos? | You want to send $200. Service A charges no fee but gives a worse exchange rate. Service B charges $5 but gives a better exchange rate. How do you know which costs you less? |
+| Option 0 ✓ | Comparando cuánto dinero recibirá tu familia con cada uno | By comparing how much money your family will receive with each |
+| Option 1 | Eligiendo siempre el que no cobra tarifa | By always choosing the one with no fee |
+| Option 2 | Eligiendo siempre el que cobra más | By always choosing the one that charges more |
+| Option 3 | No hay forma de saberlo | There’s no way to know |
+| Explanation | Un envío “sin tarifa” puede costarte más si el tipo de cambio es peor. Para comparar, fíjate en cuánto dinero recibirá la otra persona en su moneda con cada servicio; la empresa debe mostrártelo antes de que pagues. El que entrega más dinero por los mismos $200 es el que menos te cuesta. | A “no fee” transfer can cost you more if the exchange rate is worse. To compare, look at how much money the other person will receive in their currency with each service; the company must show you before you pay. The one that delivers more money for the same $200 is the one that costs you less. |
+
+---
+
+## 7. Review record
 
 A lesson enters a migration only when both columns are filled for it.
 
@@ -196,6 +413,6 @@ A lesson enters a migration only when both columns are filled for it.
 | `budgeting-101` (5 questions) | | |
 | `credit-101` | | |
 | `banking-101` | | |
-| `taxes-101` | not drafted | |
-| `investing-101` | not drafted | |
-| `remittances-101` | not drafted | |
+| `taxes-101` | | |
+| `investing-101` | | |
+| `remittances-101` | | |

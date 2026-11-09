@@ -1,6 +1,6 @@
 # WP4 Checkpoint — Account surfaces (navigation, layout, copy)
 
-**Status:** PROPOSED — awaiting the owner. Prepared by Claude Code (`DQ-AI-025`) under `DQ-DEC-022`.
+**Status:** N and C2 DECIDED (`DQ-DEC-023`): two tabs, and "Términos de uso" / "Terms of use". The copy table (C1) is **not yet approved**; working copy may be built only as listed in `PENDING_COPY_KEYS`. Earlier status: PROPOSED — Prepared by Claude Code (`DQ-AI-025`) under `DQ-DEC-022`.
 Nothing here is implemented; learner-facing copy goes through this checkpoint first, as in Polish Passes 02–03.
 **Scope:** `BETA_FAST_TRACK_PLAN.md` WP4 — `DQ-FLOW-007` sign-out, `DQ-FLOW-016` profile, `DQ-FLOW-017` policies and
 support; `DQ-SCR-017` Profile, `018` Edit profile, `019` Settings, `020` Resource, `022` Sign-out. Account deletion
@@ -49,17 +49,20 @@ support; `DQ-SCR-017` Profile, `018` Edit profile, `019` Settings, `020` Resourc
 | `settings.signingOut` | Cerrando sesión… | Signing out… | Pending state |
 | `resource.title` | Privacidad y términos | Privacy and terms | |
 | `resource.privacy` | Política de privacidad | Privacy policy | Matches the registration wording |
-| `resource.terms` | Términos de uso | Terms of use | Registration says "los Términos" / "Terms"; see question C2 |
+| `resource.terms` | Términos de uso | Terms of use | C2 decided |
 | `resource.support` | Soporte | Support | |
 | `a11y.opensOutside` | Se abre fuera de la app | Opens outside the app | Screen-reader hint on each resource row |
+| `state.057.consentMissing` (revised, C2) | Debes aceptar la Política de privacidad y los Términos de uso para continuar. | You need to accept the Privacy Policy and Terms of use to continue. | Was "…y los Términos…" / "…and Terms…" |
+| `scr005.consent` (revised, C2) | Al crear una cuenta, aceptas la Política de privacidad y los Términos de uso. | By creating an account, you agree to the Privacy Policy and Terms of use. | Was "…y los Términos." / "…and Terms."; see question C3 |
 | `scr002.helper` (revised) | Puedes cambiarlo después en Configuración. | You can change it later in Settings. | Currently "…al crear tu cuenta" / "…when you create your account", which stops being true |
 
 ## Questions for the owner
 
-- **N.** N1 (two tabs) or N2 (profile button)?
+- ~~**N.**~~ Decided: N1, two tabs (`DQ-DEC-023`).
 - **C1.** Approve the copy table as written, or edit it.
-- **C2.** "Términos de uso" / "Terms of use" on the resource list while registration says "los Términos" / "Terms":
-  keep the longer name here, or use "Términos" / "Terms" everywhere?
+- ~~**C2.**~~ Decided: "Términos de uso" / "Terms of use" everywhere (`DQ-DEC-023`).
+- **C3.** In running English text, "the Privacy Policy and Terms of use" mixes capitalisation. Keep "Terms of use"
+  exactly as decided, or capitalise it as a title in sentences ("Terms of Use")?
 
 ## Acceptance (gate A, automated)
 
