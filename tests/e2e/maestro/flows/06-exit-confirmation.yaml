@@ -7,7 +7,7 @@ tags:
   - core
 ---
 - extendedWaitUntil:
-    visible: ".*2.*3.*"
+    visible: "${MAESTRO_T_QUESTION_2}"
     timeout: 20000
 - runFlow:
     file: ../subflows/tap.yaml
@@ -56,5 +56,5 @@ tags:
     visible:
       id: question-resumed
     timeout: 30000
-- assertVisible: ".*2.*3.*"
+- assertVisible: "${MAESTRO_T_QUESTION_2}"
 - takeScreenshot: 06-2-resumed

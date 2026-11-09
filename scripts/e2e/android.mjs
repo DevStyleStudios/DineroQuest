@@ -234,6 +234,11 @@ function copyEnv(lang) {
   const other = lang === 'es' ? 'en' : 'es';
   env.MAESTRO_T_SETTINGS_TITLE_OTHER = regexEscape(resolveCopy(other, 'settings.title'));
   // One completed lesson: 10 XP (`DQ-DEC-023`), as the spoken phrase on Learn and Profile.
+  // The question counter, exactly ("Pregunta 2 de 3"). A bare ".*2.*3.*" also matched the
+  // status-bar clock ("2:53 PM"), which Maestro reads too (DQ-AI-027).
+  for (const n of [1, 2, 3]) {
+    env[`MAESTRO_T_QUESTION_${n}`] = regexEscape(fillCopy(resolveCopy(lang, 'scr011.progress'), { current: n, total: 3 }));
+  }
   env.MAESTRO_T_XP_HAVE_10 = regexEscape(fillCopy(resolveCopy(lang, 'profile.xpTotalA11y'), { xp: 10 }));
   // Polish Pass 01: the correct-answer heading rotates through the approved praise
   // lines (`praiseCopyKey`), so a correct result matches any of them.

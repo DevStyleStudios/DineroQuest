@@ -26,7 +26,7 @@ tags:
 # Question 2, if it is still to be answered: correct option 2.
 - runFlow:
     when:
-      visible: ".*2.*3.*"
+      visible: "${MAESTRO_T_QUESTION_2}"
     commands:
       - runFlow:
           file: ../subflows/answer.yaml
@@ -39,7 +39,7 @@ tags:
             TARGET: question-continue
 # Question 3: correct option 0. Not the last item: question 1 is still owed.
 - extendedWaitUntil:
-    visible: ".*3.*3.*"
+    visible: "${MAESTRO_T_QUESTION_3}"
     timeout: 30000
 - runFlow:
     file: ../subflows/answer.yaml

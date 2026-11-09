@@ -9,7 +9,7 @@ name: tour 15-review-card
     env:
       TARGET: question-continue
 - extendedWaitUntil:
-    visible: ".*3.*3.*"
+    visible: "${MAESTRO_T_QUESTION_3}"
     timeout: 30000
 - runFlow:
     file: ../subflows/tap.yaml
